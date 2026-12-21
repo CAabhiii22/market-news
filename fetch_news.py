@@ -1,12 +1,12 @@
 import json
 import os
 import re
+from collections import Counter
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import feedparser
 import yfinance as yf
 
-# Public Indian market RSS feeds
 RSS_FEEDS = [
     {"name": "Economic Times", "category": "Stocks", "url": "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"},
     {"name": "LiveMint Markets", "category": "Markets", "url": "https://www.livemint.com/rss/markets"},
@@ -14,7 +14,6 @@ RSS_FEEDS = [
     {"name": "ET IPO", "category": "IPO", "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms"},
 ]
 
-# Major Indian Market Indices
 INDICES = [
     {"label": "NIFTY 50", "symbol": "^NSEI"},
     {"label": "SENSEX", "symbol": "^BSESN"},
@@ -22,7 +21,6 @@ INDICES = [
     {"label": "INDIA VIX", "symbol": "^INDIAVIX"},
 ]
 
-# Expanded Nifty 50 + Popular NSE Tickers
 TICKER_MAP = {
     "reliance": ("RELIANCE", "RELIANCE.NS"),
     "tcs": ("TCS", "TCS.NS"),
@@ -90,8 +88,10 @@ TICKER_MAP = {
 BULLISH_WORDS = {"surge", "rally", "jump", "gain", "high", "bull", "buy", "upside", "profit", "beat", "growth", "soar", "upgrade", "outperform", "record", "top pick"}
 BEARISH_WORDS = {"plunge", "fall", "drop", "slip", "low", "bear", "sell", "downside", "loss", "miss", "decline", "crash", "downgrade", "slump", "pressure", "weak"}
 
+
 def strip_html(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text or "")).strip()
+
 
 def clean_truncate(text: str, limit: int = 190) -> str:
     if len(text) <= limit:
@@ -99,12 +99,14 @@ def clean_truncate(text: str, limit: int = 190) -> str:
     cut = text[:limit].rsplit(" ", 1)[0]
     return cut.rstrip(",.;:- ") + "..."
 
+
 def parse_iso_date(raw: str) -> str:
     try:
         dt = parsedate_to_datetime(raw)
         return dt.astimezone(timezone.utc).isoformat()
     except Exception:
         return datetime.now(timezone.utc).isoformat()
+
 
 def detect_sentiment(text: str) -> str:
     words = text.lower()
@@ -116,14 +118,16 @@ def detect_sentiment(text: str) -> str:
         return "Bearish"
     return "Neutral"
 
+
 def fetch_quotes(symbol_list: list[tuple[str, str]]) -> dict[str, dict]:
     out = {}
     for label, sym in symbol_list:
         try:
-            hist = yf.Ticker(sym).history(period="5d")
-            if len(hist) >= 2:
-                prev_close = float(hist["Close"].iloc[-2])
-                last_close = float(hist["Close"].iloc[-1])
+            hist = yf.Ticker(sym).history(period="10d")
+            closes = [round(float(v), 2) for v in hist["Close"].dropna().tolist()]
+            if len(closes) >= 2:
+                prev_close = closes[-2]
+                last_close = closes[-1]
                 diff = last_close - prev_close
                 pct = (diff / prev_close) * 100
                 out[sym] = {
@@ -132,20 +136,44 @@ def fetch_quotes(symbol_list: list[tuple[str, str]]) -> dict[str, dict]:
                     "price": round(last_close, 2),
                     "change": round(diff, 2),
                     "change_pct": round(pct, 2),
+                    "sparkline": closes[-7:],
                 }
         except Exception as e:
             print(f"Skipping {sym}: {e}")
     return out
 
+
+def build_daily_brief(indices_data, articles, ticker_counts):
+    bullets = []
+    if articles:
+        bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
+        bear = sum(1 for a in articles if a["sentiment"] == "Bearish")
+        tone = "cautiously optimistic" if bull > bear else "defensive" if bear > bull else "mixed"
+        bullets.append(
+            f"Headline sentiment is {tone} ({bull} bullish vs. {bear} bearish out of {len(articles)} curated stories)."
+        )
+    nifty = next((i for i in indices_data if i["label"] == "NIFTY 50"), None)
+    bank = next((i for i in indices_data if i["label"] == "BANK NIFTY"), None)
+    if nifty and bank:
+        n_dir = "up" if nifty["change_pct"] >= 0 else "down"
+        b_dir = "up" if bank["change_pct"] >= 0 else "down"
+        bullets.append(
+            f"NIFTY 50 closed {n_dir} {abs(nifty['change_pct']):.2f}% at {nifty['price']:,.2f}, while BANK NIFTY moved {b_dir} {abs(bank['change_pct']):.2f}%."
+        )
+    if ticker_counts:
+        top_names = ", ".join(name for name, _ in ticker_counts.most_common(3))
+        bullets.append(f"Most talked-about stocks in today's news flow: {top_names}.")
+    return bullets
+
+
 def main():
-    # 1. Fetch Index Snapshot
     index_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES])
     indices_data = [index_quotes[i["symbol"]] for i in INDICES if i["symbol"] in index_quotes]
 
-    # 2. Fetch News Articles
     articles = []
     seen_titles = set()
     needed_symbols = {}
+    ticker_counts = Counter()
 
     for feed_info in RSS_FEEDS:
         parsed = feedparser.parse(feed_info["url"])
@@ -164,6 +192,7 @@ def main():
                 if keyword in text_lower and all(t["symbol"] != yf_sym for t in matched_tags):
                     matched_tags.append({"label": label, "symbol": yf_sym})
                     needed_symbols[yf_sym] = label
+                    ticker_counts[label] += 1
 
             category = feed_info["category"]
             if "ipo" in text_lower:
@@ -185,11 +214,9 @@ def main():
                 "tickers": matched_tags[:4],
             })
 
-    # Sort newest first
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:45]
 
-    # 3. Fetch Stock Quotes for all matched tickers
     stock_quotes = fetch_quotes([(label, sym) for sym, label in needed_symbols.items()])
     for article in articles:
         for tag in article["tickers"]:
@@ -198,7 +225,6 @@ def main():
                 tag["price"] = q["price"]
                 tag["change_pct"] = q["change_pct"]
 
-    # 4. Build Top Movers sidebar lists
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
     top_gainers = [m for m in movers if m["change_pct"] > 0][:5]
     top_losers = sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5]
@@ -206,6 +232,8 @@ def main():
     payload = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "indices": indices_data,
+        "daily_brief": build_daily_brief(indices_data, articles, ticker_counts),
+        "stock_quotes": stock_quotes,
         "top_gainers": top_gainers,
         "top_losers": top_losers,
         "count": len(articles),
@@ -215,7 +243,8 @@ def main():
     os.makedirs("data", exist_ok=True)
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(articles)} articles & {len(indices_data)} indices to data/news.json")
+    print(f"Saved {len(articles)} articles, {len(indices_data)} indices & {len(stock_quotes)} stock quotes.")
+
 
 if __name__ == "__main__":
     main()
