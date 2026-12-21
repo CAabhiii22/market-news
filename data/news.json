@@ -1,196 +1,204 @@
 {
-  "updated_at": "2026-12-21T14:53:10.345516+00:00",
-  "count": 44,
+  "updated_at": "2026-12-21T15:04:34.559346+00:00",
+  "indices": [
+    {
+      "label": "NIFTY 50",
+      "symbol": "^NSEI",
+      "price": 25562.55,
+      "change": -166.0,
+      "change_pct": -0.65
+    },
+    {
+      "label": "SENSEX",
+      "symbol": "^BSESN",
+      "price": 83165.62,
+      "change": -488.78,
+      "change_pct": -0.58
+    },
+    {
+      "label": "BANK NIFTY",
+      "symbol": "^NSEBANK",
+      "price": 62906.95,
+      "change": -1002.65,
+      "change_pct": -1.57
+    },
+    {
+      "label": "INDIA VIX",
+      "symbol": "^INDIAVIX",
+      "price": 13.61,
+      "change": 0.22,
+      "change_pct": 1.68
+    }
+  ],
+  "top_gainers": [
+    {
+      "label": "BEL",
+      "symbol": "BEL.NS",
+      "price": 426.15,
+      "change": 6.95,
+      "change_pct": 1.66
+    },
+    {
+      "label": "WIPRO",
+      "symbol": "WIPRO.NS",
+      "price": 189.6,
+      "change": 2.8,
+      "change_pct": 1.5
+    },
+    {
+      "label": "INFY",
+      "symbol": "INFY.NS",
+      "price": 1115.0,
+      "change": 16.1,
+      "change_pct": 1.47
+    },
+    {
+      "label": "BHARTIARTL",
+      "symbol": "BHARTIARTL.NS",
+      "price": 2016.9,
+      "change": 14.5,
+      "change_pct": 0.72
+    }
+  ],
+  "top_losers": [
+    {
+      "label": "WAAREEENER",
+      "symbol": "WAAREEENER.NS",
+      "price": 2000.0,
+      "change": -119.0,
+      "change_pct": -5.62
+    },
+    {
+      "label": "AMBUJACEM",
+      "symbol": "AMBUJACEM.NS",
+      "price": 324.25,
+      "change": -16.75,
+      "change_pct": -4.91
+    },
+    {
+      "label": "SUZLON",
+      "symbol": "SUZLON.NS",
+      "price": 31.98,
+      "change": -1.48,
+      "change_pct": -4.42
+    },
+    {
+      "label": "SBIN",
+      "symbol": "SBIN.NS",
+      "price": 1083.0,
+      "change": -29.0,
+      "change_pct": -2.61
+    },
+    {
+      "label": "VEDL",
+      "symbol": "VEDL.NS",
+      "price": 225.25,
+      "change": -5.49,
+      "change_pct": -2.38
+    }
+  ],
+  "count": 45,
   "articles": [
+    {
+      "title": "Nvidia GPU rental rates fall 7.4% in December; Blackwell prices could decline another 48% in 2027, says Jefferies",
+      "summary": "Jefferies estimates Nvidia's Blackwell B300 and B200 GPU rental rates could fall another 48% and 40%, respectively, while allowing operators to recover their investments within 24 months, amid...",
+      "link": "https://www.livemint.com/market/nvidia-gpu-rental-rates-fall-7-4-in-december-blackwell-prices-could-decline-another-48-in-2027-says-jefferies-11797863613769.html",
+      "source": "LiveMint Markets",
+      "category": "Markets",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T14:40:08+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Anthropic shares turn volatile ahead of Nasdaq 100 inclusion, fall 2% in premarket but remain up 87% from IPO",
+      "summary": "Anthropic shares fell 2% ahead of joining the Nasdaq 100, where the AI company is expected to attract significant passive investment. The inclusion comes as more than 1.3 billion shares are set...",
+      "link": "https://www.livemint.com/market/stock-market-news/anthropic-shares-turn-volatile-ahead-of-nasdaq-100-inclusion-fall-2-in-premarket-but-remain-up-87-from-ipo-11797860108556.html",
+      "source": "LiveMint Markets",
+      "category": "IPO",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T14:03:05+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Nifty Bank plunges 1,000 points in its biggest 1-day fall in a month; PSU banks lead losses. What triggered the crash?",
+      "summary": "Banking shares fell sharply on Monday, with the Nifty Bank down 1.57% to 62,906, its steepest daily drop in a month. Investor concerns followed reports of a proposed increase in foreign...",
+      "link": "https://www.livemint.com/market/stock-market-news/nifty-bank-plunges-1-000-points-in-its-biggest-1-day-fall-in-a-month-psu-banks-lead-losses-what-triggered-the-crash-11797855187102.html",
+      "source": "LiveMint Markets",
+      "category": "Markets",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T13:04:44+00:00",
+      "tickers": []
+    },
     {
       "title": "6 IPOs to open for subscription this week to collectively raise Rs 4,089 crore. Check the list",
       "summary": "Six IPOs across the mainboard and SME segments are set to open this week, collectively aiming to raise Rs 4,089 crore. Check issue dates, sizes and price bands.",
       "link": "https://economictimes.indiatimes.com/markets/stocks/news/6-ipos-to-open-for-subscription-this-week-to-collectively-raise-rs-4089-crore-check-the-list/slideshow/136922515.cms",
       "source": "Economic Times",
       "category": "IPO",
-      "published": "Mon, 21 Dec 2026 17:47:48 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Patanjali Foods among 7 stocks that hit 52-week low and slipped up to 24% in a month",
-      "summary": "Seven BSE 200 stocks touched fresh 52-week lows on Monday as the Sensex plunged 377 points to 83,277. Ambuja Cements, Patanjali Foods, Suzlon Energy and Waaree Energies were among stocks facing significant selling pressu",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/patanjali-foods-among-7-stocks-that-hit-52-week-low-and-slipped-up-to-24-in-a-month/slideshow/136921105.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 17:10:56 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Stocks to buy: Jefferies lists HDFC Bank, Groww among its 10 top stock picks for 2027",
-      "summary": "Jefferies expects Nifty 50 to reach 29,500 by December 2027 and names HDFC Bank, Bharti Airtel, Eternal and Groww among its 10 preferred stock picks for the year.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/stocks-to-buy-jefferies-lists-hdfc-bank-groww-among-its-10-top-stock-picks-for-2027/slideshow/136914992.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 12:54:37 +0530",
-      "tickers": [
-        {
-          "label": "HDFCBANK",
-          "symbol": "HDFCBANK.NS",
-          "price": 868.45,
-          "change_pct": -0.91
-        },
-        {
-          "label": "BHARTIARTL",
-          "symbol": "BHARTIARTL.NS",
-          "price": 2016.9,
-          "change_pct": 0.72
-        }
-      ]
-    },
-    {
-      "title": "Stocks to buy in 2027: HDFC Bank, Nestle, and 4 others with up to 36% upside potential. Own any?",
-      "summary": "Nirmal Bang remains bullish on six stocks across banking, consumer goods, electronics, metals, rental services and pharmaceuticals, citing earnings growth, strong business fundamentals and structural opportunities, with ",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/stocks-to-buy-in-2027-hdfc-bank-nestle-and-4-others-with-up-to-36-upside-potential-own-any/slideshow/136914445.cms",
-      "source": "Economic Times",
-      "category": "Results",
-      "published": "Mon, 21 Dec 2026 12:43:40 +0530",
-      "tickers": [
-        {
-          "label": "HDFCBANK",
-          "symbol": "HDFCBANK.NS",
-          "price": 868.45,
-          "change_pct": -0.91
-        }
-      ]
-    },
-    {
-      "title": "Raymond, KSH International among 5 smallcap stocks that turned every Rs 1 lakh into over Rs 2 lakh in 2026",
-      "summary": "Smallcap stocks have outperformed midcaps in 2026, with five companies delivering over 100% returns. Bliss GVS Pharma topped the list, multiplying Rs 1 lakh into Rs 4.63 lakh.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/raymond-ksh-international-among-5-smallcap-stocks-that-turned-every-rs-1-lakh-into-over-rs-2-lakh-in-2026/slideshow/136911119.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 10:12:55 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Yes Bank among 5 stocks showing RSI trending up. Do you own any?",
-      "summary": "On 21 December, the RSI Trending Up scan flagged five Nifty500 stocks that gained over 3.5%, based on StockEdge data. Each saw its RSI cross above 50 from below, a sign of strengthening price momentum.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/yes-bank-among-5-stocks-showing-rsi-trending-up-do-you-own-any/slideshow/136910445.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 09:54:42 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Gold, silver pare gains, slip up to 0.5%; US inflation data, Fed rate outlook in focus: Gold Silver Rates Live Updates",
-      "summary": "",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/live-updates-gold-rate-today-21-december-24k-22k-20k-18-carat-mcx-gold-silver-price-in-delhi-hyderabad-chennai-bengaluru-citywise/liveblog/136910117.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 09:46:17 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Rajiv Jain’s GQG faces test of conviction after $41 billion exodus",
-      "summary": "GQG Partners co-founder Rajiv Jain is holding his bullish AI positions after a year in which he first shunned tech stocks as they soared, then bought heavily over the summer ahead of a sharp selloff.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/rajiv-jains-gqg-faces-test-of-conviction-after-41-billion-exodus/articleshow/136909989.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 09:45:38 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Groww among 5 stocks showing White Marubozu Pattern",
-      "summary": "Five Nifty200 stocks appeared on StockEdge's White Marubozu bullish scanner on December 21, indicating strong buying momentum during the session. Sun Pharma, Cipla and Bank of India were among the stocks showing the cand",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/groww-among-5-stocks-showing-white-marubozu-pattern/slideshow/136910157.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 09:39:55 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Positive Trend: BSE among 6 stocks that closed above VWAP",
-      "summary": "Six Nifty500 stocks closed over 2% above their respective Volume-Weighted Average Prices (VWAPs) on December 21, according to StockEdge's technical scan data, signalling positive price action.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/positive-trend-bse-among-6-stocks-that-closed-above-vwap/slideshow/136909608.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 08:51:30 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Positive Breakout: These 4 stocks closed above their 200-DMAs",
-      "summary": "Four Nifty500 stocks closed above their respective 200-day moving averages on December 18, signalling a potential positive trend, according to StockEdge's technical scan data.",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/positive-breakout-these-4-stocks-closed-above-their-200-dmas/slideshow/136909241.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 08:28:56 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Stock Market Highlights: Sensex settles 377 pts lower post CAS, Nifty below 25,600",
-      "summary": "",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-nse-indigo-share-price-21-december-2026/liveblog/136907994.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Mon, 21 Dec 2026 07:11:25 +0530",
-      "tickers": []
-    },
-    {
-      "title": "5 penny stocks plunge up to 66% in the last 1 year",
-      "summary": "",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/5-penny-stocks-plunge-up-to-66-in-the-last-1-year/slideshow/136889633.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Sun, 20 Dec 2026 10:15:38 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Nifty stuck in 25,000-26,100 range; consolidation may likely continue",
-      "summary": "Nifty ended the week 0.75% lower, remaining trapped in a 25,000-26,100 consolidation range. Technical indicators signal resilience but no decisive breakout. Financial services, IT and PSU banks retain relative strength, ",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/nifty-stuck-in-25000-26100-range-consolidation-may-likely-continue/articleshow/136873341.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Sat, 19 Dec 2026 15:17:47 +0530",
-      "tickers": []
-    },
-    {
-      "title": "India's future growth hinges on effective mobilisation of savings, investments: NSE CEO",
-      "summary": "Ashishkumar Chauhan told a Mumbai forum that India’s progress relies on turning savings into productive investment. He highlighted the importance of building capital and committing funds for the long term, noting that ro",
-      "link": "https://economictimes.indiatimes.com/markets/stocks/news/indias-future-growth-hinges-on-effective-mobilisation-of-savings-investments-nse-ceo/articleshow/136873324.cms",
-      "source": "Economic Times",
-      "category": "Stocks",
-      "published": "Sat, 19 Dec 2026 15:12:07 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Nvidia GPU rental rates fall 7.4% in December; Blackwell prices could decline another 48% in 2027, says Jefferies",
-      "summary": "Jefferies estimates Nvidia's Blackwell B300 and B200 GPU rental rates could fall another 48% and 40%, respectively, while allowing operators to recover their investments within 24 months, amid expanding AI computing capa",
-      "link": "https://www.livemint.com/market/nvidia-gpu-rental-rates-fall-7-4-in-december-blackwell-prices-could-decline-another-48-in-2027-says-jefferies-11797863613769.html",
-      "source": "LiveMint Markets",
-      "category": "Markets",
-      "published": "Mon, 21 Dec 2026 20:10:08 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Anthropic shares turn volatile ahead of Nasdaq 100 inclusion, fall 2% in premarket but remain up 87% from IPO",
-      "summary": "Anthropic shares fell 2% ahead of joining the Nasdaq 100, where the AI company is expected to attract significant passive investment. The inclusion comes as more than 1.3 billion shares are set to become eligible for sal",
-      "link": "https://www.livemint.com/market/stock-market-news/anthropic-shares-turn-volatile-ahead-of-nasdaq-100-inclusion-fall-2-in-premarket-but-remain-up-87-from-ipo-11797860108556.html",
-      "source": "LiveMint Markets",
-      "category": "IPO",
-      "published": "Mon, 21 Dec 2026 19:33:05 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Nifty Bank plunges 1,000 points in its biggest 1-day fall in a month; PSU banks lead losses. What triggered the crash?",
-      "summary": "Banking shares fell sharply on Monday, with the Nifty Bank down 1.57% to 62,906, its steepest daily drop in a month. Investor concerns followed reports of a proposed increase in foreign investment limits for state-owned ",
-      "link": "https://www.livemint.com/market/stock-market-news/nifty-bank-plunges-1-000-points-in-its-biggest-1-day-fall-in-a-month-psu-banks-lead-losses-what-triggered-the-crash-11797855187102.html",
-      "source": "LiveMint Markets",
-      "category": "Markets",
-      "published": "Mon, 21 Dec 2026 18:34:44 +0530",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T12:17:48+00:00",
       "tickers": []
     },
     {
       "title": "This small-cap auto stock surged 210% since listing; aerospace acquisition adds a new growth engine. Good time to buy?",
-      "summary": "Belrise Industries shares jumped 15.6% to  ₹279, their biggest single-day gain since listing, after the company agreed to acquire Spanish aerostructures maker AE Group for about  ₹900 crore. The deal advances its expansi",
+      "summary": "Belrise Industries shares jumped 15.6% to ₹279, their biggest single-day gain since listing, after the company agreed to acquire Spanish aerostructures maker AE Group for about ₹900 crore. The...",
       "link": "https://www.livemint.com/market/stock-market-news/this-small-cap-auto-stock-surged-210-since-listing-aerospace-acquisition-adds-a-new-growth-engine-good-time-to-buy-11797853180418.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 17:31:30 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T12:01:30+00:00",
+      "tickers": [
+        {
+          "label": "BEL",
+          "symbol": "BEL.NS",
+          "price": 426.15,
+          "change_pct": 1.66
+        }
+      ]
+    },
+    {
+      "title": "Patanjali Foods among 7 stocks that hit 52-week low and slipped up to 24% in a month",
+      "summary": "Seven BSE 200 stocks touched fresh 52-week lows on Monday as the Sensex plunged 377 points to 83,277. Ambuja Cements, Patanjali Foods, Suzlon Energy and Waaree Energies were among stocks facing...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/patanjali-foods-among-7-stocks-that-hit-52-week-low-and-slipped-up-to-24-in-a-month/slideshow/136921105.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T11:40:56+00:00",
+      "tickers": [
+        {
+          "label": "AMBUJACEM",
+          "symbol": "AMBUJACEM.NS",
+          "price": 324.25,
+          "change_pct": -4.91
+        },
+        {
+          "label": "SUZLON",
+          "symbol": "SUZLON.NS",
+          "price": 31.98,
+          "change_pct": -4.42
+        },
+        {
+          "label": "PATANJALI",
+          "symbol": "PATANJALI.NS",
+          "price": 306.0,
+          "change_pct": -1.73
+        },
+        {
+          "label": "WAAREEENER",
+          "symbol": "WAAREEENER.NS",
+          "price": 2000.0,
+          "change_pct": -5.62
+        }
+      ]
+    },
+    {
+      "title": "Transline Technologies fixes IPO price band at Rs 252-265; issue to open on December 28",
+      "summary": "Transline Technologies has fixed the price band for its Rs 429-crore IPO at Rs 252-265 per share. The issue will open on December 28 and close on December 30. The entirely offer-for-sale issue...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/transline-technologies-fixes-ipo-price-band-at-rs-252-265-issue-to-open-on-december-28/articleshow/136920724.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T11:36:44+00:00",
       "tickers": []
     },
     {
@@ -198,17 +206,19 @@
       "summary": "Nifty prediction for tomorrow: Nifty 50 ended lower on Monday amid profit booking in banking and metal stocks. Will the 25,400 support hold, or could the index slide towards 25,000?",
       "link": "https://www.livemint.com/market/stock-market-news/nifty-prediction-for-tomorrow-can-index-crash-to-25000-experts-warn-of-deeper-correction-if-this-level-breaks-11797851122523.html",
       "source": "LiveMint Markets",
-      "category": "Results",
-      "published": "Mon, 21 Dec 2026 17:05:43 +0530",
+      "category": "Markets",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T11:35:43+00:00",
       "tickers": []
     },
     {
       "title": "Narayana Hrudayalaya share price tanks 13% on top-level exit; time to buy the dip or stay away? Check key levels",
-      "summary": "Narayana Hrudayalaya shares tumbled nearly 13 per cent on Monday after Viren Prasad Shetty stepped down as Executive Vice Chairman. Can the stock recover from the sharp fall, or is more downside in store? Here's what a t",
+      "summary": "Narayana Hrudayalaya shares tumbled nearly 13 per cent on Monday after Viren Prasad Shetty stepped down as Executive Vice Chairman. Can the stock recover from the sharp fall, or is more downside...",
       "link": "https://www.livemint.com/market/stock-market-news/narayana-hrudayalaya-share-price-tanks-13-top-level-exit-time-to-buy-the-dip-or-stay-away-check-key-levels-11797848306386.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 16:21:58 +0530",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T10:51:58+00:00",
       "tickers": []
     },
     {
@@ -217,25 +227,28 @@
       "link": "https://www.livemint.com/market/stock-market-news/nse-sme-stock-with-1-10-stock-split-history-jumps-5-despite-weak-trends-on-dalal-street-do-you-own-11797848629435.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 16:16:26 +0530",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T10:46:26+00:00",
       "tickers": []
     },
     {
       "title": "Motilal Oswal initiates 'buy' on this multibagger stock after 74% rally in 2026; sees another 25% upside. Time to buy?",
-      "summary": "Motilal Oswal initiated coverage of Azad Engineering with a Buy rating and a  ₹3,600 target price, implying 38% upside. It cited the company’s strong order book, capacity expansion, and growth opportunities in aerospace ",
+      "summary": "Motilal Oswal initiated coverage of Azad Engineering with a Buy rating and a ₹3,600 target price, implying 38% upside. It cited the company’s strong order book, capacity expansion, and growth...",
       "link": "https://www.livemint.com/market/stock-market-news/motilal-oswal-initiates-buy-on-this-multibagger-stock-after-74-rally-in-2026-sees-another-25-upside-time-to-buy-11797848131460.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 16:06:49 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T10:36:49+00:00",
       "tickers": []
     },
     {
       "title": "Bitcoin price above $45,000 today: Is there confirmed recovery in crypto markets? Here's what experts say…",
-      "summary": "Bitcoin fell 2.46% to $45,363.17 as renewed selling, institutional fund withdrawals and macroeconomic uncertainty weighed on crypto markets. The total market value dropped 2.19% to $1.68 trillion, while sentiment remaine",
+      "summary": "Bitcoin fell 2.46% to $45,363.17 as renewed selling, institutional fund withdrawals and macroeconomic uncertainty weighed on crypto markets. The total market value dropped 2.19% to $1.68...",
       "link": "https://www.livemint.com/market/cryptocurrency/bitcoin-price-above-45-000-level-today-is-there-confirmed-recovery-in-crypto-markets-heres-what-experts-say-11797845104881.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 15:45:01 +0530",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T10:15:01+00:00",
       "tickers": [
         {
           "label": "ITC",
@@ -251,25 +264,28 @@
       "link": "https://www.livemint.com/market/stock-market-news/us-markets-today-anthropic-share-price-up-87-against-ipo-price-will-rally-continue-in-ai-stock-forecast-2027-11797843220481.html",
       "source": "LiveMint Markets",
       "category": "IPO",
-      "published": "Mon, 21 Dec 2026 15:38:47 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T10:08:47+00:00",
       "tickers": []
     },
     {
-      "title": "IIFL Finance share price crashes 13% to 6-month low on  ₹9,292 crore tax penalty threat; key levels to watch",
-      "summary": "IIFL Finance shares crashed more than 13 per cent to hit a six-month low amid reports of a potential  ₹9,292 crore tax penalty",
+      "title": "IIFL Finance share price crashes 13% to 6-month low on ₹9,292 crore tax penalty threat; key levels to watch",
+      "summary": "IIFL Finance shares crashed more than 13 per cent to hit a six-month low amid reports of a potential ₹9,292 crore tax penalty",
       "link": "https://www.livemint.com/market/stock-market-news/iifl-finance-share-price-crashes-13-to-6-month-low-on-rs-9292-crore-tax-penalty-threat-key-levels-to-watch-11797844701053.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 15:35:01 +0530",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T10:05:01+00:00",
       "tickers": []
     },
     {
       "title": "Indian Bank is the best all-round PSU lender, says expert; how it compares with SBI and Bank of Maharashtra",
-      "summary": "Analyst Gaurav Sharma views Indian Bank as the best balance of performance and scale among major public sector banks, citing strong margins, returns, asset quality and guided loan growth. Bank of Maharashtra tops reporte",
+      "summary": "Analyst Gaurav Sharma views Indian Bank as the best balance of performance and scale among major public sector banks, citing strong margins, returns, asset quality and guided loan growth. Bank...",
       "link": "https://www.livemint.com/market/stock-market-news/indian-bank-is-the-best-all-round-psu-lender-says-expert-how-it-compares-with-sbi-and-bank-of-maharashtra-11797844862140.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 14:59:18 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T09:29:18+00:00",
       "tickers": [
         {
           "label": "SBIN",
@@ -281,28 +297,43 @@
     },
     {
       "title": "HDFC Bank, Nestle India, Godawari Power, Rentomojo and more: Nirmal Bang shares New Year 2027 picks; check targets",
-      "summary": "Stocks to buy in 2027: Nirmal Bang has shared its list of fundamental stock picks for 2027. The list includes HDFC Bank, Nestle India, GNG Electronics, Godawari Power and Ispat, Rentomojo and Symbiotec Pharmalab.&amp;nbs",
+      "summary": "Stocks to buy in 2027: Nirmal Bang has shared its list of fundamental stock picks for 2027. The list includes HDFC Bank, Nestle India, GNG Electronics, Godawari Power and Ispat, Rentomojo and...",
       "link": "https://www.livemint.com/market/stock-market-news/hdfc-bank-nestle-india-godawari-power-rentomojo-and-more-nirmal-bang-shares-new-year-2027-picks-check-targets-11797844159678.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 14:55:21 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T09:25:21+00:00",
       "tickers": [
         {
           "label": "HDFCBANK",
           "symbol": "HDFCBANK.NS",
           "price": 868.45,
           "change_pct": -0.91
+        },
+        {
+          "label": "NESTLEIND",
+          "symbol": "NESTLEIND.NS",
+          "price": 1310.0,
+          "change_pct": -0.61
         }
       ]
     },
     {
-      "title": "Gold price prediction: Yellow metal continues its weak trend | Can it fall below  ₹1,21,000 per 10 gm? Forecast by expert",
-      "summary": "Gold price prediction: On the Multi Commodity Exchange (MCX), February 2027 gold futures were trading at around  ₹1,25,738 per 10 grams, down  ₹1,335 or 1.05% from the previous close of  ₹1,27,073.",
+      "title": "Gold price prediction: Yellow metal continues its weak trend | Can it fall below ₹1,21,000 per 10 gm? Forecast by expert",
+      "summary": "Gold price prediction: On the Multi Commodity Exchange (MCX), February 2027 gold futures were trading at around ₹1,25,738 per 10 grams, down ₹1,335 or 1.05% from the previous close of ₹1,27,073.",
       "link": "https://www.livemint.com/market/commodities/gold-price-prediction-yellow-metal-continues-its-weak-trend-can-it-fall-below-1-21-000-per-10-gm-forecast-by-expert-11797842172572.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 14:44:07 +0530",
-      "tickers": []
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T09:14:07+00:00",
+      "tickers": [
+        {
+          "label": "BEL",
+          "symbol": "BEL.NS",
+          "price": 426.15,
+          "change_pct": 1.66
+        }
+      ]
     },
     {
       "title": "NSE, Jio Platforms, LG Electronics could enter large-cap club in AMFI rejig 2027; check full list",
@@ -310,125 +341,370 @@
       "link": "https://www.livemint.com/market/stock-market-news/nse-jio-platforms-lg-electronics-could-enter-large-cap-club-in-amfi-rejig-2027-check-full-list-11797841936552.html",
       "source": "LiveMint Markets",
       "category": "Markets",
-      "published": "Mon, 21 Dec 2026 14:33:25 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Buy HDFC Bank; target of Rs 1,850: ICICI Securities",
-      "summary": "ICICI Securities is bullish on HDFC Bank has recommended buy rating on the stock with a target price of Rs 1,850 in its research report dated April 21, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-hdfc-bank-targetrs-1850-icici-securities_17531671.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 13:41:02 +0530",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T09:03:25+00:00",
       "tickers": [
         {
           "label": "HDFCBANK",
           "symbol": "HDFCBANK.NS",
           "price": 868.45,
           "change_pct": -0.91
+        },
+        {
+          "label": "VEDL",
+          "symbol": "VEDL.NS",
+          "price": 225.25,
+          "change_pct": -2.38
+        },
+        {
+          "label": "IRFC",
+          "symbol": "IRFC.NS",
+          "price": 76.38,
+          "change_pct": -0.42
         }
       ]
     },
     {
-      "title": "Buy Tejas Networks; target of Rs 1100: Emkay Global Financial",
-      "summary": "Emkay Global Financial is bullish on Tejas Networks has recommended buy rating on the stock with a target price of Rs 1100 in its research report dated April 23, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-tejas-networks-targetrs-1100-emkay-global-financial_17531621.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 13:36:47 +0530",
+      "title": "Stock market outlook 2027: Nifty may hit 28,000; Mirae Asset Sharekhan's Saurabh Prasad prefers largecaps | Shares List",
+      "summary": "Stock market outlook 2027: Saurabh Prasad of Mirae Asset Sharekhan said that Indian stock market may deliver 10-12% return in 2027, with Nifty showing the levels of 28,000. The market expert...",
+      "link": "https://www.livemint.com/market/stock-market-news/stock-market-outlook-2027-nifty-may-hit-28-000-mirae-asset-sharekhans-saurabh-prasad-prefers-largecaps-shares-list-11797841841790.html",
+      "source": "LiveMint Markets",
+      "category": "Markets",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T08:41:58+00:00",
       "tickers": []
     },
     {
-      "title": "Buy Bajaj Finance; target of Rs 9000: Emkay Global Financial",
-      "summary": "Emkay Global Financial is bullish on Bajaj Finance has recommended buy rating on the stock with a target price of Rs 9000 in its research report dated April 23, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-bajaj-finance-targetrs-9000-emkay-global-financial_17531641.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 13:36:44 +0530",
+      "title": "Anjali Lab Tech IPO booked 8.5 times so far on Day 2. Check issue details and the company's next growth driver",
+      "summary": "Anjali LabTech's Rs 1,100 crore IPO was subscribed 8.5 times on Day 2, led by strong non-institutional investor demand. The lab-grown diamond maker plans to use the proceeds to expand its MPCVD...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/anjali-lab-tech-ipo-booked-8-5-times-so-far-on-day-2-check-issue-details-and-the-companys-next-growth-driver/articleshow/136915518.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T08:16:32+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Vedanta Oil and Gas shares: Anil Agarwal-owned stock crashes 6%; opportunity to buy or wait for more dip? Experts' views",
+      "summary": "Vedanta Oil and Gas share price today opened with downside gap at ₹26.50 per share and touched an intraday low of ₹24.45 per share, logging 8% loss against previous close of ₹26.68 per share",
+      "link": "https://www.livemint.com/market/stock-market-news/vedanta-oil-and-gas-shares-anil-agarwal-owned-stock-crashes-6-opportunity-to-buy-or-wait-for-more-dip-experts-views-11797837250402.html",
+      "source": "LiveMint Markets",
+      "category": "Markets",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T08:16:00+00:00",
       "tickers": [
         {
-          "label": "BAJFINANCE",
-          "symbol": "BAJFINANCE.NS",
-          "price": 1085.0,
-          "change_pct": -0.28
+          "label": "VEDL",
+          "symbol": "VEDL.NS",
+          "price": 225.25,
+          "change_pct": -2.38
         }
       ]
     },
     {
-      "title": "Reduce Persistent Systems; target of Rs 3700: Emkay Global Financial",
-      "summary": "Emkay Global Financial recommended reduce rating on Persistent Systems with a target price of Rs 3700 in its research report dated April 22, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/reduce-persistent-systems-targetrs-3700-emkay-global-financial_17531581.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 13:26:31 +0530",
+      "title": "MV Electrosystems shares up 12% after 34% crash from peak; stock still up 77% from IPO price. What's driving the gains?",
+      "summary": "MV Electrosystems shares surged 12.4% to ₹754.25 on Monday as trading volumes jumped to nearly nine times their weekly average.&amp;nbsp;",
+      "link": "https://www.livemint.com/market/stock-market-news/mv-electrosystems-shares-up-12-after-34-crash-from-peak-stock-still-up-77-from-ipo-price-whats-driving-the-gains-11797838058473.html",
+      "source": "LiveMint Markets",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T08:14:37+00:00",
       "tickers": []
     },
     {
-      "title": "Reduce Aditya Birla Fashion and Retail; target of Rs 230: Emkay Global Financial",
-      "summary": "Emkay Global Financial recommended reduce rating on Aditya Birla Fashion and Retail with a target price of Rs 230 in its research report dated April 23, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/reduce-aditya-birla-fashionretail-targetrs-230-emkay-global-financial_17531571.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 13:22:33 +0530",
+      "title": "APPL Containers, Hotel Polo Towers, Ujin Pharma and NDR InvIT IPOs Day 3: Check subscription status, objectives and key dates",
+      "summary": "Four public issues, APPL Containers, Hotel Polo Towers, Ujin Pharma and NDR InvIT, close for subscription today. Check subscription status, price bands, issue size, allotment dates, listing...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/appl-containers-hotel-polo-towers-ujin-pharma-and-ndr-invit-ipos-day-3-check-subscription-status-objectives-and-key-dates/articleshow/136915176.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T08:06:22+00:00",
       "tickers": []
     },
     {
-      "title": "Reduce Wipro; target of Rs 410: ICICI Securities",
-      "summary": "ICICI Securities is bullish on Wipro has recommended buy rating on the stock with a target price of Rs 410 in its research report dated April 21, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/reduce-wipro-targetrs-410-icici-securities_17531461.html",
-      "source": "Moneycontrol",
+      "title": "Absolut Vodka-maker Pernod Ricard India confidentially files IPO papers with Sebi",
+      "summary": "Pernod Ricard India has confidentially filed draft IPO papers with Sebi and stock exchanges BSE and NSE for a proposed mainboard listing. The development follows reports that the French parent...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/absolut-vodka-maker-pernod-ricard-india-confidentially-files-ipo-papers-with-sebi/articleshow/136914500.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-21T07:33:35+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Stocks to buy: Jefferies lists HDFC Bank, Groww among its 10 top stock picks for 2027",
+      "summary": "Jefferies expects Nifty 50 to reach 29,500 by December 2027 and names HDFC Bank, Bharti Airtel, Eternal and Groww among its 10 preferred stock picks for the year.",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/stocks-to-buy-jefferies-lists-hdfc-bank-groww-among-its-10-top-stock-picks-for-2027/slideshow/136914992.cms",
+      "source": "Economic Times",
       "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 12:22:08 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T07:24:37+00:00",
       "tickers": [
         {
-          "label": "WIPRO",
-          "symbol": "WIPRO.NS",
-          "price": 189.6,
-          "change_pct": 1.5
+          "label": "HDFCBANK",
+          "symbol": "HDFCBANK.NS",
+          "price": 868.45,
+          "change_pct": -0.91
+        },
+        {
+          "label": "BHARTIARTL",
+          "symbol": "BHARTIARTL.NS",
+          "price": 2016.9,
+          "change_pct": 0.72
+        },
+        {
+          "label": "ETERNAL",
+          "symbol": "ETERNAL.NS",
+          "price": 401.4,
+          "change_pct": -2.16
         }
       ]
     },
     {
-      "title": "Buy HDFC Life Insurance Company; target of Rs 739: ICICI Securities",
-      "summary": "ICICI Securities is bullish on HDFC Life Insurance Company has recommended buy rating on the stock with a target price of Rs 739 in its research report dated April 21, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-hdfc-life-insurance-company-targetrs-739-icici-securities_17531391.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 12:05:52 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Buy Patel Engineering; target of Rs 80: ICICI Direct",
-      "summary": "ICICI Direct is bullish on Patel Engineering recommended buy rating on the stock with a target price of Rs 80 in its research report dated April 22, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-patel-engineering-targetrs-80-icici-direct_17531401.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 12:05:43 +0530",
-      "tickers": []
-    },
-    {
-      "title": "Accumulate Infosys; target of Rs 1531: KR Choksey",
-      "summary": "KR Choksey recommended Accumulate rating on Infosys with a target price of Rs 1531 in its research report dated April 22, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/accumulate-infosys-targetrs-1531-kr-choksey_17531411.html",
-      "source": "Moneycontrol",
-      "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 12:05:06 +0530",
+      "title": "Stocks to buy in 2027: HDFC Bank, Nestle, and 4 others with up to 36% upside potential. Own any?",
+      "summary": "Nirmal Bang remains bullish on six stocks across banking, consumer goods, electronics, metals, rental services and pharmaceuticals, citing earnings growth, strong business fundamentals and...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/stocks-to-buy-in-2027-hdfc-bank-nestle-and-4-others-with-up-to-36-upside-potential-own-any/slideshow/136914445.cms",
+      "source": "Economic Times",
+      "category": "Results",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T07:13:40+00:00",
       "tickers": [
         {
-          "label": "INFY",
-          "symbol": "INFY.NS",
-          "price": 1115.0,
-          "change_pct": 1.47
+          "label": "HDFCBANK",
+          "symbol": "HDFCBANK.NS",
+          "price": 868.45,
+          "change_pct": -0.91
+        },
+        {
+          "label": "NESTLEIND",
+          "symbol": "NESTLEIND.NS",
+          "price": 1310.0,
+          "change_pct": -0.61
         }
       ]
     },
     {
-      "title": "Buy Jindal Drilling and Industries; target of Rs 960: Anand Rathi",
-      "summary": "Anand Rathi is bullish on Jindal Drilling and Industries has recommended buy rating on the stock with a target price of Rs 960 in its research report dated April 22, 2024.",
-      "link": "https://www.moneycontrol.com/news/recommendations/buy-jindal-drillingindustries-targetrs-960-anand-rathi_17531431.html",
-      "source": "Moneycontrol",
+      "title": "Carlsberg India IPO booked 65x on strong QIB push on Day 3; retail quota booked 8 times. Check allotment date",
+      "summary": "Carlsberg India's Rs 3,672.8-crore IPO closed with a blockbuster subscription of 64.75 times, led by strong institutional demand. The offer-for-sale issue saw bids for 391.72 crore shares...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/carlsberg-india-ipo-booked-over-4x-so-far-on-day-3-niis-lead-demand-check-allotment-date-and-other-key-details/articleshow/136913573.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T06:58:46+00:00",
+      "tickers": []
+    },
+    {
+      "title": "$103 billion IPO lock-in expiry: Dalal Street faces a massive supply test across 142 stocks",
+      "summary": "Dalal Street faces a $103 billion share supply overhang as lock-ins across 142 recently listed companies expire by March 2027. NSE, SBI Funds Management, Jio Platforms, Shiprocket and Urban...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/103-billion-ipo-lock-in-expiry-dalal-street-faces-a-massive-supply-test-across-142-stocks/articleshow/136913422.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T06:48:21+00:00",
+      "tickers": [
+        {
+          "label": "SBIN",
+          "symbol": "SBIN.NS",
+          "price": 1083.0,
+          "change_pct": -2.61
+        }
+      ]
+    },
+    {
+      "title": "Raymond, KSH International among 5 smallcap stocks that turned every Rs 1 lakh into over Rs 2 lakh in 2026",
+      "summary": "Smallcap stocks have outperformed midcaps in 2026, with five companies delivering over 100% returns. Bliss GVS Pharma topped the list, multiplying Rs 1 lakh into Rs 4.63 lakh.",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/raymond-ksh-international-among-5-smallcap-stocks-that-turned-every-rs-1-lakh-into-over-rs-2-lakh-in-2026/slideshow/136911119.cms",
+      "source": "Economic Times",
       "category": "Stocks",
-      "published": "Tue, 23 Apr 2024 12:04:28 +0530",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T04:42:55+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Yes Bank among 5 stocks showing RSI trending up. Do you own any?",
+      "summary": "On 21 December, the RSI Trending Up scan flagged five Nifty500 stocks that gained over 3.5%, based on StockEdge data. Each saw its RSI cross above 50 from below, a sign of strengthening price...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/yes-bank-among-5-stocks-showing-rsi-trending-up-do-you-own-any/slideshow/136910445.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T04:24:42+00:00",
+      "tickers": [
+        {
+          "label": "BEL",
+          "symbol": "BEL.NS",
+          "price": 426.15,
+          "change_pct": 1.66
+        },
+        {
+          "label": "YESBANK",
+          "symbol": "YESBANK.NS",
+          "price": 18.47,
+          "change_pct": -0.59
+        }
+      ]
+    },
+    {
+      "title": "Gold, silver pare gains, slip up to 0.5%; US inflation data, Fed rate outlook in focus: Gold Silver Rates Live Updates",
+      "summary": "",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/live-updates-gold-rate-today-21-december-24k-22k-20k-18-carat-mcx-gold-silver-price-in-delhi-hyderabad-chennai-bengaluru-citywise/liveblog/136910117.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T04:16:17+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Rajiv Jain’s GQG faces test of conviction after $41 billion exodus",
+      "summary": "GQG Partners co-founder Rajiv Jain is holding his bullish AI positions after a year in which he first shunned tech stocks as they soared, then bought heavily over the summer ahead of a sharp...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/rajiv-jains-gqg-faces-test-of-conviction-after-41-billion-exodus/articleshow/136909989.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T04:15:38+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Groww among 5 stocks showing White Marubozu Pattern",
+      "summary": "Five Nifty200 stocks appeared on StockEdge's White Marubozu bullish scanner on December 21, indicating strong buying momentum during the session. Sun Pharma, Cipla and Bank of India were among...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/groww-among-5-stocks-showing-white-marubozu-pattern/slideshow/136910157.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T04:09:55+00:00",
+      "tickers": [
+        {
+          "label": "SUNPHARMA",
+          "symbol": "SUNPHARMA.NS",
+          "price": 2160.0,
+          "change_pct": -0.5
+        }
+      ]
+    },
+    {
+      "title": "Positive Trend: BSE among 6 stocks that closed above VWAP",
+      "summary": "Six Nifty500 stocks closed over 2% above their respective Volume-Weighted Average Prices (VWAPs) on December 21, according to StockEdge's technical scan data, signalling positive price action.",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/positive-trend-bse-among-6-stocks-that-closed-above-vwap/slideshow/136909608.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T03:21:30+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Positive Breakout: These 4 stocks closed above their 200-DMAs",
+      "summary": "Four Nifty500 stocks closed above their respective 200-day moving averages on December 18, signalling a potential positive trend, according to StockEdge's technical scan data.",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/positive-breakout-these-4-stocks-closed-above-their-200-dmas/slideshow/136909241.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T02:58:56+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Ecofuel Systems, Neptune Holidays to open their SME IPOs today; aim to raise Rs 98 crore. Check price bands, objectives and key dates",
+      "summary": "Ecofuel Systems and Neptune Holidays launch SME IPOs on December 21, targeting Rs 98.1 crore collectively; both close on December 23. Ecofuel’s shares are priced at Rs 102–108, and proceeds will...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/ecofuel-systems-neptune-holidaysto-open-their-sme-ipos-today-aim-to-raise-rs-98-crore-check-price-bands-objectives-and-key-dates/articleshow/136908227.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T02:25:10+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Sillverton Industries IPO allotment today: How to check status on BSE, NSE and registrar",
+      "summary": "Sillverton Industries is expected to finalise its IPO share allotment on December 21, with results available through registrar and exchange websites. The Rs 425 crore offering attracted bids for...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/sillverton-industries-ipo-allotment-today-how-to-check-status-on-bse-nse-and-registrar/articleshow/136908275.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T02:23:03+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Svatantra Microfin IPO allotment today: How to check if you got shares on BSE, NSE and registrar",
+      "summary": "Svatantra Microfin expects to finalise its IPO allotment on December 21, with results online. The Rs 2,115 crore issue drew bids for 33.04 crore shares, 2.31 times shares offered. Institutional...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/svatantra-microfin-ipo-allotment-today-how-to-check-if-you-got-shares-on-bse-nse-and-registrar/articleshow/136908315.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T02:20:14+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Stock Market Highlights: Sensex settles 377 pts lower post CAS, Nifty below 25,600",
+      "summary": "",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-nse-indigo-share-price-21-december-2026/liveblog/136907994.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T01:41:25+00:00",
+      "tickers": [
+        {
+          "label": "BEL",
+          "symbol": "BEL.NS",
+          "price": 426.15,
+          "change_pct": 1.66
+        }
+      ]
+    },
+    {
+      "title": "Pernod Ricard's Indian subsidiary confidentially files for IPO: Reports",
+      "summary": "Pernod Ricard’s Indian subsidiary has confidentially submitted draft IPO papers to India’s market regulator, a filing confirmed by a newspaper notice. Bloomberg earlier reported the listing...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/pernod-ricards-indian-subsidiary-confidentially-files-for-ipo-reports/articleshow/136907714.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T01:05:27+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Retail investors lead IPO play for first time since 2023",
+      "summary": "Individual investors put ₹45,803 crore into 2026 IPOs, outpacing foreign investors and mutual funds for the first time in three years. Around 70% of mainboard listings finished above issue...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/retail-investors-lead-ipo-play-first-time-since-2023/articleshow/136907659.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T01:04:48+00:00",
+      "tickers": []
+    },
+    {
+      "title": "IPO rush continues: 6 issues to raise Rs 4,089 crore this week",
+      "summary": "Three mainboard and three SME IPOs open this week, seeking a combined ₹4,089 crore. Sagar Defence Engineering targets ₹3,409 crore, while Supreet Chemical and Krishna Buildspace seek ₹400 crore...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/ipo-rush-continues-6-issues-to-raise-rs-4089-crore-this-week/articleshow/136907417.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-21T00:28:14+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Can Anjali Labtech IPO deliver long-term growth for high-risk investors?",
+      "summary": "Anjali Labtech’s revenue and profit increased from FY24 to FY26 as it expanded output. In March 2026, it held 36% of global and 41% of Indian market share by volume. Net debt rose from ₹16.3...",
+      "link": "https://economictimes.indiatimes.com/markets/ipos/fpos/can-anjali-labtech-ipo-deliver-long-term-growth-for-high-risk-investors/articleshow/136907247.cms",
+      "source": "ET IPO",
+      "category": "IPO",
+      "sentiment": "Bullish",
+      "published_iso": "2026-12-21T00:06:39+00:00",
+      "tickers": []
+    },
+    {
+      "title": "5 penny stocks plunge up to 66% in the last 1 year",
+      "summary": "",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/5-penny-stocks-plunge-up-to-66-in-the-last-1-year/slideshow/136889633.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Bearish",
+      "published_iso": "2026-12-20T04:45:38+00:00",
+      "tickers": []
+    },
+    {
+      "title": "Nifty stuck in 25,000-26,100 range; consolidation may likely continue",
+      "summary": "Nifty ended the week 0.75% lower, remaining trapped in a 25,000-26,100 consolidation range. Technical indicators signal resilience but no decisive breakout. Financial services, IT and PSU banks...",
+      "link": "https://economictimes.indiatimes.com/markets/stocks/news/nifty-stuck-in-25000-26100-range-consolidation-may-likely-continue/articleshow/136873341.cms",
+      "source": "Economic Times",
+      "category": "Stocks",
+      "sentiment": "Neutral",
+      "published_iso": "2026-12-19T09:47:47+00:00",
       "tickers": []
     }
   ]
