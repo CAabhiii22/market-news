@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "0 3 * * *"      # 08:30 AM IST (pre-market)
     - cron: "30 10 * * 1-5"  # 04:00 PM IST Mon-Fri (post-close)
-  workflow_dispatch:         # Manual run button
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -22,9 +22,11 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: pip install feedparser yfinance
+        run: pip install feedparser yfinance google-genai
 
-      - name: Fetch latest market news & data
+      - name: Fetch latest market news & analytics
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python fetch_news.py
 
       - name: Commit updated news.json
