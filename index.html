@@ -1,72 +1,273 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market News | Daily Stocks Feed</title>
+  <title>Market Pulse | AA Advisory</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { -webkit-font-smoothing: antialiased; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen">
-  <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
-    <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight text-slate-900">Market News</h1>
-        <p id="last-updated" class="text-xs text-slate-500">Loading latest updates...</p>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0B0D10] dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Frosted Glass Header -->
+  <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#0B0D10]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10">
+    <!-- Market Indices Ticker Bar -->
+    <div class="border-b border-slate-200/60 dark:border-white/5 bg-slate-100/60 dark:bg-white/[0.02]">
+      <div id="indices-bar" class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-6 overflow-x-auto no-scrollbar text-xs">
+        <span class="text-slate-400">Loading market indices...</span>
       </div>
-      <input
-        id="search"
-        type="text"
-        placeholder="Search headlines or stocks..."
-        class="w-full sm:w-64 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-      />
     </div>
-    <!-- Category Filter Pills -->
-    <div class="max-w-4xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto" id="filters">
-      <button data-cat="All" class="cat-btn px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white">All</button>
-      <button data-cat="Stocks" class="cat-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Stocks</button>
-      <button data-cat="Markets" class="cat-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Markets</button>
-      <button data-cat="Results" class="cat-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Results</button>
-      <button data-cat="IPO" class="cat-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">IPO</button>
+
+    <!-- Main Nav Row -->
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-emerald-500/20">
+          AA
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight">Market Pulse</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              AUTO-SYNC
+            </span>
+          </div>
+          <p id="last-updated" class="text-[11px] text-slate-500 dark:text-slate-400">Syncing latest market intelligence...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="relative flex-1 sm:w-72">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input
+            id="search"
+            type="text"
+            placeholder="Search stocks, headlines, sources..."
+            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-slate-400"
+          />
+        </div>
+        <button id="theme-toggle" title="Toggle Dark/Light Mode"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition">
+          <svg id="sun-icon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="moon-icon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="max-w-7xl mx-auto px-4 pb-3 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5" id="filters">
+        <button data-cat="All" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm">All</button>
+        <button data-cat="Stocks" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Stocks</button>
+        <button data-cat="Markets" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Markets</button>
+        <button data-cat="Results" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Results</button>
+        <button data-cat="IPO" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">IPO</button>
+      </div>
+
+      <div class="hidden md:flex items-center gap-1.5" id="sentiment-filters">
+        <button data-sent="All" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">Any Mood</button>
+        <button data-sent="Bullish" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10">Bullish</button>
+        <button data-sent="Bearish" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10">Bearish</button>
+      </div>
     </div>
   </header>
 
-  <!-- Feed -->
-  <main class="max-w-4xl mx-auto px-4 py-6">
-    <div id="news-list" class="space-y-3"></div>
-    <p id="empty-state" class="hidden text-center text-sm text-slate-500 py-12">No matching articles found.</p>
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left: News Feed -->
+    <section class="lg:col-span-8 space-y-3.5">
+      <div id="news-list" class="space-y-3.5"></div>
+      <p id="empty-state" class="hidden text-center text-sm text-slate-500 py-16">No matching stories found for this filter.</p>
+    </section>
+
+    <!-- Right: Sticky Market Intelligence Sidebar -->
+    <aside class="lg:col-span-4 space-y-4">
+      <div class="lg:sticky lg:top-40 space-y-4">
+
+        <!-- Market Mood Meter -->
+        <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4 backdrop-blur-md">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Headline Sentiment</h2>
+          <div id="mood-bar" class="flex h-2.5 w-full rounded-full overflow-hidden bg-slate-200 dark:bg-white/10 mb-3"></div>
+          <div id="mood-legend" class="flex items-center justify-between text-xs font-medium"></div>
+        </div>
+
+        <!-- Top Gainers in News -->
+        <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Top Gainers in News</h2>
+            <span class="text-[10px] text-slate-400">1D %</span>
+          </div>
+          <div id="gainers-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Top Losers in News -->
+        <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Top Losers in News</h2>
+            <span class="text-[10px] text-slate-400">1D %</span>
+          </div>
+          <div id="losers-list" class="space-y-2.5"></div>
+        </div>
+
+      </div>
+    </aside>
   </main>
+
+  <footer class="max-w-7xl mx-auto px-4 py-8 text-center text-xs text-slate-500 border-t border-slate-200/70 dark:border-white/10 mt-8">
+    Curated automatically for informational purposes • Powered by <span class="font-semibold text-slate-700 dark:text-slate-300">AA Advisory</span>
+  </footer>
 
   <script>
     let allArticles = [];
     let activeCategory = "All";
+    let activeSentiment = "All";
+
+    // Theme toggle
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      document.documentElement.classList.toggle("dark");
+    });
+
+    function timeAgo(iso) {
+      const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+      if (isNaN(diffSec) || diffSec < 60) return "Just now";
+      const min = Math.floor(diffSec / 60);
+      if (min < 60) return `${min}m ago`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}h ago`;
+      const d = Math.floor(hr / 24);
+      if (d === 1) return "Yesterday";
+      return `${d}d ago`;
+    }
+
+    function formatPrice(val) {
+      return Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderIndices(indices) {
+      const bar = document.getElementById("indices-bar");
+      if (!indices || !indices.length) {
+        bar.innerHTML = `<span class="text-slate-400">Index snapshot will appear after next sync.</span>`;
+        return;
+      }
+      bar.innerHTML = indices.map((idx) => {
+        const up = idx.change_pct >= 0;
+        const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+        const sign = up ? "+" : "";
+        return `
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-semibold text-slate-700 dark:text-slate-200">${idx.label}</span>
+            <span class="font-mono text-slate-600 dark:text-slate-300">${formatPrice(idx.price)}</span>
+            <span class="font-mono font-semibold ${color}">${sign}${idx.change_pct.toFixed(2)}%</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderMovers(listId, items, isGainer) {
+      const el = document.getElementById(listId);
+      if (!items || !items.length) {
+        el.innerHTML = `<p class="text-xs text-slate-400">No data yet.</p>`;
+        return;
+      }
+      const badgeClass = isGainer
+        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        : "bg-rose-500/10 text-rose-600 dark:text-rose-400";
+      const sign = isGainer ? "+" : "";
+      el.innerHTML = items.map((m) => `
+        <div class="flex items-center justify-between text-xs py-1">
+          <div>
+            <p class="font-semibold text-slate-800 dark:text-slate-200">${m.label}</p>
+            <p class="text-[11px] font-mono text-slate-500">₹${formatPrice(m.price)}</p>
+          </div>
+          <span class="px-2 py-1 rounded-lg font-mono font-semibold ${badgeClass}">
+            ${sign}${m.change_pct.toFixed(2)}%
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function renderMood(articles) {
+      const total = articles.length || 1;
+      const bull = articles.filter((a) => a.sentiment === "Bullish").length;
+      const bear = articles.filter((a) => a.sentiment === "Bearish").length;
+      const neut = total - bull - bear;
+      const bp = Math.round((bull / total) * 100);
+      const rp = Math.round((bear / total) * 100);
+      const np = Math.max(0, 100 - bp - rp);
+
+      document.getElementById("mood-bar").innerHTML = `
+        <div style="width:${bp}%" class="bg-emerald-500"></div>
+        <div style="width:${np}%" class="bg-slate-400/60"></div>
+        <div style="width:${rp}%" class="bg-rose-500"></div>
+      `;
+      document.getElementById("mood-legend").innerHTML = `
+        <span class="text-emerald-600 dark:text-emerald-400">Bullish ${bp}%</span>
+        <span class="text-slate-500">Neutral ${np}%</span>
+        <span class="text-rose-600 dark:text-rose-400">Bearish ${rp}%</span>
+      `;
+    }
 
     function renderTicker(t) {
       if (typeof t.change_pct === "number") {
         const up = t.change_pct >= 0;
-        const color = up ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200";
+        const cls = up
+          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+          : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25";
         const sign = up ? "+" : "";
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${color}">
-                  ${t.label} <span>${sign}${t.change_pct.toFixed(2)}%</span>
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${cls}">
+                  <span class="font-semibold">${t.label}</span>
+                  <span class="font-mono">${sign}${t.change_pct.toFixed(2)}%</span>
                 </span>`;
       }
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">${t.label}</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10">${t.label}</span>`;
     }
 
-    function render() {
+    function renderSentimentBadge(s) {
+      if (s === "Bullish") return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Bullish</span>`;
+      if (s === "Bearish") return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">Bearish</span>`;
+      return "";
+    }
+
+    function renderFeed() {
       const q = document.getElementById("search").value.trim().toLowerCase();
       const filtered = allArticles.filter((a) => {
-        const catMatch = activeCategory === "All" || a.category === activeCategory;
-        const textMatch = !q ||
+        const catOk = activeCategory === "All" || a.category === activeCategory;
+        const sentOk = activeSentiment === "All" || a.sentiment === activeSentiment;
+        const qOk = !q ||
           a.title.toLowerCase().includes(q) ||
           a.summary.toLowerCase().includes(q) ||
-          a.tickers.some((t) => t.label.toLowerCase().includes(q));
-        return catMatch && textMatch;
+          a.source.toLowerCase().includes(q) ||
+          (a.tickers || []).some((t) => t.label.toLowerCase().includes(q));
+        return catOk && sentOk && qOk;
       });
 
       const list = document.getElementById("news-list");
       const empty = document.getElementById("empty-state");
-
       if (!filtered.length) {
         list.innerHTML = "";
         empty.classList.remove("hidden");
@@ -75,49 +276,66 @@
 
       empty.classList.add("hidden");
       list.innerHTML = filtered.map((a) => `
-        <article class="bg-white border border-slate-200 rounded-xl p-4 hover:border-emerald-300 transition">
-          <div class="flex items-center gap-2 text-xs text-slate-500 mb-1.5">
-            <span class="font-semibold text-slate-700">${a.source}</span>
+        <article class="group rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-5 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all">
+          <div class="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+            <span class="font-semibold text-slate-700 dark:text-slate-200">${a.source}</span>
             <span>•</span>
-            <span class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600">${a.category}</span>
-            ${a.published ? `<span class="ml-auto truncate max-w-[180px]">${a.published}</span>` : ""}
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[11px] font-medium">${a.category}</span>
+            ${renderSentimentBadge(a.sentiment)}
+            <span class="ml-auto text-[11px] font-medium">${timeAgo(a.published_iso)}</span>
           </div>
-          <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block group">
-            <h2 class="text-base font-semibold text-slate-900 group-hover:text-emerald-700 leading-snug">
+          <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block">
+            <h2 class="text-base sm:text-[17px] font-semibold leading-snug text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
               ${a.title}
             </h2>
           </a>
-          ${a.summary ? `<p class="text-sm text-slate-600 mt-1.5 line-clamp-2">${a.summary}</p>` : ""}
-          ${a.tickers.length ? `<div class="flex flex-wrap gap-1.5 mt-3">${a.tickers.map(renderTicker).join("")}</div>` : ""}
+          ${a.summary ? `<p class="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">${a.summary}</p>` : ""}
+          ${(a.tickers || []).length ? `<div class="flex flex-wrap gap-2 mt-3.5">${a.tickers.map(renderTicker).join("")}</div>` : ""}
         </article>
       `).join("");
     }
 
+    // Category filter listeners
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeCategory = btn.dataset.cat;
         document.querySelectorAll(".cat-btn").forEach((b) => {
-          b.className = "cat-btn px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+          b.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10";
         });
-        btn.className = "cat-btn px-3 py-1 rounded-full text-xs font-medium bg-emerald-600 text-white";
-        render();
+        btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm";
+        renderFeed();
       });
     });
 
-    document.getElementById("search").addEventListener("input", render);
+    // Sentiment filter listeners
+    document.querySelectorAll(".sent-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeSentiment = btn.dataset.sent;
+        document.querySelectorAll(".sent-btn").forEach((b) => {
+          b.className = "sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10";
+        });
+        btn.className = "sent-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900";
+        renderFeed();
+      });
+    });
+
+    document.getElementById("search").addEventListener("input", renderFeed);
 
     fetch("data/news.json?v=" + Date.now())
-      .then((res) => res.json())
+      .then((r) => r.json())
       .then((data) => {
         allArticles = data.articles || [];
         const dt = new Date(data.updated_at);
         document.getElementById("last-updated").textContent =
-          `Updated ${dt.toLocaleString()} • ${allArticles.length} stories`;
-        render();
+          `Updated ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} • ${allArticles.length} curated stories`;
+        renderIndices(data.indices);
+        renderMovers("gainers-list", data.top_gainers, true);
+        renderMovers("losers-list", data.top_losers, false);
+        renderMood(allArticles);
+        renderFeed();
       })
       .catch(() => {
-        document.getElementById("last-updated").textContent =
-          "Run the GitHub Action once to generate data/news.json";
+        document.getElementById("last-updated").textContent = "Run Daily Market News Update workflow to populate feed.";
       });
   </script>
 </body>
