@@ -14,11 +14,18 @@ RSS_FEEDS = [
     {"name": "ET IPO", "category": "IPO", "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms"},
 ]
 
-INDICES = [
+INDICES_INDIA = [
     {"label": "NIFTY 50", "symbol": "^NSEI"},
     {"label": "SENSEX", "symbol": "^BSESN"},
     {"label": "BANK NIFTY", "symbol": "^NSEBANK"},
     {"label": "INDIA VIX", "symbol": "^INDIAVIX"},
+]
+
+INDICES_GLOBAL = [
+    {"label": "S&P 500", "symbol": "^GSPC"},
+    {"label": "GOLD", "symbol": "GC=F"},
+    {"label": "BRENT CRUDE", "symbol": "BZ=F"},
+    {"label": "USD / INR", "symbol": "INR=X"},
 ]
 
 TICKER_MAP = {
@@ -93,11 +100,11 @@ def strip_html(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text or "")).strip()
 
 
-def clean_truncate(text: str, limit: int = 190) -> str:
+def clean_truncate(text: str, limit: int = 180) -> str:
     if len(text) <= limit:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
-    return cut.rstrip(",.;:- ") + "..."
+    return cut.rstrip(",.;:- ") + "…"
 
 
 def parse_iso_date(raw: str) -> str:
@@ -143,32 +150,40 @@ def fetch_quotes(symbol_list: list[tuple[str, str]]) -> dict[str, dict]:
     return out
 
 
-def build_daily_brief(indices_data, articles, ticker_counts):
+def build_daily_brief(india_data, global_data, articles, ticker_counts):
     bullets = []
     if articles:
         bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
         bear = sum(1 for a in articles if a["sentiment"] == "Bearish")
-        tone = "cautiously optimistic" if bull > bear else "defensive" if bear > bull else "mixed"
+        tone = "cautiously constructive" if bull > bear else "defensive" if bear > bull else "balanced"
         bullets.append(
-            f"Headline sentiment is {tone} ({bull} bullish vs. {bear} bearish out of {len(articles)} curated stories)."
+            f"Market narrative is {tone} — {bull} bullish versus {bear} bearish headlines across {len(articles)} stories."
         )
-    nifty = next((i for i in indices_data if i["label"] == "NIFTY 50"), None)
-    bank = next((i for i in indices_data if i["label"] == "BANK NIFTY"), None)
+    nifty = next((i for i in india_data if i["label"] == "NIFTY 50"), None)
+    bank = next((i for i in india_data if i["label"] == "BANK NIFTY"), None)
     if nifty and bank:
-        n_dir = "up" if nifty["change_pct"] >= 0 else "down"
-        b_dir = "up" if bank["change_pct"] >= 0 else "down"
+        n_dir = "higher" if nifty["change_pct"] >= 0 else "lower"
+        b_dir = "higher" if bank["change_pct"] >= 0 else "lower"
         bullets.append(
-            f"NIFTY 50 closed {n_dir} {abs(nifty['change_pct']):.2f}% at {nifty['price']:,.2f}, while BANK NIFTY moved {b_dir} {abs(bank['change_pct']):.2f}%."
+            f"NIFTY 50 settled {n_dir} ({nifty['change_pct']:+.2f}%) at {nifty['price']:,.2f}; BANK NIFTY moved {b_dir} ({bank['change_pct']:+.2f}%)."
         )
-    if ticker_counts:
+    gold = next((i for i in global_data if i["label"] == "GOLD"), None)
+    usd = next((i for i in global_data if i["label"] == "USD / INR"), None)
+    if gold and usd:
+        bullets.append(
+            f"Macro pulse: Gold at ${gold['price']:,.2f} ({gold['change_pct']:+.2f}%), USD/INR at ₹{usd['price']:.2f} ({usd['change_pct']:+.2f}%)."
+        )
+    elif ticker_counts:
         top_names = ", ".join(name for name, _ in ticker_counts.most_common(3))
-        bullets.append(f"Most talked-about stocks in today's news flow: {top_names}.")
+        bullets.append(f"Highest news concentration today: {top_names}.")
     return bullets
 
 
 def main():
-    index_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES])
-    indices_data = [index_quotes[i["symbol"]] for i in INDICES if i["symbol"] in index_quotes]
+    india_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
+    global_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
+    india_data = [india_quotes[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_quotes]
+    global_data = [global_quotes[i["symbol"]] for i in INDICES_GLOBAL if i["symbol"] in global_quotes]
 
     articles = []
     seen_titles = set()
@@ -184,7 +199,7 @@ def main():
             seen_titles.add(title.lower())
 
             raw_summary = strip_html(entry.get("summary", ""))
-            summary = clean_truncate(raw_summary, 195)
+            summary = clean_truncate(raw_summary, 180)
             text_lower = f"{title} {raw_summary}".lower()
 
             matched_tags = []
@@ -231,8 +246,9 @@ def main():
 
     payload = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
-        "indices": indices_data,
-        "daily_brief": build_daily_brief(indices_data, articles, ticker_counts),
+        "indices": india_data,
+        "indices_global": global_data,
+        "daily_brief": build_daily_brief(india_data, global_data, articles, ticker_counts),
         "stock_quotes": stock_quotes,
         "top_gainers": top_gainers,
         "top_losers": top_losers,
@@ -243,7 +259,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(articles)} articles, {len(indices_data)} indices & {len(stock_quotes)} stock quotes.")
+    print(f"Saved {len(articles)} articles, {len(india_data)} India + {len(global_data)} global indices.")
 
 
 if __name__ == "__main__":
