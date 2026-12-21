@@ -2,8 +2,9 @@ name: Daily Market News Update
 
 on:
   schedule:
-    - cron: "0 3 * * *"   # Every day at 03:00 UTC (8:30 AM IST)
-  workflow_dispatch:       # Allows manual runs from GitHub Actions tab
+    - cron: "0 3 * * *"      # 08:30 AM IST (pre-market)
+    - cron: "30 10 * * 1-5"  # 04:00 PM IST Mon-Fri (post-close)
+  workflow_dispatch:         # Manual run button
 
 permissions:
   contents: write
@@ -23,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: pip install feedparser yfinance
 
-      - name: Fetch latest market news
+      - name: Fetch latest market news & data
         run: python fetch_news.py
 
       - name: Commit updated news.json
@@ -31,5 +32,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/news.json
-          git diff --cached --quiet || git commit -m "Update daily market news"
+          git diff --cached --quiet || git commit -m "Update market intelligence snapshot"
           git push
