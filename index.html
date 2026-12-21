@@ -2,8 +2,11 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market Pulse Pro | AA Advisory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>Markets — AA Advisory</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -11,16 +14,20 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'sans-serif']
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter', 'Segoe UI', 'sans-serif'],
+            display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif']
           }
         }
       }
     }
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { -webkit-font-smoothing: antialiased; }
+    html { scroll-behavior: smooth; }
+    body {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -31,147 +38,150 @@
     .ticker-track {
       display: flex;
       width: max-content;
-      animation: ticker-scroll 32s linear infinite;
+      animation: ticker-scroll 40s linear infinite;
     }
     .ticker-track:hover { animation-play-state: paused; }
+
+    .surface-card {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease;
+    }
+    .surface-card:hover {
+      transform: translateY(-1px);
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-[#0B0D10] dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors duration-300">
 
-  <!-- Frosted Glass Header -->
-  <header class="sticky top-0 z-30 bg-white/80 dark:bg-[#0B0D10]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/10">
-    <!-- Infinite Scrolling Ticker Bar -->
-    <div class="border-b border-slate-200/60 dark:border-white/5 bg-slate-100/60 dark:bg-white/[0.02] overflow-hidden whitespace-nowrap">
-      <div id="indices-bar" class="ticker-track py-2 text-xs">
-        <span class="px-4 text-slate-400">Loading market ticker...</span>
+  <!-- Minimal Frosted Top Navigation -->
+  <header class="sticky top-0 z-30 bg-[#F5F5F7]/80 dark:bg-[#000000]/75 backdrop-blur-2xl border-b border-black/[0.06] dark:border-white/[0.08]">
+    <!-- Whisper-Quiet Infinite Ticker -->
+    <div class="border-b border-black/[0.05] dark:border-white/[0.06] overflow-hidden whitespace-nowrap">
+      <div id="indices-bar" class="ticker-track py-1.5 text-[11px] tracking-wide">
+        <span class="px-5 text-neutral-400">Syncing market ticker…</span>
       </div>
     </div>
 
-    <!-- Main Nav Row -->
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+      <!-- Brand -->
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-emerald-500/20">
-          AA
-        </div>
-        <div>
-          <div class="flex items-center flex-wrap gap-2">
-            <h1 class="text-lg font-bold tracking-tight">Market Pulse</h1>
-            <span id="market-status" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300">
-              Checking...
-            </span>
-          </div>
-          <p id="last-updated" class="text-[11px] text-slate-500 dark:text-slate-400">Syncing market intelligence...</p>
-        </div>
+        <span class="font-display text-[17px] font-semibold tracking-tight">Markets</span>
+        <span class="text-neutral-300 dark:text-neutral-700">|</span>
+        <span class="text-[12px] text-neutral-500 font-medium">AA Advisory</span>
+        <span id="market-status" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-neutral-500 ml-1"></span>
       </div>
 
+      <!-- Right Controls -->
       <div class="flex items-center gap-2">
-        <div class="relative flex-1 sm:w-64">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="spotlight-btn"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
           </svg>
-          <input
-            id="search"
-            type="text"
-            placeholder="Search stocks or headlines..."
-            class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-slate-400"
-          />
-        </div>
+          <span class="hidden sm:inline">Search</span>
+          <kbd class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.08] font-sans">⌘K</kbd>
+        </button>
 
-        <!-- Card / Compact Toggle -->
-        <button id="view-toggle" title="Toggle Card / Compact View"
-          class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition shrink-0">
+        <button id="view-toggle"
+          class="px-3 py-1.5 rounded-full text-[12px] font-medium text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
           Compact
         </button>
 
-        <!-- Theme Toggle -->
-        <button id="theme-toggle" title="Toggle Dark/Light Mode"
-          class="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 transition shrink-0">
-          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="theme-toggle" title="Appearance"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
+          <svg class="w-3.5 h-3.5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
           </svg>
-          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
           </svg>
         </button>
       </div>
     </div>
-
-    <!-- Filter Pills -->
-    <div class="max-w-7xl mx-auto px-4 pb-3 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
-      <div class="flex items-center gap-1.5" id="filters">
-        <button data-cat="All" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm">All</button>
-        <button data-cat="Stocks" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Stocks</button>
-        <button data-cat="Markets" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Markets</button>
-        <button data-cat="Results" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">Results</button>
-        <button data-cat="IPO" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10">IPO</button>
-        <button data-cat="Saved" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">★ Saved (<span id="saved-count">0</span>)</button>
-      </div>
-
-      <div class="hidden md:flex items-center gap-1.5" id="sentiment-filters">
-        <button data-sent="All" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900">Any Mood</button>
-        <button data-sent="Bullish" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10">Bullish</button>
-        <button data-sent="Bearish" class="sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10">Bearish</button>
-      </div>
-    </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-5 py-10 space-y-12">
 
-    <!-- Index Pulse Sparkline Cards -->
-    <section id="index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></section>
+    <!-- Editorial Hero Row -->
+    <section class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <p id="last-updated" class="text-[12px] font-medium text-neutral-500 uppercase tracking-widest mb-2">Loading snapshot…</p>
+        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-none">Today in Markets.</h1>
+      </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Left: Daily Brief + Feed -->
+      <!-- Apple-style Segmented Control: India / Global -->
+      <div class="inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08] self-start sm:self-auto">
+        <button data-region="india" class="region-btn px-4 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm transition">
+          India
+        </button>
+        <button data-region="global" class="region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition">
+          Global &amp; Macro
+        </button>
+      </div>
+    </section>
+
+    <!-- Index Pulse Cards with Gradient Area Sparklines -->
+    <section id="index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+    <!-- Executive Brief -->
+    <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7">
+      <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-4">Executive Brief</p>
+      <div id="brief-list" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300"></div>
+    </section>
+
+    <!-- Filter Navigation Row -->
+    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+      <div class="flex items-center gap-6 overflow-x-auto no-scrollbar" id="filters">
+        <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px] transition">All</button>
+        <button data-cat="Stocks" class="cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition">Stocks</button>
+        <button data-cat="Markets" class="cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition">Markets</button>
+        <button data-cat="Results" class="cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition">Results</button>
+        <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition">IPO</button>
+        <button data-cat="Saved" class="cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition">Saved (<span id="saved-count">0</span>)</button>
+      </div>
+
+      <div class="flex items-center gap-3 text-[12px]" id="sentiment-filters">
+        <button data-sent="All" class="sent-btn font-semibold text-black dark:text-white">All Moods</button>
+        <button data-sent="Bullish" class="sent-btn text-neutral-500 hover:text-emerald-500">Bullish</button>
+        <button data-sent="Bearish" class="sent-btn text-neutral-500 hover:text-rose-500">Bearish</button>
+      </div>
+    </section>
+
+    <!-- Editorial Two-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <!-- Left: News Stream -->
       <section class="lg:col-span-8 space-y-4">
-        <!-- Daily Market Brief -->
-        <div id="brief-card" class="hidden rounded-2xl bg-gradient-to-br from-emerald-500/10 via-white to-teal-500/5 dark:from-emerald-500/10 dark:via-white/[0.03] dark:to-teal-500/5 border border-emerald-500/20 p-4">
-          <div class="flex items-center gap-2 mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Daily Market Brief</span>
-          </div>
-          <ul id="brief-list" class="space-y-1.5 text-sm text-slate-700 dark:text-slate-200 list-disc list-inside"></ul>
-        </div>
-
-        <div id="news-list" class="space-y-3.5"></div>
-        <p id="empty-state" class="hidden text-center text-sm text-slate-500 py-16">No matching stories found for this filter.</p>
+        <div id="news-list" class="space-y-4"></div>
+        <p id="empty-state" class="hidden text-center text-sm text-neutral-500 py-20">No headlines match your current view.</p>
       </section>
 
-      <!-- Right: Sticky Sidebar -->
-      <aside class="lg:col-span-4 space-y-4">
-        <div class="lg:sticky lg:top-40 space-y-4">
+      <!-- Right: Calm Sidebar -->
+      <aside class="lg:col-span-4 space-y-6">
+        <div class="lg:sticky lg:top-24 space-y-6">
 
-          <!-- My Watchlist -->
-          <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">My Watchlist</h2>
-              <span class="text-[10px] text-slate-400">Click stock to inspect</span>
-            </div>
-            <div id="watchlist-box" class="space-y-2 text-xs text-slate-400">Click any stock ticker to pin it here.</div>
+          <!-- Sentiment Meter -->
+          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-4">Sentiment Split</p>
+            <div id="mood-bar" class="flex h-1.5 w-full rounded-full overflow-hidden bg-black/[0.06] dark:bg-white/[0.08] mb-3"></div>
+            <div id="mood-legend" class="flex items-center justify-between text-[12px] text-neutral-500"></div>
           </div>
 
-          <!-- Market Mood Meter -->
-          <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Headline Sentiment</h2>
-            <div id="mood-bar" class="flex h-2.5 w-full rounded-full overflow-hidden bg-slate-200 dark:bg-white/10 mb-3"></div>
-            <div id="mood-legend" class="flex items-center justify-between text-xs font-medium"></div>
+          <!-- Watchlist -->
+          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-4">Watchlist</p>
+            <div id="watchlist-box" class="space-y-2 text-[13px] text-neutral-500">Select any ticker to pin it here.</div>
           </div>
 
-          <!-- Top Gainers -->
-          <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Top Gainers in News</h2>
-              <span class="text-[10px] text-slate-400">1D %</span>
+          <!-- Top Movers -->
+          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6 space-y-5">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-3">Leading Gainers</p>
+              <div id="gainers-list" class="space-y-1.5"></div>
             </div>
-            <div id="gainers-list" class="space-y-2"></div>
-          </div>
-
-          <!-- Top Losers -->
-          <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">Top Losers in News</h2>
-              <span class="text-[10px] text-slate-400">1D %</span>
+            <div class="border-t border-black/[0.05] dark:border-white/[0.06] pt-5">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-400 mb-3">Notable Decliners</p>
+              <div id="losers-list" class="space-y-1.5"></div>
             </div>
-            <div id="losers-list" class="space-y-2"></div>
           </div>
 
         </div>
@@ -179,136 +189,185 @@
     </div>
   </main>
 
-  <!-- Stock Quick-Inspect Slide-Over Drawer -->
-  <div id="drawer-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden"></div>
-  <aside id="stock-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#111419] border-l border-slate-200 dark:border-white/10 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
-    <div class="p-5 border-b border-slate-200 dark:border-white/10 flex items-start justify-between">
+  <!-- Spotlight Search Modal (⌘K) -->
+  <div id="spotlight-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-[15vh] bg-black/50 backdrop-blur-md px-4">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-[#161618] border border-black/[0.08] dark:border-white/[0.12] shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+        <svg class="w-4 h-4 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+        <input id="search" type="text" placeholder="Filter headlines, stocks, or sources…"
+          class="w-full bg-transparent text-[15px] focus:outline-none placeholder:text-neutral-400" />
+        <button id="spotlight-close" class="text-[11px] px-2 py-1 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500">ESC</button>
+      </div>
+      <div class="px-5 py-3 text-[12px] text-neutral-400">Results filter live in the feed behind this window.</div>
+    </div>
+  </div>
+
+  <!-- Stock Quick-Inspect Sheet -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-40 hidden"></div>
+  <aside id="stock-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between">
       <div>
-        <h2 id="drawer-title" class="text-xl font-bold">—</h2>
-        <p id="drawer-price" class="text-sm font-mono text-slate-500 dark:text-slate-300 mt-0.5">—</p>
+        <h2 id="drawer-title" class="font-display text-2xl font-semibold tracking-tight">—</h2>
+        <p id="drawer-price" class="text-[15px] text-neutral-500 mt-1">—</p>
       </div>
       <div class="flex items-center gap-2">
-        <button id="drawer-watch-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
-          + Watchlist
+        <button id="drawer-watch-btn" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black transition">
+          Watch
         </button>
-        <button id="drawer-close" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500">✕</button>
+        <button id="drawer-close" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
       </div>
     </div>
-    <div class="p-5 border-b border-slate-200 dark:border-white/10">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Recent Trend (7 sessions)</p>
-      <div id="drawer-spark" class="h-20 w-full"></div>
+    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+      <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-3">7-Session Trend</p>
+      <div id="drawer-spark" class="h-24 w-full"></div>
     </div>
-    <div class="p-5 overflow-y-auto flex-1 space-y-3">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Related Headlines</p>
+    <div class="p-6 overflow-y-auto flex-1 space-y-3">
+      <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-2">Coverage</p>
       <div id="drawer-news" class="space-y-3"></div>
     </div>
   </aside>
 
-  <footer class="max-w-7xl mx-auto px-4 py-8 text-center text-xs text-slate-500 border-t border-slate-200/70 dark:border-white/10 mt-8">
-    Curated automatically for informational purposes • Powered by <span class="font-semibold text-slate-700 dark:text-slate-300">AA Advisory</span>
+  <footer class="max-w-6xl mx-auto px-5 py-10 mt-10 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-neutral-500">
+    <span>Curated for informational purposes only.</span>
+    <span class="font-medium text-neutral-700 dark:text-neutral-300">AA Advisory</span>
   </footer>
 
   <script>
     let allArticles = [];
+    let indiaIndices = [];
+    let globalIndices = [];
     let stockQuotes = {};
+    let activeRegion = "india";
     let activeCategory = "All";
     let activeSentiment = "All";
     let compactMode = false;
     let currentDrawerSymbol = null;
+    let sparkCounter = 0;
 
     let savedLinks = JSON.parse(localStorage.getItem("mp_saved_links") || "[]");
     let watchlist = JSON.parse(localStorage.getItem("mp_watchlist") || "[]");
 
-    // Theme & View Toggles
+    // Appearance & Compact Mode
     document.getElementById("theme-toggle").addEventListener("click", () => {
       document.documentElement.classList.toggle("dark");
     });
     document.getElementById("view-toggle").addEventListener("click", (e) => {
       compactMode = !compactMode;
-      e.target.textContent = compactMode ? "Cards" : "Compact";
+      e.target.textContent = compactMode ? "Editorial" : "Compact";
       renderFeed();
     });
 
-    // NSE Market Status (IST)
+    // Spotlight Search Modal (⌘K / Ctrl+K)
+    const modal = document.getElementById("spotlight-modal");
+    const searchInput = document.getElementById("search");
+    function openSpotlight() {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => searchInput.focus(), 50);
+    }
+    function closeSpotlight() {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    document.getElementById("spotlight-btn").addEventListener("click", openSpotlight);
+    document.getElementById("spotlight-close").addEventListener("click", closeSpotlight);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeSpotlight(); });
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openSpotlight();
+      } else if (e.key === "Escape") {
+        closeSpotlight();
+        closeStockDrawer();
+      }
+    });
+
     function updateMarketStatus() {
       const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
       const day = nowIST.getDay();
       const mins = nowIST.getHours() * 60 + nowIST.getMinutes();
-      const isOpen = day >= 1 && day <= 5 && mins >= 555 && mins <= 930; // 9:15 to 15:30 IST
+      const isOpen = day >= 1 && day <= 5 && mins >= 555 && mins <= 930;
       const el = document.getElementById("market-status");
-      if (isOpen) {
-        el.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20";
-        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>MARKET OPEN`;
-      } else {
-        el.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/70 dark:bg-white/10 text-slate-500 dark:text-slate-400";
-        el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>MARKET CLOSED`;
-      }
+      el.innerHTML = isOpen
+        ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>NSE Open`
+        : `<span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span>NSE Closed`;
     }
 
     function timeAgo(iso) {
-      const diffSec = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-      if (isNaN(diffSec) || diffSec < 60) return "Just now";
-      const min = Math.floor(diffSec / 60);
-      if (min < 60) return `${min}m ago`;
-      const hr = Math.floor(min / 60);
-      if (hr < 24) return `${hr}h ago`;
-      const d = Math.floor(hr / 24);
+      const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+      if (isNaN(s) || s < 60) return "Now";
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}h ago`;
+      const d = Math.floor(h / 24);
       return d === 1 ? "Yesterday" : `${d}d ago`;
     }
 
-    function formatPrice(val) {
-      return Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function formatPrice(val, label = "") {
+      const prefix = label === "GOLD" ? "$" : label === "BRENT CRUDE" ? "$" : "";
+      return prefix + Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function makeSparklineSVG(points, isUp, height = 36) {
+    function makeAreaSparkline(points, isUp, height = 44) {
       if (!points || points.length < 2) return "";
+      const id = `grad-${++sparkCounter}`;
       const min = Math.min(...points);
       const max = Math.max(...points);
       const range = max - min || 1;
-      const w = 160;
+      const w = 180;
       const coords = points.map((p, i) => {
         const x = (i / (points.length - 1)) * w;
-        const y = height - ((p - min) / range) * (height - 6) - 3;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(" ");
+        const y = height - ((p - min) / range) * (height - 8) - 4;
+        return [x.toFixed(1), y.toFixed(1)];
+      });
+      const linePath = coords.map((c) => c.join(",")).join(" ");
+      const areaPath = `M0,${height} L` + coords.map((c) => c.join(",")).join(" L") + ` L${w},${height} Z`;
       const stroke = isUp ? "#10b981" : "#f43f5e";
       return `<svg viewBox="0 0 ${w} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
-                <polyline fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+                <defs>
+                  <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${stroke}" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="${stroke}" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path d="${areaPath}" fill="url(#${id})"/>
+                <polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${linePath}"/>
               </svg>`;
     }
 
-    function renderIndices(indices, gainers = [], losers = []) {
-      const bar = document.getElementById("indices-bar");
-      const items = [...(indices || []), ...gainers, ...losers];
-      if (!items.length) {
-        bar.innerHTML = `<span class="px-4 text-slate-400">Sync workflow to populate market ticker.</span>`;
-        return;
-      }
+    function renderTicker(india, global, gainers = [], losers = []) {
+      const items = [...india, ...global, ...gainers.slice(0, 3), ...losers.slice(0, 3)];
+      if (!items.length) return;
       const chips = () => items.map((idx) => {
         const up = idx.change_pct >= 0;
         const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-        return `<div class="flex items-center gap-2 shrink-0 px-5 border-r border-slate-300/50 dark:border-white/10">
-                  <span class="font-semibold text-slate-700 dark:text-slate-200">${idx.label}</span>
-                  <span class="font-mono text-slate-600 dark:text-slate-300">${formatPrice(idx.price)}</span>
-                  <span class="font-mono font-semibold ${color}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
+        return `<div class="flex items-center gap-2 shrink-0 px-5">
+                  <span class="font-medium text-neutral-600 dark:text-neutral-300">${idx.label}</span>
+                  <span class="text-neutral-400">${formatPrice(idx.price, idx.label)}</span>
+                  <span class="font-medium ${color}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
                 </div>`;
       }).join("");
-      bar.innerHTML = chips() + chips();
+      document.getElementById("indices-bar").innerHTML = chips() + chips();
+    }
 
-      // Index Pulse Cards
-      document.getElementById("index-cards").innerHTML = (indices || []).map((idx) => {
+    function renderIndexCards() {
+      const list = activeRegion === "india" ? indiaIndices : globalIndices;
+      document.getElementById("index-cards").innerHTML = list.map((idx) => {
         const up = idx.change_pct >= 0;
         const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
         return `
-          <div class="rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-4 flex flex-col justify-between gap-2">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${idx.label}</p>
-                <p class="text-base sm:text-lg font-bold font-mono mt-0.5">${formatPrice(idx.price)}</p>
+          <div class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">${idx.label}</span>
+                <span class="text-[12px] font-medium ${color}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
               </div>
-              <span class="text-xs font-mono font-semibold ${color}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
+              <p class="font-display text-2xl font-semibold tracking-tight mt-1">${formatPrice(idx.price, idx.label)}</p>
             </div>
-            <div class="h-9 w-full">${makeSparklineSVG(idx.sparkline, up, 36)}</div>
+            <div class="h-11 w-full">${makeAreaSparkline(idx.sparkline, up, 44)}</div>
           </div>`;
       }).join("");
     }
@@ -316,26 +375,23 @@
     function renderBrief(bullets) {
       if (!bullets || !bullets.length) return;
       document.getElementById("brief-card").classList.remove("hidden");
-      document.getElementById("brief-list").innerHTML = bullets.map((b) => `<li>${b}</li>`).join("");
+      document.getElementById("brief-list").innerHTML = bullets.map((b) => `<p>${b}</p>`).join("");
     }
 
     function renderWatchlist() {
       const box = document.getElementById("watchlist-box");
       if (!watchlist.length) {
-        box.innerHTML = `<p class="text-xs text-slate-400">Click any stock ticker to pin it here.</p>`;
+        box.innerHTML = `<p class="text-[13px] text-neutral-500">Select any ticker to pin it here.</p>`;
         return;
       }
       box.innerHTML = watchlist.map((sym) => {
         const q = stockQuotes[sym];
         if (!q) return "";
         const up = q.change_pct >= 0;
-        const cls = up ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" : "text-rose-600 dark:text-rose-400 bg-rose-500/10";
-        return `<button onclick="openStockDrawer('${sym}')" class="w-full flex items-center justify-between text-xs py-1.5 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] transition">
-                  <div class="text-left">
-                    <p class="font-semibold text-slate-800 dark:text-slate-200">${q.label}</p>
-                    <p class="text-[11px] font-mono text-slate-500">₹${formatPrice(q.price)}</p>
-                  </div>
-                  <span class="px-2 py-0.5 rounded-md font-mono font-semibold ${cls}">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>
+        const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
+        return `<button onclick="openStockDrawer('${sym}')" class="w-full flex items-center justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] text-[13px] hover:opacity-75 transition">
+                  <span class="font-medium">${q.label}</span>
+                  <span class="font-medium ${color}">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>
                 </button>`;
       }).join("");
     }
@@ -343,19 +399,17 @@
     function renderMovers(listId, items, isGainer) {
       const el = document.getElementById(listId);
       if (!items || !items.length) {
-        el.innerHTML = `<p class="text-xs text-slate-400">No data yet.</p>`;
+        el.innerHTML = `<p class="text-[12px] text-neutral-500">No data yet.</p>`;
         return;
       }
-      const badgeClass = isGainer
-        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        : "bg-rose-500/10 text-rose-600 dark:text-rose-400";
+      const color = isGainer ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
       el.innerHTML = items.map((m) => `
-        <button onclick="openStockDrawer('${m.symbol}')" class="w-full flex items-center justify-between text-xs py-1.5 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] transition">
-          <div class="text-left">
-            <p class="font-semibold text-slate-800 dark:text-slate-200">${m.label}</p>
-            <p class="text-[11px] font-mono text-slate-500">₹${formatPrice(m.price)}</p>
-          </div>
-          <span class="px-2 py-1 rounded-lg font-mono font-semibold ${badgeClass}">${isGainer ? "+" : ""}${m.change_pct.toFixed(2)}%</span>
+        <button onclick="openStockDrawer('${m.symbol}')" class="w-full flex items-center justify-between py-1.5 text-[13px] hover:opacity-75 transition">
+          <span class="font-medium">${m.label}</span>
+          <span class="flex items-center gap-3">
+            <span class="text-neutral-400 text-[12px]">₹${formatPrice(m.price)}</span>
+            <span class="font-medium w-14 text-right ${color}">${isGainer ? "+" : ""}${m.change_pct.toFixed(2)}%</span>
+          </span>
         </button>`).join("");
     }
 
@@ -368,20 +422,16 @@
       const np = Math.max(0, 100 - bp - rp);
       document.getElementById("mood-bar").innerHTML = `
         <div style="width:${bp}%" class="bg-emerald-500"></div>
-        <div style="width:${np}%" class="bg-slate-400/60"></div>
+        <div style="width:${np}%" class="bg-neutral-400/50"></div>
         <div style="width:${rp}%" class="bg-rose-500"></div>`;
       document.getElementById("mood-legend").innerHTML = `
-        <span class="text-emerald-600 dark:text-emerald-400">Bullish ${bp}%</span>
-        <span class="text-slate-500">Neutral ${np}%</span>
-        <span class="text-rose-600 dark:text-rose-400">Bearish ${rp}%</span>`;
+        <span>Bullish ${bp}%</span>
+        <span>Neutral ${np}%</span>
+        <span>Bearish ${rp}%</span>`;
     }
 
     function toggleSave(link) {
-      if (savedLinks.includes(link)) {
-        savedLinks = savedLinks.filter((l) => l !== link);
-      } else {
-        savedLinks.push(link);
-      }
+      savedLinks = savedLinks.includes(link) ? savedLinks.filter((l) => l !== link) : [...savedLinks, link];
       localStorage.setItem("mp_saved_links", JSON.stringify(savedLinks));
       document.getElementById("saved-count").textContent = savedLinks.length;
       renderFeed();
@@ -390,7 +440,7 @@
     function copyStory(link, btn) {
       navigator.clipboard.writeText(link).then(() => {
         const old = btn.textContent;
-        btn.textContent = "Copied!";
+        btn.textContent = "Copied";
         setTimeout(() => (btn.textContent = old), 1200);
       });
     }
@@ -402,20 +452,18 @@
       const up = q.change_pct >= 0;
       document.getElementById("drawer-title").textContent = q.label;
       document.getElementById("drawer-price").innerHTML =
-        `₹${formatPrice(q.price)} <span class="${up ? "text-emerald-500" : "text-rose-500"} font-semibold ml-1">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>`;
-      document.getElementById("drawer-spark").innerHTML = makeSparklineSVG(q.sparkline, up, 70);
-
-      const watchBtn = document.getElementById("drawer-watch-btn");
-      watchBtn.textContent = watchlist.includes(symbol) ? "✓ In Watchlist" : "+ Watchlist";
+        `₹${formatPrice(q.price)} <span class="${up ? "text-emerald-500" : "text-rose-500"} font-medium ml-2">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>`;
+      document.getElementById("drawer-spark").innerHTML = makeAreaSparkline(q.sparkline, up, 88);
+      document.getElementById("drawer-watch-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch";
 
       const related = allArticles.filter((a) => (a.tickers || []).some((t) => t.symbol === symbol));
       document.getElementById("drawer-news").innerHTML = related.length
         ? related.map((a) => `
-            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 hover:border-emerald-500/40 transition">
-              <p class="text-[11px] text-slate-500 mb-1">${a.source} • ${timeAgo(a.published_iso)}</p>
-              <p class="text-sm font-medium leading-snug">${a.title}</p>
+            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block p-4 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] hover:opacity-80 transition">
+              <p class="text-[11px] text-neutral-400 mb-1">${a.source} · ${timeAgo(a.published_iso)}</p>
+              <p class="text-[14px] font-medium leading-snug">${a.title}</p>
             </a>`).join("")
-        : `<p class="text-xs text-slate-400">No related headlines in this batch.</p>`;
+        : `<p class="text-[13px] text-neutral-500">No recent coverage in this batch.</p>`;
 
       document.getElementById("drawer-backdrop").classList.remove("hidden");
       document.getElementById("stock-drawer").classList.remove("translate-x-full");
@@ -430,39 +478,28 @@
     document.getElementById("drawer-backdrop").addEventListener("click", closeStockDrawer);
     document.getElementById("drawer-watch-btn").addEventListener("click", () => {
       if (!currentDrawerSymbol) return;
-      if (watchlist.includes(currentDrawerSymbol)) {
-        watchlist = watchlist.filter((s) => s !== currentDrawerSymbol);
-      } else {
-        watchlist.push(currentDrawerSymbol);
-      }
+      watchlist = watchlist.includes(currentDrawerSymbol)
+        ? watchlist.filter((s) => s !== currentDrawerSymbol)
+        : [...watchlist, currentDrawerSymbol];
       localStorage.setItem("mp_watchlist", JSON.stringify(watchlist));
       document.getElementById("drawer-watch-btn").textContent =
-        watchlist.includes(currentDrawerSymbol) ? "✓ In Watchlist" : "+ Watchlist";
+        watchlist.includes(currentDrawerSymbol) ? "Watching" : "Watch";
       renderWatchlist();
     });
 
-    function renderTicker(t) {
-      if (typeof t.change_pct === "number") {
-        const up = t.change_pct >= 0;
-        const cls = up
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/20"
-          : "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25 hover:bg-rose-500/20";
-        return `<button onclick="openStockDrawer('${t.symbol}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition ${cls}">
-                  <span class="font-semibold">${t.label}</span>
-                  <span class="font-mono">${up ? "+" : ""}${t.change_pct.toFixed(2)}%</span>
-                </button>`;
-      }
-      return `<button onclick="openStockDrawer('${t.symbol}')" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-white/10">${t.label}</button>`;
-    }
-
-    function renderSentimentBadge(s) {
-      if (s === "Bullish") return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Bullish</span>`;
-      if (s === "Bearish") return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">Bearish</span>`;
-      return "";
+    function renderTickerPill(t) {
+      const hasPct = typeof t.change_pct === "number";
+      const up = hasPct && t.change_pct >= 0;
+      const delta = hasPct
+        ? `<span class="${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${t.change_pct.toFixed(2)}%</span>`
+        : "";
+      return `<button onclick="openStockDrawer('${t.symbol}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.11] transition">
+                <span>${t.label}</span>${delta}
+              </button>`;
     }
 
     function renderFeed() {
-      const q = document.getElementById("search").value.trim().toLowerCase();
+      const q = searchInput.value.trim().toLowerCase();
       const filtered = allArticles.filter((a) => {
         const catOk = activeCategory === "All"
           ? true
@@ -491,55 +528,71 @@
         const isSaved = savedLinks.includes(a.link);
         const safeLink = a.link.replace(/'/g, "\\'");
         const waText = encodeURIComponent(`${a.title}\n${a.link}`);
+        const sentDot = a.sentiment === "Bullish"
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>`
+          : a.sentiment === "Bearish"
+            ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`
+            : "";
+
         if (compactMode) {
           return `
-            <article class="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 px-4 py-3 hover:border-emerald-500/40 transition">
+            <article class="flex items-center justify-between gap-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
               <div class="min-w-0 flex-1">
-                <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold hover:text-emerald-500 truncate block">${a.title}</a>
-                <p class="text-[11px] text-slate-500 mt-0.5">${a.source} • ${a.category} • ${timeAgo(a.published_iso)}</p>
+                <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="text-[14px] font-medium hover:opacity-70 transition truncate block">${a.title}</a>
+                <p class="text-[12px] text-neutral-400 mt-0.5 flex items-center gap-2">${sentDot}${a.source} · ${a.category} · ${timeAgo(a.published_iso)}</p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                ${renderSentimentBadge(a.sentiment)}
-                <button onclick="toggleSave('${safeLink}')" class="text-sm ${isSaved ? "text-amber-400" : "text-slate-400 hover:text-amber-400"}">★</button>
-              </div>
+              <button onclick="toggleSave('${safeLink}')" class="text-[13px] ${isSaved ? "text-black dark:text-white" : "text-neutral-300 dark:text-neutral-600"}">★</button>
             </article>`;
         }
+
         return `
-          <article class="group rounded-2xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 p-5 hover:border-emerald-500/50 dark:hover:border-emerald-400/40 hover:shadow-lg hover:shadow-emerald-500/5 transition-all">
-            <div class="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
-              <span class="font-semibold text-slate-700 dark:text-slate-200">${a.source}</span>
-              <span>•</span>
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-[11px] font-medium">${a.category}</span>
-              ${renderSentimentBadge(a.sentiment)}
-              <span class="ml-auto text-[11px] font-medium">${timeAgo(a.published_iso)}</span>
+          <article class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <div class="flex items-center gap-2 text-[12px] text-neutral-400 mb-3">
+              ${sentDot}
+              <span class="font-medium text-neutral-600 dark:text-neutral-300">${a.source}</span>
+              <span>·</span>
+              <span>${a.category}</span>
+              <span class="ml-auto">${timeAgo(a.published_iso)}</span>
             </div>
-            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block">
-              <h2 class="text-base sm:text-[17px] font-semibold leading-snug text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block group">
+              <h2 class="font-display text-[19px] sm:text-[21px] font-semibold tracking-tight leading-snug group-hover:opacity-75 transition">
                 ${a.title}
               </h2>
             </a>
-            ${a.summary ? `<p class="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">${a.summary}</p>` : ""}
-            <div class="flex items-center justify-between flex-wrap gap-2 mt-3.5">
-              <div class="flex flex-wrap gap-2">${(a.tickers || []).map(renderTicker).join("")}</div>
-              <div class="flex items-center gap-2 text-[11px] text-slate-400">
-                <button onclick="toggleSave('${safeLink}')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 ${isSaved ? "text-amber-400 font-semibold" : ""}">
-                  ${isSaved ? "★ Saved" : "☆ Save"}
+            ${a.summary ? `<p class="text-[14px] text-neutral-500 dark:text-neutral-400 mt-2.5 leading-relaxed">${a.summary}</p>` : ""}
+            <div class="flex items-center justify-between flex-wrap gap-3 mt-5 pt-4 border-t border-black/[0.05] dark:border-white/[0.06]">
+              <div class="flex flex-wrap gap-1.5">${(a.tickers || []).map(renderTickerPill).join("")}</div>
+              <div class="flex items-center gap-4 text-[12px] text-neutral-400">
+                <button onclick="toggleSave('${safeLink}')" class="hover:text-black dark:hover:text-white transition ${isSaved ? "text-black dark:text-white font-medium" : ""}">
+                  ${isSaved ? "Saved" : "Save"}
                 </button>
-                <button onclick="copyStory('${safeLink}', this)" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">Copy</button>
-                <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg hover:bg-emerald-500/10 hover:text-emerald-500">WhatsApp</a>
+                <button onclick="copyStory('${safeLink}', this)" class="hover:text-black dark:hover:text-white transition">Copy</button>
+                <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">Share</a>
               </div>
             </div>
           </article>`;
       }).join("");
     }
 
+    // Event Listeners
+    document.querySelectorAll(".region-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeRegion = btn.dataset.region;
+        document.querySelectorAll(".region-btn").forEach((b) => {
+          b.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition";
+        });
+        btn.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm transition";
+        renderIndexCards();
+      });
+    });
+
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeCategory = btn.dataset.cat;
         document.querySelectorAll(".cat-btn").forEach((b) => {
-          b.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10";
+          b.className = "cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition";
         });
-        btn.className = "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm";
+        btn.className = "cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px] transition";
         renderFeed();
       });
     });
@@ -548,14 +601,14 @@
       btn.addEventListener("click", () => {
         activeSentiment = btn.dataset.sent;
         document.querySelectorAll(".sent-btn").forEach((b) => {
-          b.className = "sent-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10";
+          b.className = "sent-btn text-neutral-500 hover:text-black dark:hover:text-white";
         });
-        btn.className = "sent-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900";
+        btn.className = "sent-btn font-semibold text-black dark:text-white";
         renderFeed();
       });
     });
 
-    document.getElementById("search").addEventListener("input", renderFeed);
+    searchInput.addEventListener("input", renderFeed);
     document.getElementById("saved-count").textContent = savedLinks.length;
     updateMarketStatus();
 
@@ -563,11 +616,14 @@
       .then((r) => r.json())
       .then((data) => {
         allArticles = data.articles || [];
+        indiaIndices = data.indices || [];
+        globalIndices = data.indices_global || [];
         stockQuotes = data.stock_quotes || {};
         const dt = new Date(data.updated_at);
         document.getElementById("last-updated").textContent =
-          `Updated ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} • ${allArticles.length} curated stories`;
-        renderIndices(data.indices, data.top_gainers, data.top_losers);
+          `Updated ${dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+        renderTicker(indiaIndices, globalIndices, data.top_gainers, data.top_losers);
+        renderIndexCards();
         renderBrief(data.daily_brief);
         renderMovers("gainers-list", data.top_gainers, true);
         renderMovers("losers-list", data.top_losers, false);
@@ -576,7 +632,7 @@
         renderFeed();
       })
       .catch(() => {
-        document.getElementById("last-updated").textContent = "Run Daily Market News Update workflow to populate feed.";
+        document.getElementById("last-updated").textContent = "Run workflow to sync market data";
       });
   </script>
 </body>
