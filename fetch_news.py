@@ -28,6 +28,17 @@ INDICES_GLOBAL = [
     {"label": "USD / INR", "symbol": "INR=X"},
 ]
 
+SECTORS = [
+    {"label": "IT", "symbol": "^CNXIT"},
+    {"label": "Auto", "symbol": "^CNXAUTO"},
+    {"label": "Pharma", "symbol": "^CNXPHARMA"},
+    {"label": "FMCG", "symbol": "^CNXFMCG"},
+    {"label": "Metal", "symbol": "^CNXMETAL"},
+    {"label": "Energy", "symbol": "^CNXENERGY"},
+    {"label": "Realty", "symbol": "^CNXREALTY"},
+    {"label": "Fin Services", "symbol": "^CNXFIN"},
+]
+
 TICKER_MAP = {
     "reliance": ("RELIANCE", "RELIANCE.NS"),
     "tcs": ("TCS", "TCS.NS"),
@@ -126,31 +137,57 @@ def detect_sentiment(text: str) -> str:
     return "Neutral"
 
 
-def fetch_quotes(symbol_list: list[tuple[str, str]]) -> dict[str, dict]:
+def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False) -> dict[str, dict]:
     out = {}
     for label, sym in symbol_list:
         try:
-            hist = yf.Ticker(sym).history(period="10d")
+            ticker = yf.Ticker(sym)
+            hist = ticker.history(period="3mo")
             closes = [round(float(v), 2) for v in hist["Close"].dropna().tolist()]
-            if len(closes) >= 2:
-                prev_close = closes[-2]
-                last_close = closes[-1]
-                diff = last_close - prev_close
-                pct = (diff / prev_close) * 100
-                out[sym] = {
-                    "label": label,
-                    "symbol": sym,
-                    "price": round(last_close, 2),
-                    "change": round(diff, 2),
-                    "change_pct": round(pct, 2),
-                    "sparkline": closes[-7:],
-                }
+            if len(closes) < 2:
+                continue
+
+            prev_close = closes[-2]
+            last_close = closes[-1]
+            diff = last_close - prev_close
+            pct = (diff / prev_close) * 100
+
+            entry = {
+                "label": label,
+                "symbol": sym,
+                "price": round(last_close, 2),
+                "change": round(diff, 2),
+                "change_pct": round(pct, 2),
+                "spark_1w": closes[-7:],
+                "spark_1m": closes[-22:],
+                "spark_3m": closes[-66:],
+            }
+
+            if include_stats:
+                try:
+                    info = ticker.fast_info
+                    w52_high = getattr(info, "year_high", None)
+                    w52_low = getattr(info, "year_low", None)
+                    if w52_high and w52_low and w52_high > w52_low:
+                        entry["high_52w"] = round(float(w52_high), 2)
+                        entry["low_52w"] = round(float(w52_low), 2)
+                except Exception:
+                    pass
+
+                vols = hist["Volume"].dropna().tolist()
+                if len(vols) >= 10:
+                    last_vol = float(vols[-1])
+                    avg_vol = sum(vols[-21:-1]) / max(1, len(vols[-21:-1]))
+                    if avg_vol > 0:
+                        entry["vol_ratio"] = round(last_vol / avg_vol, 2)
+
+            out[sym] = entry
         except Exception as e:
             print(f"Skipping {sym}: {e}")
     return out
 
 
-def build_daily_brief(india_data, global_data, articles, ticker_counts):
+def fallback_brief(india_data, global_data, articles, ticker_counts):
     bullets = []
     if articles:
         bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
@@ -162,10 +199,8 @@ def build_daily_brief(india_data, global_data, articles, ticker_counts):
     nifty = next((i for i in india_data if i["label"] == "NIFTY 50"), None)
     bank = next((i for i in india_data if i["label"] == "BANK NIFTY"), None)
     if nifty and bank:
-        n_dir = "higher" if nifty["change_pct"] >= 0 else "lower"
-        b_dir = "higher" if bank["change_pct"] >= 0 else "lower"
         bullets.append(
-            f"NIFTY 50 settled {n_dir} ({nifty['change_pct']:+.2f}%) at {nifty['price']:,.2f}; BANK NIFTY moved {b_dir} ({bank['change_pct']:+.2f}%)."
+            f"NIFTY 50 settled at {nifty['price']:,.2f} ({nifty['change_pct']:+.2f}%); BANK NIFTY moved {bank['change_pct']:+.2f}%."
         )
     gold = next((i for i in global_data if i["label"] == "GOLD"), None)
     usd = next((i for i in global_data if i["label"] == "USD / INR"), None)
@@ -179,11 +214,52 @@ def build_daily_brief(india_data, global_data, articles, ticker_counts):
     return bullets
 
 
+def build_ai_brief(india_data, global_data, sectors_data, articles, ticker_counts):
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return fallback_brief(india_data, global_data, articles, ticker_counts), "Rule-based"
+
+    try:
+        from google import genai
+        client = genai.Client(api_key=api_key)
+        headlines = "\n".join(f"- {a['title']}" for a in articles[:20])
+        india_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in india_data)
+        global_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in global_data)
+        sector_snap = ", ".join(f"{s['label']}: {s['change_pct']:+.2f}%" for s in sectors_data)
+
+        prompt = f"""You are a concise institutional equity strategist writing for AA Advisory's daily Markets dashboard.
+Write exactly 3 crisp, calm, factual bullet points summarizing today's market setup. No hype, no markdown bolding, max 25 words per bullet.
+
+India Indices: {india_snap}
+Global & Macro: {global_snap}
+Sectors: {sector_snap}
+Top Headlines:
+{headlines}
+
+Return ONLY the 3 bullets, one per line, without leading dashes or numbers."""
+
+        resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        lines = [line.lstrip("-•*0123456789. ").strip() for line in (resp.text or "").splitlines() if line.strip()]
+        if len(lines) >= 3:
+            return lines[:3], "Gemini AI"
+    except Exception as e:
+        print(f"AI brief skipped ({e}); using fallback.")
+
+    return fallback_brief(india_data, global_data, articles, ticker_counts), "Rule-based"
+
+
 def main():
     india_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
     global_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
+    sector_quotes = fetch_quotes([(s["label"], s["symbol"]) for s in SECTORS])
+
     india_data = [india_quotes[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_quotes]
     global_data = [global_quotes[i["symbol"]] for i in INDICES_GLOBAL if i["symbol"] in global_quotes]
+    sectors_data = sorted(
+        [sector_quotes[s["symbol"]] for s in SECTORS if s["symbol"] in sector_quotes],
+        key=lambda x: x["change_pct"],
+        reverse=True,
+    )
 
     articles = []
     seen_titles = set()
@@ -232,7 +308,7 @@ def main():
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:45]
 
-    stock_quotes = fetch_quotes([(label, sym) for sym, label in needed_symbols.items()])
+    stock_quotes = fetch_quotes([(label, sym) for sym, label in needed_symbols.items()], include_stats=True)
     for article in articles:
         for tag in article["tickers"]:
             q = stock_quotes.get(tag["symbol"])
@@ -244,11 +320,15 @@ def main():
     top_gainers = [m for m in movers if m["change_pct"] > 0][:5]
     top_losers = sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5]
 
+    brief_bullets, brief_source = build_ai_brief(india_data, global_data, sectors_data, articles, ticker_counts)
+
     payload = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "indices": india_data,
         "indices_global": global_data,
-        "daily_brief": build_daily_brief(india_data, global_data, articles, ticker_counts),
+        "sectors": sectors_data,
+        "daily_brief": brief_bullets,
+        "brief_source": brief_source,
         "stock_quotes": stock_quotes,
         "top_gainers": top_gainers,
         "top_losers": top_losers,
@@ -259,7 +339,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(articles)} articles, {len(india_data)} India + {len(global_data)} global indices.")
+    print(f"Saved {len(articles)} articles, {len(sectors_data)} sectors, brief={brief_source}.")
 
 
 if __name__ == "__main__":
