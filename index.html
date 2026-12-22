@@ -51,9 +51,11 @@
     .ticker-track:hover { animation-play-state: paused; }
 
     .surface-card {
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+      cursor: pointer;
     }
-    .surface-card:hover { transform: translateY(-1px); }
+    .surface-card:hover { transform: translateY(-2px); }
+    .surface-card:active { transform: scale(0.985); }
 
     select option {
       background-color: #ffffff;
@@ -84,7 +86,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- Historical Archive Date Picker -->
         <select id="archive-picker" title="View historical snapshot"
           class="hidden sm:block px-3 py-1.5 rounded-full text-[12px] font-medium text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] border border-transparent hover:bg-black/[0.07] dark:hover:bg-white/[0.11] focus:outline-none cursor-pointer">
           <option value="latest">Latest</option>
@@ -143,22 +144,26 @@
       </div>
     </section>
 
-    <!-- Index Pulse Cards -->
+    <!-- Index Pulse Cards (Clickable) -->
     <section id="index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></section>
 
-    <!-- Sector Heatmap (Auto-fit balanced grid) -->
+    <!-- Sector Heatmap (Clickable) -->
     <section id="sector-section" class="hidden space-y-4">
       <div class="flex items-center justify-between">
         <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Sector Pulse</p>
-        <span class="text-[11px] text-neutral-500">1D Performance</span>
+        <span class="text-[11px] text-neutral-500">Click any sector for summary</span>
       </div>
       <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2.5"></div>
     </section>
 
-    <!-- Executive Brief -->
-    <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7">
+    <!-- Executive Brief (Clickable for Full Market Report) -->
+    <section id="brief-card" onclick="openFullReport()"
+      class="hidden surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7 hover:border-black/[0.14] dark:hover:border-white/[0.18]">
       <div class="flex items-center justify-between mb-4">
-        <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p>
+        <div class="flex items-center gap-2">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p>
+          <span class="text-[11px] text-neutral-400">· Full report →</span>
+        </div>
         <span id="brief-badge" class="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-neutral-500"></span>
       </div>
       <div id="brief-list" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300"></div>
@@ -194,16 +199,22 @@
       <aside class="lg:col-span-4 space-y-6">
         <div class="lg:sticky lg:top-24 space-y-6">
 
-          <!-- Market Breadth -->
-          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
-            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-4">Market Breadth</p>
+          <!-- Market Breadth (Clickable) -->
+          <div onclick="openBreadthDrawer()" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Market Breadth</p>
+              <span class="text-[11px] text-neutral-400">View all →</span>
+            </div>
             <div id="breadth-bar" class="flex h-1.5 w-full rounded-full overflow-hidden bg-black/[0.06] dark:bg-white/[0.08] mb-3"></div>
             <div id="breadth-legend" class="flex items-center justify-between text-[12px] text-neutral-500"></div>
           </div>
 
-          <!-- Sentiment Split -->
-          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
-            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-4">Sentiment Split</p>
+          <!-- Sentiment Split (Clickable) -->
+          <div onclick="openSentimentDrawer()" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Sentiment Split</p>
+              <span class="text-[11px] text-neutral-400">Breakdown →</span>
+            </div>
             <div id="mood-bar" class="flex h-1.5 w-full rounded-full overflow-hidden bg-black/[0.06] dark:bg-white/[0.08] mb-3"></div>
             <div id="mood-legend" class="flex items-center justify-between text-[12px] text-neutral-500"></div>
           </div>
@@ -246,51 +257,24 @@
     </div>
   </div>
 
-  <!-- Stock Quick-Inspect Sheet -->
+  <!-- Universal Quick-Inspect Drawer -->
   <div id="drawer-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-40 hidden"></div>
-  <aside id="stock-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
-    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between">
-      <div>
-        <div class="flex items-center gap-2">
-          <h2 id="drawer-title" class="font-display text-2xl font-semibold tracking-tight">—</h2>
-          <span id="drawer-vol-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400"></span>
+  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p id="drawer-eyebrow" class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">Detail</p>
+        <div class="flex items-center flex-wrap gap-2">
+          <h2 id="drawer-title" class="font-display text-2xl font-semibold tracking-tight leading-tight">—</h2>
+          <span id="drawer-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400"></span>
         </div>
-        <p id="drawer-price" class="text-[15px] text-neutral-500 mt-1">—</p>
+        <p id="drawer-subtitle" class="text-[14px] text-neutral-500 mt-1">—</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="drawer-watch-btn" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black transition">Watch</button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="drawer-action-btn" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black transition"></button>
         <button id="drawer-close" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
       </div>
     </div>
-
-    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] space-y-5">
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Trend</p>
-          <div class="inline-flex p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]" id="drawer-tf-group">
-            <button data-dtf="spark_1w" class="dtf-btn px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white">1W</button>
-            <button data-dtf="spark_1m" class="dtf-btn px-2.5 py-0.5 rounded-full text-[10px] font-medium text-neutral-500">1M</button>
-            <button data-dtf="spark_3m" class="dtf-btn px-2.5 py-0.5 rounded-full text-[10px] font-medium text-neutral-500">3M</button>
-          </div>
-        </div>
-        <div id="drawer-spark" class="h-24 w-full"></div>
-      </div>
-
-      <div id="drawer-52w" class="hidden">
-        <div class="flex items-center justify-between text-[11px] text-neutral-500 mb-2">
-          <span>52W Low <strong id="w52-low" class="text-neutral-700 dark:text-neutral-300 font-medium">—</strong></span>
-          <span>52W High <strong id="w52-high" class="text-neutral-700 dark:text-neutral-300 font-medium">—</strong></span>
-        </div>
-        <div class="relative h-1.5 rounded-full bg-black/[0.07] dark:bg-white/[0.1]">
-          <div id="w52-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-black dark:bg-white shadow-sm ring-2 ring-white dark:ring-[#111113]"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="p-6 overflow-y-auto flex-1 space-y-3">
-      <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-2">Coverage</p>
-      <div id="drawer-news" class="space-y-3"></div>
-    </div>
+    <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-6"></div>
   </aside>
 
   <footer class="max-w-6xl mx-auto px-5 py-10 mt-10 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-neutral-500">
@@ -299,6 +283,7 @@
   </footer>
 
   <script>
+    let snapshot = {};
     let allArticles = [];
     let indiaIndices = [];
     let globalIndices = [];
@@ -311,12 +296,12 @@
     let activeCategory = "All";
     let activeSentiment = "All";
     let compactMode = false;
-    let currentDrawerSymbol = null;
     let sparkCounter = 0;
 
     let savedLinks = JSON.parse(localStorage.getItem("mp_saved_links") || "[]");
     let watchlist = JSON.parse(localStorage.getItem("mp_watchlist") || "[]");
 
+    // Theme & Compact toggles
     document.getElementById("theme-toggle").addEventListener("click", () => {
       document.documentElement.classList.toggle("dark");
     });
@@ -326,6 +311,7 @@
       renderFeed();
     });
 
+    // Spotlight search
     const modal = document.getElementById("spotlight-modal");
     const searchInput = document.getElementById("search");
     function openSpotlight() { modal.classList.remove("hidden"); modal.classList.add("flex"); setTimeout(() => searchInput.focus(), 50); }
@@ -335,9 +321,41 @@
     modal.addEventListener("click", (e) => { if (e.target === modal) closeSpotlight(); });
     document.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSpotlight(); }
-      else if (e.key === "Escape") { closeSpotlight(); closeStockDrawer(); }
+      else if (e.key === "Escape") { closeSpotlight(); closeDrawer(); }
     });
 
+    // Universal Drawer controls
+    function openDrawer({ eyebrow, title, subtitle, badge, actionLabel, onAction, bodyHTML }) {
+      document.getElementById("drawer-eyebrow").textContent = eyebrow || "Summary";
+      document.getElementById("drawer-title").textContent = title || "—";
+      document.getElementById("drawer-subtitle").innerHTML = subtitle || "";
+
+      const badgeEl = document.getElementById("drawer-badge");
+      if (badge) { badgeEl.textContent = badge; badgeEl.classList.remove("hidden"); }
+      else { badgeEl.classList.add("hidden"); }
+
+      const actionBtn = document.getElementById("drawer-action-btn");
+      if (actionLabel && onAction) {
+        actionBtn.textContent = actionLabel;
+        actionBtn.onclick = onAction;
+        actionBtn.classList.remove("hidden");
+      } else {
+        actionBtn.classList.add("hidden");
+      }
+
+      document.getElementById("drawer-body").innerHTML = bodyHTML || "";
+      document.getElementById("drawer-backdrop").classList.remove("hidden");
+      document.getElementById("detail-drawer").classList.remove("translate-x-full");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer-backdrop").classList.add("hidden");
+      document.getElementById("detail-drawer").classList.add("translate-x-full");
+    }
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+    document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+
+    // Helpers
     function updateMarketStatus() {
       const nowIST = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
       const day = nowIST.getDay();
@@ -365,8 +383,8 @@
     }
 
     function getSeries(obj, tf) {
-      if (obj[tf] && obj[tf].length >= 2) return obj[tf];
-      return obj.spark_1w || obj.sparkline || [];
+      if (obj && obj[tf] && obj[tf].length >= 2) return obj[tf];
+      return (obj && (obj.spark_1w || obj.sparkline)) || [];
     }
 
     function makeAreaSparkline(points, isUp, height = 44) {
@@ -396,17 +414,277 @@
               </svg>`;
     }
 
+    function periodStatsHTML(points, label = "") {
+      if (!points || points.length < 2) return "";
+      const high = Math.max(...points);
+      const low = Math.min(...points);
+      const ret = ((points[points.length - 1] - points[0]) / points[0]) * 100;
+      const up = ret >= 0;
+      return `
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3">
+            <p class="text-[10px] uppercase tracking-wider text-neutral-400">Period Low</p>
+            <p class="text-[13px] font-semibold mt-0.5">${formatPrice(low, label)}</p>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3">
+            <p class="text-[10px] uppercase tracking-wider text-neutral-400">Period High</p>
+            <p class="text-[13px] font-semibold mt-0.5">${formatPrice(high, label)}</p>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3">
+            <p class="text-[10px] uppercase tracking-wider text-neutral-400">Return</p>
+            <p class="text-[13px] font-semibold mt-0.5 ${up ? "text-emerald-500" : "text-rose-500"}">${up ? "+" : ""}${ret.toFixed(2)}%</p>
+          </div>
+        </div>`;
+    }
+
+    // ─── INTERACTIVE DRAWERS ──────────────────────────────────────────────
+
+    function openEntityDrawer(type, symbol) {
+      let item = null;
+      if (type === "stock") item = stockQuotes[symbol];
+      else if (type === "index") item = [...indiaIndices, ...globalIndices].find((i) => i.symbol === symbol);
+      else if (type === "sector") item = sectorsData.find((s) => s.symbol === symbol);
+      if (!item) return;
+
+      drawerTimeframe = activeTimeframe;
+      const up = item.change_pct >= 0;
+      const series = getSeries(item, drawerTimeframe);
+
+      const isStock = type === "stock";
+      const watchLabel = isStock ? (watchlist.includes(symbol) ? "Watching" : "Watch") : null;
+
+      let w52HTML = "";
+      if (item.low_52w && item.high_52w && item.high_52w > item.low_52w) {
+        const pos = Math.max(0, Math.min(100, ((item.price - item.low_52w) / (item.high_52w - item.low_52w)) * 100));
+        w52HTML = `
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-neutral-500 mb-2">
+              <span>52W Low <strong class="text-neutral-700 dark:text-neutral-300 font-medium">₹${formatPrice(item.low_52w)}</strong></span>
+              <span>52W High <strong class="text-neutral-700 dark:text-neutral-300 font-medium">₹${formatPrice(item.high_52w)}</strong></span>
+            </div>
+            <div class="relative h-1.5 rounded-full bg-black/[0.07] dark:bg-white/[0.1]">
+              <div style="left:${pos.toFixed(1)}%" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-black dark:bg-white shadow-sm ring-2 ring-white dark:ring-[#111113]"></div>
+            </div>
+          </div>`;
+      }
+
+      const techHTML = (item.rsi_14 || item.dma_50) ? `
+        <div class="grid grid-cols-2 gap-3">
+          ${item.rsi_14 ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">RSI (14)</p><p class="text-[15px] font-semibold mt-0.5">${item.rsi_14}</p></div>` : ""}
+          ${item.dma_50 ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">50-DMA</p><p class="text-[15px] font-semibold mt-0.5">₹${formatPrice(item.dma_50)} <span class="text-[11px] font-normal text-neutral-400">${item.above_50dma ? "Above" : "Below"}</span></p></div>` : ""}
+        </div>` : "";
+
+      const kw = item.label.toLowerCase().split(" ")[0];
+      const related = allArticles.filter((a) =>
+        (a.tickers || []).some((t) => t.symbol === symbol) ||
+        a.title.toLowerCase().includes(kw) ||
+        a.summary.toLowerCase().includes(kw)
+      ).slice(0, 8);
+
+      const newsHTML = related.length
+        ? related.map((a, idx) => `
+            <div onclick="openArticleDrawer(${allArticles.indexOf(a)})" class="cursor-pointer p-4 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] hover:opacity-80 transition">
+              <p class="text-[11px] text-neutral-400 mb-1">${a.source} · ${timeAgo(a.published_iso)}</p>
+              <p class="text-[14px] font-medium leading-snug">${a.title}</p>
+            </div>`).join("")
+        : `<p class="text-[13px] text-neutral-500">No directly matched headlines in this snapshot.</p>`;
+
+      const bodyHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Price Trend</p>
+            <div class="inline-flex p-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+              ${["spark_1w", "spark_1m", "spark_3m"].map((tf) => `
+                <button onclick="switchDrawerTF('${type}','${symbol}','${tf}')"
+                  class="px-2.5 py-0.5 rounded-full text-[10px] font-medium ${drawerTimeframe === tf ? "bg-white dark:bg-white/[0.16] text-black dark:text-white" : "text-neutral-500"}">
+                  ${tf.replace("spark_", "").toUpperCase()}
+                </button>`).join("")}
+            </div>
+          </div>
+          <div id="drawer-spark" class="h-28 w-full">${makeAreaSparkline(series, up, 100)}</div>
+          <div id="drawer-period-stats">${periodStatsHTML(series, item.label)}</div>
+        </div>
+        ${w52HTML}
+        ${techHTML}
+        <div class="space-y-3">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Related Coverage (${related.length})</p>
+          ${newsHTML}
+        </div>`;
+
+      openDrawer({
+        eyebrow: type === "stock" ? "Equity" : type === "sector" ? "NSE Sector" : "Market Index",
+        title: item.label,
+        subtitle: `${formatPrice(item.price, item.label)} <span class="${up ? "text-emerald-500" : "text-rose-500"} font-medium ml-2">${up ? "+" : ""}${item.change_pct.toFixed(2)}%</span>`,
+        badge: item.vol_ratio && item.vol_ratio >= 1.5 ? `${item.vol_ratio}x Vol` : null,
+        actionLabel: watchLabel,
+        onAction: isStock ? () => {
+          watchlist = watchlist.includes(symbol) ? watchlist.filter((s) => s !== symbol) : [...watchlist, symbol];
+          localStorage.setItem("mp_watchlist", JSON.stringify(watchlist));
+          document.getElementById("drawer-action-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch";
+          renderWatchlist();
+        } : null,
+        bodyHTML
+      });
+    }
+
+    function switchDrawerTF(type, symbol, tf) {
+      drawerTimeframe = tf;
+      openEntityDrawer(type, symbol);
+    }
+
+    function openArticleDrawer(idx) {
+      const a = allArticles[idx];
+      if (!a) return;
+      const isSaved = savedLinks.includes(a.link);
+      const waText = encodeURIComponent(`${a.title}\n${a.link}`);
+      const sentColor = a.sentiment === "Bullish"
+        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10"
+        : a.sentiment === "Bearish"
+          ? "text-rose-600 dark:text-rose-400 bg-rose-500/10"
+          : "text-neutral-500 bg-black/[0.05] dark:bg-white/[0.08]";
+
+      const tickersHTML = (a.tickers || []).length ? `
+        <div class="space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Mentioned Stocks</p>
+          <div class="flex flex-wrap gap-2">
+            ${a.tickers.map((t) => `
+              <button onclick="openEntityDrawer('stock','${t.symbol}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium bg-[#F5F5F7] dark:bg-white/[0.06] hover:opacity-80 transition">
+                <span>${t.label}</span>
+                ${typeof t.change_pct === "number" ? `<span class="${t.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${t.change_pct >= 0 ? "+" : ""}${t.change_pct.toFixed(2)}%</span>` : ""}
+              </button>`).join("")}
+          </div>
+        </div>` : "";
+
+      openDrawer({
+        eyebrow: `${a.source} · ${a.category}`,
+        title: a.title,
+        subtitle: `${timeAgo(a.published_iso)} · <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${sentColor}">${a.sentiment}</span>`,
+        actionLabel: isSaved ? "Saved" : "Save",
+        onAction: () => {
+          toggleSave(a.link);
+          document.getElementById("drawer-action-btn").textContent = savedLinks.includes(a.link) ? "Saved" : "Save";
+        },
+        bodyHTML: `
+          <div class="text-[15px] leading-relaxed text-neutral-700 dark:text-neutral-300">
+            ${a.summary || "Open the full article from the publisher for complete details."}
+          </div>
+          ${tickersHTML}
+          <div class="flex flex-wrap items-center gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
+            <a href="${a.link}" target="_blank" rel="noopener noreferrer"
+              class="px-5 py-2.5 rounded-full text-[13px] font-medium bg-black text-white dark:bg-white dark:text-black hover:opacity-85 transition">
+              Read Full Story ↗
+            </a>
+            <button onclick="copyStory('${a.link.replace(/'/g, "\\'")}', this)"
+              class="px-4 py-2.5 rounded-full text-[13px] font-medium bg-black/[0.05] dark:bg-white/[0.08] hover:opacity-80 transition">
+              Copy Link
+            </button>
+            <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2.5 rounded-full text-[13px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:opacity-80 transition">
+              WhatsApp
+            </a>
+          </div>`
+      });
+    }
+
+    function openFullReport() {
+      const briefs = (snapshot.daily_brief || []).map((b, i) => `
+        <div class="flex gap-3">
+          <span class="text-[12px] font-semibold text-neutral-400 mt-0.5">0${i + 1}</span>
+          <p class="text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300">${b}</p>
+        </div>`).join("");
+
+      const idxRows = [...indiaIndices, ...globalIndices].map((i) => `
+        <div onclick="openEntityDrawer('index','${i.symbol}')" class="cursor-pointer flex items-center justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] text-[13px] hover:opacity-75">
+          <span class="font-medium">${i.label}</span>
+          <span class="flex items-center gap-3">
+            <span class="text-neutral-400">${formatPrice(i.price, i.label)}</span>
+            <span class="font-medium w-16 text-right ${i.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${i.change_pct >= 0 ? "+" : ""}${i.change_pct.toFixed(2)}%</span>
+          </span>
+        </div>`).join("");
+
+      const plainSummary = encodeURIComponent(
+        `AA Advisory — Markets Summary (${snapshot.date || ""})\n\n` +
+        (snapshot.daily_brief || []).map((b) => `• ${b}`).join("\n") +
+        `\n\nFull dashboard: https://caabhiii22.github.io/market-news/`
+      );
+
+      openDrawer({
+        eyebrow: snapshot.brief_source === "Gemini AI" ? "AI Synthesis Report" : "Daily Report",
+        title: "Full Market Summary",
+        subtitle: `Snapshot: ${snapshot.date || "Latest"} · ${allArticles.length} curated stories`,
+        bodyHTML: `
+          <div class="space-y-4">${briefs}</div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-3">Indices &amp; Macro</p>
+            ${idxRows}
+          </div>
+          <div class="flex gap-2.5">
+            <a href="https://wa.me/?text=${plainSummary}" target="_blank" rel="noopener noreferrer"
+              class="px-5 py-2.5 rounded-full text-[13px] font-medium bg-black text-white dark:bg-white dark:text-black hover:opacity-85 transition">
+              Share Summary on WhatsApp
+            </a>
+          </div>`
+      });
+    }
+
+    function openBreadthDrawer() {
+      const all = Object.values(stockQuotes).sort((a, b) => b.change_pct - a.change_pct);
+      const adv = all.filter((q) => q.change_pct >= 0);
+      const dec = all.filter((q) => q.change_pct < 0);
+      const row = (q) => `
+        <button onclick="openEntityDrawer('stock','${q.symbol}')" class="w-full flex items-center justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] text-[13px] hover:opacity-75">
+          <span class="font-medium">${q.label}</span>
+          <span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"} font-medium">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span>
+        </button>`;
+      openDrawer({
+        eyebrow: "Market Breadth",
+        title: `${adv.length} Advancing · ${dec.length} Declining`,
+        subtitle: `Across ${all.length} tracked NSE stocks in today's news flow`,
+        bodyHTML: `
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-emerald-500 mb-2">Advances (${adv.length})</p>
+            ${adv.length ? adv.map(row).join("") : `<p class="text-[12px] text-neutral-500">None</p>`}
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4">
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-rose-500 mb-2">Declines (${dec.length})</p>
+            ${dec.length ? dec.map(row).join("") : `<p class="text-[12px] text-neutral-500">None</p>`}
+          </div>`
+      });
+    }
+
+    function openSentimentDrawer() {
+      const bull = allArticles.filter((a) => a.sentiment === "Bullish");
+      const bear = allArticles.filter((a) => a.sentiment === "Bearish");
+      const block = (title, color, arr) => `
+        <div class="space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-widest ${color}">${title} (${arr.length})</p>
+          ${arr.slice(0, 8).map((a) => `
+            <div onclick="openArticleDrawer(${allArticles.indexOf(a)})" class="cursor-pointer p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] hover:opacity-80">
+              <p class="text-[13px] font-medium leading-snug">${a.title}</p>
+              <p class="text-[11px] text-neutral-400 mt-1">${a.source} · ${timeAgo(a.published_iso)}</p>
+            </div>`).join("")}
+        </div>`;
+      openDrawer({
+        eyebrow: "News Mood",
+        title: "Sentiment Breakdown",
+        subtitle: `${allArticles.length} total headlines analyzed`,
+        bodyHTML: `${block("Bullish", "text-emerald-500", bull)}${block("Bearish", "text-rose-500", bear)}`
+      });
+    }
+
+    // ─── RENDERERS ────────────────────────────────────────────────────────
+
     function renderTicker(india, global, gainers = [], losers = []) {
       const items = [...india, ...global, ...gainers.slice(0, 3), ...losers.slice(0, 3)];
       if (!items.length) return;
       const chips = () => items.map((idx) => {
         const up = idx.change_pct >= 0;
-        const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-        return `<div class="flex items-center gap-2 shrink-0 px-5">
+        const type = indiaIndices.includes(idx) || globalIndices.includes(idx) ? "index" : "stock";
+        return `<button onclick="openEntityDrawer('${type}','${idx.symbol}')" class="flex items-center gap-2 shrink-0 px-5 hover:opacity-70 transition">
                   <span class="font-medium text-neutral-600 dark:text-neutral-300">${idx.label}</span>
                   <span class="text-neutral-400">${formatPrice(idx.price, idx.label)}</span>
-                  <span class="font-medium ${color}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
-                </div>`;
+                  <span class="font-medium ${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span>
+                </button>`;
       }).join("");
       document.getElementById("indices-bar").innerHTML = chips() + chips();
     }
@@ -417,7 +695,7 @@
         const up = idx.change_pct >= 0;
         const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
         return `
-          <div class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4">
+          <div onclick="openEntityDrawer('index','${idx.symbol}')" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4 hover:border-black/[0.15] dark:hover:border-white/[0.2]">
             <div>
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">${idx.label}</span>
@@ -439,10 +717,10 @@
           ? "bg-emerald-500/[0.08] border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
           : "bg-rose-500/[0.08] border-rose-500/20 text-rose-700 dark:text-rose-400";
         return `
-          <div class="surface-card rounded-2xl border p-3.5 ${tint}">
+          <button onclick="openEntityDrawer('sector','${s.symbol}')" class="surface-card text-left rounded-2xl border p-3.5 ${tint}">
             <p class="text-[11px] font-medium opacity-80 truncate">${s.label}</p>
             <p class="font-display text-[15px] font-semibold mt-1">${up ? "+" : ""}${s.change_pct.toFixed(2)}%</p>
-          </div>`;
+          </button>`;
       }).join("");
     }
 
@@ -451,10 +729,9 @@
       const dec = breadth?.declines || 0;
       const total = adv + dec || 1;
       const ap = Math.round((adv / total) * 100);
-      const dp = 100 - ap;
       document.getElementById("breadth-bar").innerHTML = `
         <div style="width:${ap}%" class="bg-emerald-500"></div>
-        <div style="width:${dp}%" class="bg-rose-500"></div>`;
+        <div style="width:${100 - ap}%" class="bg-rose-500"></div>`;
       document.getElementById("breadth-legend").innerHTML = `
         <span class="text-emerald-600 dark:text-emerald-400">Advances ${adv}</span>
         <span class="text-rose-600 dark:text-rose-400">Declines ${dec}</span>`;
@@ -477,10 +754,9 @@
         const q = stockQuotes[sym];
         if (!q) return "";
         const up = q.change_pct >= 0;
-        const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-        return `<button onclick="openStockDrawer('${sym}')" class="w-full flex items-center justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] text-[13px] hover:opacity-75 transition">
+        return `<button onclick="openEntityDrawer('stock','${sym}')" class="w-full flex items-center justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] text-[13px] hover:opacity-75 transition">
                   <span class="font-medium">${q.label}</span>
-                  <span class="font-medium ${color}">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>
+                  <span class="font-medium ${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>
                 </button>`;
       }).join("");
     }
@@ -493,7 +769,7 @@
       }
       const color = isGainer ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
       el.innerHTML = items.map((m) => `
-        <button onclick="openStockDrawer('${m.symbol}')" class="w-full flex items-center justify-between py-1.5 text-[13px] hover:opacity-75 transition">
+        <button onclick="openEntityDrawer('stock','${m.symbol}')" class="w-full flex items-center justify-between py-1.5 text-[13px] hover:opacity-75 transition">
           <span class="font-medium">${m.label}</span>
           <span class="flex items-center gap-3">
             <span class="text-neutral-400 text-[12px]">₹${formatPrice(m.price)}</span>
@@ -520,30 +796,22 @@
     function renderSignals() {
       const el = document.getElementById("signals-view");
       const empty = document.getElementById("empty-state");
-      if (!signalsData.length) {
-        el.innerHTML = "";
-        empty.classList.remove("hidden");
-        return;
-      }
+      if (!signalsData.length) { el.innerHTML = ""; empty.classList.remove("hidden"); return; }
       empty.classList.add("hidden");
       el.innerHTML = signalsData.map((s) => {
         const up = s.change_pct >= 0;
-        const color = up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
         const badges = (s.tags || []).map((t) => {
-          const cls = t.tone === "bull"
-            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            : t.tone === "bear"
-              ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-              : t.tone === "amber"
-                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                : "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500";
+          const cls = t.tone === "bull" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            : t.tone === "bear" ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+            : t.tone === "amber" ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+            : "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500";
           return `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full ${cls}">${t.name}</span>`;
         }).join("");
         return `
-          <button onclick="openStockDrawer('${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3">
+          <button onclick="openEntityDrawer('stock','${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-3">
             <div class="flex items-center justify-between">
               <span class="font-display text-[17px] font-semibold">${s.label}</span>
-              <span class="text-[13px] font-medium ${color}">${up ? "+" : ""}${s.change_pct.toFixed(2)}%</span>
+              <span class="text-[13px] font-medium ${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${s.change_pct.toFixed(2)}%</span>
             </div>
             <div class="flex items-center justify-between text-[12px] text-neutral-500">
               <span>₹${formatPrice(s.price)}</span>
@@ -569,81 +837,11 @@
       });
     }
 
-    function updateDrawerChart() {
-      const q = stockQuotes[currentDrawerSymbol];
-      if (!q) return;
-      document.getElementById("drawer-spark").innerHTML = makeAreaSparkline(getSeries(q, drawerTimeframe), q.change_pct >= 0, 88);
-    }
-
-    function openStockDrawer(symbol) {
-      const q = stockQuotes[symbol];
-      if (!q) return;
-      currentDrawerSymbol = symbol;
-      const up = q.change_pct >= 0;
-      document.getElementById("drawer-title").textContent = q.label;
-      document.getElementById("drawer-price").innerHTML =
-        `₹${formatPrice(q.price)} <span class="${up ? "text-emerald-500" : "text-rose-500"} font-medium ml-2">${up ? "+" : ""}${q.change_pct.toFixed(2)}%</span>`;
-
-      const volBadge = document.getElementById("drawer-vol-badge");
-      if (q.vol_ratio && q.vol_ratio >= 1.5) {
-        volBadge.textContent = `${q.vol_ratio}x Vol`;
-        volBadge.classList.remove("hidden");
-      } else {
-        volBadge.classList.add("hidden");
-      }
-
-      const w52Box = document.getElementById("drawer-52w");
-      if (q.low_52w && q.high_52w && q.high_52w > q.low_52w) {
-        const pos = Math.max(0, Math.min(100, ((q.price - q.low_52w) / (q.high_52w - q.low_52w)) * 100));
-        document.getElementById("w52-low").textContent = `₹${formatPrice(q.low_52w)}`;
-        document.getElementById("w52-high").textContent = `₹${formatPrice(q.high_52w)}`;
-        document.getElementById("w52-marker").style.left = `${pos.toFixed(1)}%`;
-        w52Box.classList.remove("hidden");
-      } else {
-        w52Box.classList.add("hidden");
-      }
-
-      updateDrawerChart();
-      document.getElementById("drawer-watch-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch";
-
-      const related = allArticles.filter((a) => (a.tickers || []).some((t) => t.symbol === symbol));
-      document.getElementById("drawer-news").innerHTML = related.length
-        ? related.map((a) => `
-            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block p-4 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] hover:opacity-80 transition">
-              <p class="text-[11px] text-neutral-400 mb-1">${a.source} · ${timeAgo(a.published_iso)}</p>
-              <p class="text-[14px] font-medium leading-snug">${a.title}</p>
-            </a>`).join("")
-        : `<p class="text-[13px] text-neutral-500">No recent coverage in this batch.</p>`;
-
-      document.getElementById("drawer-backdrop").classList.remove("hidden");
-      document.getElementById("stock-drawer").classList.remove("translate-x-full");
-    }
-
-    function closeStockDrawer() {
-      document.getElementById("drawer-backdrop").classList.add("hidden");
-      document.getElementById("stock-drawer").classList.add("translate-x-full");
-    }
-
-    document.getElementById("drawer-close").addEventListener("click", closeStockDrawer);
-    document.getElementById("drawer-backdrop").addEventListener("click", closeStockDrawer);
-    document.getElementById("drawer-watch-btn").addEventListener("click", () => {
-      if (!currentDrawerSymbol) return;
-      watchlist = watchlist.includes(currentDrawerSymbol)
-        ? watchlist.filter((s) => s !== currentDrawerSymbol)
-        : [...watchlist, currentDrawerSymbol];
-      localStorage.setItem("mp_watchlist", JSON.stringify(watchlist));
-      document.getElementById("drawer-watch-btn").textContent =
-        watchlist.includes(currentDrawerSymbol) ? "Watching" : "Watch";
-      renderWatchlist();
-    });
-
     function renderTickerPill(t) {
       const hasPct = typeof t.change_pct === "number";
       const up = hasPct && t.change_pct >= 0;
-      const delta = hasPct
-        ? `<span class="${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${t.change_pct.toFixed(2)}%</span>`
-        : "";
-      return `<button onclick="openStockDrawer('${t.symbol}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.11] transition">
+      const delta = hasPct ? `<span class="${up ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${up ? "+" : ""}${t.change_pct.toFixed(2)}%</span>` : "";
+      return `<button onclick="event.stopPropagation(); openEntityDrawer('stock','${t.symbol}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.08] dark:hover:bg-white/[0.11] transition">
                 <span>${t.label}</span>${delta}
               </button>`;
     }
@@ -665,50 +863,35 @@
 
       const q = searchInput.value.trim().toLowerCase();
       const filtered = allArticles.filter((a) => {
-        const catOk = activeCategory === "All"
-          ? true
-          : activeCategory === "Saved"
-            ? savedLinks.includes(a.link)
-            : a.category === activeCategory;
+        const catOk = activeCategory === "All" ? true : activeCategory === "Saved" ? savedLinks.includes(a.link) : a.category === activeCategory;
         const sentOk = activeSentiment === "All" || a.sentiment === activeSentiment;
-        const qOk = !q ||
-          a.title.toLowerCase().includes(q) ||
-          a.summary.toLowerCase().includes(q) ||
-          a.source.toLowerCase().includes(q) ||
-          (a.tickers || []).some((t) => t.label.toLowerCase().includes(q));
+        const qOk = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q) || a.source.toLowerCase().includes(q) || (a.tickers || []).some((t) => t.label.toLowerCase().includes(q));
         return catOk && sentOk && qOk;
       });
 
-      if (!filtered.length) {
-        list.innerHTML = "";
-        empty.classList.remove("hidden");
-        return;
-      }
+      if (!filtered.length) { list.innerHTML = ""; empty.classList.remove("hidden"); return; }
 
       empty.classList.add("hidden");
       list.innerHTML = filtered.map((a) => {
+        const origIdx = allArticles.indexOf(a);
         const isSaved = savedLinks.includes(a.link);
         const safeLink = a.link.replace(/'/g, "\\'");
         const waText = encodeURIComponent(`${a.title}\n${a.link}`);
-        const sentDot = a.sentiment === "Bullish"
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>`
-          : a.sentiment === "Bearish"
-            ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`
-            : "";
+        const sentDot = a.sentiment === "Bullish" ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : a.sentiment === "Bearish" ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>` : "";
 
         if (compactMode) {
           return `
-            <article class="flex items-center justify-between gap-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <article onclick="openArticleDrawer(${origIdx})" class="cursor-pointer flex items-center justify-between gap-4 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] hover:opacity-80 transition">
               <div class="min-w-0 flex-1">
-                <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="text-[14px] font-medium hover:opacity-70 transition truncate block">${a.title}</a>
+                <p class="text-[14px] font-medium truncate">${a.title}</p>
                 <p class="text-[12px] text-neutral-400 mt-0.5 flex items-center gap-2">${sentDot}${a.source} · ${a.category} · ${timeAgo(a.published_iso)}</p>
               </div>
-              <button onclick="toggleSave('${safeLink}')" class="text-[13px] ${isSaved ? "text-black dark:text-white" : "text-neutral-300 dark:text-neutral-600"}">★</button>
+              <button onclick="event.stopPropagation(); toggleSave('${safeLink}')" class="text-[13px] ${isSaved ? "text-black dark:text-white" : "text-neutral-300 dark:text-neutral-600"}">★</button>
             </article>`;
         }
 
         return `
-          <article class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
+          <article onclick="openArticleDrawer(${origIdx})" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6 hover:border-black/[0.15] dark:hover:border-white/[0.2]">
             <div class="flex items-center gap-2 text-[12px] text-neutral-400 mb-3">
               ${sentDot}
               <span class="font-medium text-neutral-600 dark:text-neutral-300">${a.source}</span>
@@ -716,20 +899,14 @@
               <span>${a.category}</span>
               <span class="ml-auto">${timeAgo(a.published_iso)}</span>
             </div>
-            <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="block group">
-              <h2 class="font-display text-[19px] sm:text-[21px] font-semibold tracking-tight leading-snug group-hover:opacity-75 transition">
-                ${a.title}
-              </h2>
-            </a>
+            <h2 class="font-display text-[19px] sm:text-[21px] font-semibold tracking-tight leading-snug">${a.title}</h2>
             ${a.summary ? `<p class="text-[14px] text-neutral-500 dark:text-neutral-400 mt-2.5 leading-relaxed">${a.summary}</p>` : ""}
             <div class="flex items-center justify-between flex-wrap gap-3 mt-5 pt-4 border-t border-black/[0.05] dark:border-white/[0.06]">
               <div class="flex flex-wrap gap-1.5">${(a.tickers || []).map(renderTickerPill).join("")}</div>
               <div class="flex items-center gap-4 text-[12px] text-neutral-400">
-                <button onclick="toggleSave('${safeLink}')" class="hover:text-black dark:hover:text-white transition ${isSaved ? "text-black dark:text-white font-medium" : ""}">
-                  ${isSaved ? "Saved" : "Save"}
-                </button>
-                <button onclick="copyStory('${safeLink}', this)" class="hover:text-black dark:hover:text-white transition">Copy</button>
-                <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" class="hover:text-black dark:hover:text-white transition">Share</a>
+                <button onclick="event.stopPropagation(); toggleSave('${safeLink}')" class="hover:text-black dark:hover:text-white transition ${isSaved ? "text-black dark:text-white font-medium" : ""}">${isSaved ? "Saved" : "Save"}</button>
+                <button onclick="event.stopPropagation(); copyStory('${safeLink}', this)" class="hover:text-black dark:hover:text-white transition">Copy</button>
+                <a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="hover:text-black dark:hover:text-white transition">Share</a>
               </div>
             </div>
           </article>`;
@@ -737,6 +914,7 @@
     }
 
     function applySnapshot(data) {
+      snapshot = data;
       allArticles = data.articles || [];
       indiaIndices = data.indices || [];
       globalIndices = data.indices_global || [];
@@ -765,9 +943,7 @@
       fetch(url + "?v=" + Date.now())
         .then((r) => r.json())
         .then(applySnapshot)
-        .catch(() => {
-          document.getElementById("last-updated").textContent = "Run workflow to sync market data";
-        });
+        .catch(() => { document.getElementById("last-updated").textContent = "Run workflow to sync market data"; });
     }
 
     fetch("data/index.json?v=" + Date.now())
@@ -776,9 +952,7 @@
         const picker = document.getElementById("archive-picker");
         (idx.dates || []).forEach((d) => {
           const opt = document.createElement("option");
-          opt.value = d;
-          opt.textContent = d;
-          picker.appendChild(opt);
+          opt.value = d; opt.textContent = d; picker.appendChild(opt);
         });
       })
       .catch(() => {});
@@ -791,9 +965,7 @@
     document.querySelectorAll(".region-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeRegion = btn.dataset.region;
-        document.querySelectorAll(".region-btn").forEach((b) => {
-          b.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition";
-        });
+        document.querySelectorAll(".region-btn").forEach((b) => b.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition");
         btn.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm transition";
         renderIndexCards();
       });
@@ -802,31 +974,16 @@
     document.querySelectorAll(".tf-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeTimeframe = btn.dataset.tf;
-        document.querySelectorAll(".tf-btn").forEach((b) => {
-          b.className = "tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition";
-        });
+        document.querySelectorAll(".tf-btn").forEach((b) => b.className = "tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium text-neutral-500 hover:text-black dark:hover:text-white transition");
         btn.className = "tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm transition";
         renderIndexCards();
-      });
-    });
-
-    document.querySelectorAll(".dtf-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        drawerTimeframe = btn.dataset.dtf;
-        document.querySelectorAll(".dtf-btn").forEach((b) => {
-          b.className = "dtf-btn px-2.5 py-0.5 rounded-full text-[10px] font-medium text-neutral-500";
-        });
-        btn.className = "dtf-btn px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white";
-        updateDrawerChart();
       });
     });
 
     document.querySelectorAll(".cat-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeCategory = btn.dataset.cat;
-        document.querySelectorAll(".cat-btn").forEach((b) => {
-          b.className = "cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition";
-        });
+        document.querySelectorAll(".cat-btn").forEach((b) => b.className = "cat-btn text-[13px] font-medium text-neutral-500 hover:text-black dark:hover:text-white pb-3 -mb-[13px] transition");
         btn.className = "cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px] transition";
         renderFeed();
       });
@@ -835,9 +992,7 @@
     document.querySelectorAll(".sent-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeSentiment = btn.dataset.sent;
-        document.querySelectorAll(".sent-btn").forEach((b) => {
-          b.className = "sent-btn text-neutral-500 hover:text-black dark:hover:text-white";
-        });
+        document.querySelectorAll(".sent-btn").forEach((b) => b.className = "sent-btn text-neutral-500 hover:text-black dark:hover:text-white");
         btn.className = "sent-btn font-semibold text-black dark:text-white";
         renderFeed();
       });
