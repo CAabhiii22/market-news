@@ -9,6 +9,7 @@
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','sans-serif'], display: ['-apple-system','BlinkMacSystemFont','SF Pro Display','Inter','sans-serif'] } } } }</script>
+  <link rel="stylesheet" href="markets-v2.css">
   <style>
     body { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" on, "lnum" on; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -39,16 +40,17 @@
         <span id="regime-pill" class="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]"></span>
       </div>
       <div class="flex items-center gap-2">
-        <select id="archive-picker" class="hidden sm:block px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
-        <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="hidden sm:inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
-        <button onclick="openCompareDrawer()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
+        <select id="archive-picker" aria-label="Snapshot date" class="px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
+        <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
+        <button onclick="openCompareDrawer()" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
+        <button id="research-jump" class="v2-top-button" type="button">Research</button>
         <button id="spotlight-btn" class="px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07]">⌘K</button>
-        <button id="theme-toggle" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
+        <button id="theme-toggle" aria-label="Toggle theme" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-5 py-10 space-y-10">
+  <main id="market-main" class="max-w-6xl mx-auto px-5 py-10 space-y-10">
     <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
         <p id="last-updated" class="text-[12px] text-neutral-500 uppercase tracking-widest mb-2">Loading…</p>
@@ -67,6 +69,7 @@
       </div>
     </section>
 
+    <div id="v2-sync" role="status" aria-live="polite" class="v2-sync"></div>
     <section id="index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></section>
 
     <section id="sector-section" class="hidden space-y-3">
@@ -77,6 +80,23 @@
       <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(125px,1fr))] gap-2.5"></div>
     </section>
 
+    <section id="research-workspace" class="v2-workspace" aria-label="Research workspace">
+      <div class="v2-workspace-header">
+        <div><h2>Research workspace</h2><p id="v2-workspace-context">Market analytics</p></div>
+        <button class="v2-button" id="v2-layout-button" type="button" aria-label="Customize dashboard layout">Layout</button>
+      </div>
+      <nav class="v2-nav" aria-label="Research views" id="v2-nav">
+        <button data-view="chart" aria-selected="true">Charts</button>
+        <button data-view="screener" aria-selected="false">Screener</button>
+        <button data-view="heatmap" aria-selected="false">Heatmap</button>
+        <button data-view="rotation" aria-selected="false">Rotation</button>
+        <button data-view="correlation" aria-selected="false">Correlation</button>
+        <button data-view="portfolio" aria-selected="false">Portfolio</button>
+        <button data-view="history" aria-selected="false">History</button>
+        <button data-view="alerts" aria-selected="false">Alerts</button>
+      </nav>
+      <div id="v2-panel" class="v2-panel" aria-live="off"></div>
+    </section>
     <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7 space-y-5">
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-3"><p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p><span id="brief-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"></span></div>
@@ -90,7 +110,7 @@
       <div id="watch-strip" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]"></div>
     </section>
 
-    <section class="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+    <section id="news-tabs" class="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
       <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]">All</button>
       <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">IPO Tracker</button>
       <button data-cat="Signals" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Signals &amp; Scores</button>
@@ -101,9 +121,10 @@
       <button data-cat="Saved" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Saved (<span id="saved-count">0</span>)</button>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+    <div id="news-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <section class="lg:col-span-8 space-y-4">
         <div id="alt-view" class="hidden space-y-4"></div>
+        <div id="v2-news-controls"></div>
         <div id="news-list" class="space-y-4"></div>
       </section>
       <aside class="lg:col-span-4 space-y-6">
@@ -133,6 +154,7 @@
         <input id="search" type="text" placeholder="Search stocks, news, or commands…" class="w-full bg-transparent text-[15px] focus:outline-none" />
         <button id="spotlight-close" class="text-[11px] px-2 py-1 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500">ESC</button>
       </div>
+      <div id="v2-command-results" class="v2-command-results"></div>
       <div class="p-4 flex flex-wrap gap-2 text-[12px]">
         <button onclick="exportSettings()" class="px-3 py-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Export Setup (JSON)</button>
         <label class="px-3 py-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] cursor-pointer">Import Setup<input type="file" accept=".json" onchange="importSettings(event)" class="hidden" /></label>
@@ -143,7 +165,7 @@
 
   <!-- Slide-Over Drawer -->
   <div id="drawer-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-40 hidden"></div>
-  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+  <aside id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" inert class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
     <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-3">
       <div><p id="drawer-eyebrow" class="text-[11px] uppercase tracking-widest text-neutral-400 mb-1"></p><h2 id="drawer-title" class="font-display text-2xl font-semibold">—</h2><p id="drawer-subtitle" class="text-[14px] text-neutral-500 mt-1"></p></div>
       <div class="flex items-center gap-2">
@@ -164,13 +186,16 @@
     let snapshot = {}, allArticles = [], indiaIndices = [], globalIndices = [], sectorsData = [], signalsData = [], stockQuotes = {}, archiveDates = [];
     let activeRegion = "india", activeTimeframe = "spark_1w", activeCategory = "All", sparkCounter = 0;
     let ipoStatusFilter = "All", ipoBoardFilter = "All";
-    let savedLinks = JSON.parse(localStorage.getItem("mp_saved_links") || "[]");
-    let watchlist = JSON.parse(localStorage.getItem("mp_watchlist") || "[]");
-    let compareList = JSON.parse(localStorage.getItem("mp_compare") || "[]");
+    function storedArray(key) { try { const a = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(a) ? a.filter(v => typeof v === "string") : []; } catch { return []; } }
+    let savedLinks = storedArray("mp_saved_links");
+    let watchlist = storedArray("mp_watchlist");
+    let compareList = storedArray("mp_compare").slice(0,4);
 
-    document.getElementById("theme-toggle").addEventListener("click", () => document.documentElement.classList.toggle("dark"));
+    try { document.documentElement.classList.toggle("dark", localStorage.getItem("mp_theme") !== "light"); } catch {}
+    document.getElementById("theme-toggle").addEventListener("click", () => { const dark = document.documentElement.classList.toggle("dark"); try { localStorage.setItem("mp_theme", dark ? "dark" : "light"); } catch {} });
     const audioEl = document.getElementById("brief-audio");
     function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => b.textContent = "❚❚ Pause").catch(() => {}); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
+    function htmlText(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
     function fmt(v, l = "") { return ((l === "GOLD" || l === "BRENT CRUDE") ? "$" : "") + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function getSeries(o, tf) { return (o && o[tf] && o[tf].length >= 2) ? o[tf] : ((o && o.spark_1w) || []); }
     function makeSpark(pts, up, h = 44) {
@@ -187,9 +212,9 @@
       if (actionLabel && onAction) { b1.textContent = actionLabel; b1.onclick = onAction; b1.classList.remove("hidden"); } else b1.classList.add("hidden");
       if (action2Label && onAction2) { b2.textContent = action2Label; b2.onclick = onAction2; b2.classList.remove("hidden"); } else b2.classList.add("hidden");
       document.getElementById("drawer-body").innerHTML = bodyHTML || "";
-      document.getElementById("drawer-backdrop").classList.remove("hidden"); document.getElementById("detail-drawer").classList.remove("translate-x-full");
+      document.getElementById("drawer-backdrop").classList.remove("hidden"); document.getElementById("detail-drawer").inert = false; document.getElementById("detail-drawer").classList.remove("translate-x-full"); document.getElementById("drawer-close").focus();
     }
-    function closeDrawer() { document.getElementById("drawer-backdrop").classList.add("hidden"); document.getElementById("detail-drawer").classList.add("translate-x-full"); }
+    function closeDrawer() { document.getElementById("drawer-backdrop").classList.add("hidden"); document.getElementById("detail-drawer").classList.add("translate-x-full"); document.getElementById("detail-drawer").inert = true; }
     function closeSpotlight() { document.getElementById("spotlight-modal").classList.add("hidden"); document.getElementById("spotlight-modal").classList.remove("flex"); }
     document.getElementById("drawer-close").addEventListener("click", closeDrawer); document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
     document.getElementById("spotlight-btn").addEventListener("click", () => { document.getElementById("spotlight-modal").classList.remove("hidden"); document.getElementById("spotlight-modal").classList.add("flex"); });
@@ -310,7 +335,7 @@
       const c = snapshot.correlation; if (!c || !c.labels?.length) return;
       const rows = c.matrix.map((row, i) => `<tr><td class="text-[10px] font-medium pr-2 py-1">${c.labels[i]}</td>${row.map((v) => {
         const bg = v > 0.5 ? "bg-emerald-500/25" : v < -0.3 ? "bg-rose-500/25" : "bg-black/[0.04] dark:bg-white/[0.05]";
-        return `<td class="text-[10px] text-center p-1.5 rounded ${bg}">${v.toFixed(2)}</td>`;
+        return `<td class="text-[10px] text-center p-1.5 rounded ${bg}">${v == null ? "—" : Number(v).toFixed(2)}</td>`;
       }).join("")}</tr>`).join("");
       openDrawer({ eyebrow: "3M Rolling Returns", title: "Correlation Matrix", bodyHTML: `<div class="overflow-x-auto"><table class="w-full border-separate border-spacing-1"><thead><tr><th></th>${c.labels.map((l) => `<th class="text-[9px] text-neutral-400 font-medium">${l.split(" ")[0]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>` });
     }
@@ -325,7 +350,7 @@
 
     function openBreadthDrawer() {
       const all = Object.values(stockQuotes).sort((a, b) => b.change_pct - a.change_pct);
-      openDrawer({ eyebrow: "Breadth", title: `${all.filter((q) => q.change_pct >= 0).length} Advances · ${all.filter((q) => q.change_pct < 0).length} Declines`, bodyHTML: all.map((q) => `<button onclick="openEntityDrawer('stock','${q.symbol}')" class="w-full flex justify-between py-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[13px]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>`).join("") });
+      openDrawer({ eyebrow: "Tracked equity breadth", title: `${all.filter((q) => q.change_pct > 0).length} Advances · ${all.filter((q) => q.change_pct < 0).length} Declines · ${all.filter((q) => q.change_pct === 0).length} Flat`, bodyHTML: all.map((q) => `<button onclick="openEntityDrawer('stock','${q.symbol}')" class="w-full flex justify-between py-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[13px]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>`).join("") });
     }
 
     function openFullReport() {
@@ -352,7 +377,7 @@
         return;
       }
       alt.classList.add("hidden"); list.classList.remove("hidden");
-      const q = document.getElementById("search").value.trim().toLowerCase();
+      const q = "";
       const filtered = allArticles.filter((a) => (activeCategory === "All" ? true : activeCategory === "Policy" ? a.policy_flag : activeCategory === "Saved" ? savedLinks.includes(a.link) : a.category === activeCategory) && (!q || a.title.toLowerCase().includes(q)));
       list.innerHTML = filtered.map((a) => {
         const ear = a.earnings ? `<div class="mt-2 inline-flex gap-3 text-[11px] px-3 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06]"><span>Rev: ${a.earnings.rev}</span><span>PAT: ${a.earnings.pat}</span><span class="font-semibold">${a.earnings.verdict}</span></div>` : "";
@@ -375,7 +400,7 @@
       const dt = new Date(data.updated_at);
       document.getElementById("last-updated").textContent = `Updated ${dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
       const st = document.getElementById("market-status");
-      if (data.holiday) st.textContent = `Holiday: ${data.holiday}`; else st.textContent = data.is_weekend ? "Weekend" : "Live Sync";
+      if (data.holiday) st.textContent = `Holiday: ${data.holiday}`; else st.textContent = data.is_weekend ? "Weekend" : "Snapshot";
       if (data.macro_regime) {
         const rp = document.getElementById("regime-pill");
         rp.textContent = `${data.macro_regime.label} (${data.macro_regime.score})`;
@@ -388,7 +413,7 @@
       if (data.daily_brief?.length) {
         document.getElementById("brief-card").classList.remove("hidden");
         document.getElementById("brief-badge").textContent = data.brief_source || "Snapshot";
-        document.getElementById("brief-list").innerHTML = data.daily_brief.map((b) => `<p>${b}</p>`).join("");
+        document.getElementById("brief-list").innerHTML = data.daily_brief.map((b) => `<p>${htmlText(b)}</p>`).join("");
       }
       if (data.audio_available) { audioEl.src = "data/brief.wav?v=" + Date.now(); document.getElementById("play-audio-btn").classList.remove("hidden"); }
       if (sectorsData.length) {
@@ -406,17 +431,13 @@
       renderIndexCards(); renderWatchlist(); renderView();
     }
 
-    fetch("data/index.json?v=" + Date.now()).then((r) => r.json()).then((idx) => {
-      archiveDates = idx.dates || []; const p = document.getElementById("archive-picker");
-      archiveDates.forEach((d) => { const o = document.createElement("option"); o.value = d; o.textContent = d; p.appendChild(o); });
-    }).catch(() => {});
-    document.getElementById("archive-picker").addEventListener("change", (e) => fetch((e.target.value === "latest" ? "data/news.json" : `data/archive/${e.target.value}.json`) + "?v=" + Date.now()).then((r) => r.json()).then(applySnapshot));
     document.querySelectorAll(".region-btn").forEach((b) => b.addEventListener("click", () => { activeRegion = b.dataset.region; document.querySelectorAll(".region-btn").forEach((x) => x.className = "region-btn px-4 py-1 rounded-full text-[12px] font-medium text-neutral-500"); b.className = "region-btn px-4 py-1 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white"; renderIndexCards(); }));
     document.querySelectorAll(".tf-btn").forEach((b) => b.addEventListener("click", () => { activeTimeframe = b.dataset.tf; document.querySelectorAll(".tf-btn").forEach((x) => x.className = "tf-btn px-3 py-1 rounded-full text-[11px] font-medium text-neutral-500"); b.className = "tf-btn px-3 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white"; renderIndexCards(); }));
     document.querySelectorAll(".cat-btn").forEach((b) => b.addEventListener("click", () => { activeCategory = b.dataset.cat; document.querySelectorAll(".cat-btn").forEach((x) => x.className = "cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]"); b.className = "cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]"; renderView(); }));
-    document.getElementById("search").addEventListener("input", renderView);
+    
     document.getElementById("saved-count").textContent = savedLinks.length; document.getElementById("compare-count").textContent = compareList.length;
-    fetch("data/news.json?v=" + Date.now()).then((r) => r.json()).then(applySnapshot).catch(() => {});
+
   </script>
+  <script src="markets-v2.js" defer></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ import os
 import re
 from collections import Counter
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 import feedparser
 import yfinance as yf
@@ -131,7 +132,7 @@ def compute_rsi(closes: list[float], period: int = 14) -> float | None:
     gains = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, len(closes))]
     losses = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, len(closes))]
     ag, al = sum(gains[-period:]) / period, sum(losses[-period:]) / period
-    return 100.0 if al == 0 else round(100.0 - (100.0 / (1.0 + ag / al)), 1)
+    return 50.0 if ag == al == 0 else 100.0 if al == 0 else round(100.0 - (100.0 / (1.0 + ag / al)), 1)
 
 
 def compute_beta_vol(closes: list[float], bench_closes: list[float] | None) -> tuple[float | None, float | None]:
@@ -169,13 +170,60 @@ def pearson_corr(a: list[float], b: list[float]) -> float | None:
     return round(sum((ra[i] - ma) * (rb[i] - mb) for i in range(m)) / (da * db), 2)
 
 
-def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False, bench_closes: list[float] | None = None) -> dict[str, dict]:
+def dated_returns(history: list[dict]) -> dict[str, float]:
+    """Return close-to-close returns keyed by the actual following trading date."""
+    return {b["date"]: (b["close"] / a["close"] - 1)
+            for a, b in zip(history, history[1:]) if a["close"] > 0}
+
+
+def aligned_returns(a: list[dict], b: list[dict], limit: int = 66) -> tuple[list[float], list[float]]:
+    # Align prices first so a return always spans the same two session dates.
+    pa = {p["date"]: p["close"] for p in a}
+    pb = {p["date"]: p["close"] for p in b}
+    dates = sorted(pa.keys() & pb.keys())[-(limit + 1):]
+    return daily_returns([pa[d] for d in dates]), daily_returns([pb[d] for d in dates])
+
+
+def return_correlation(a: list[float], b: list[float]) -> float | None:
+    if len(a) != len(b) or len(a) < 8:
+        return None
+    ma, mb = sum(a) / len(a), sum(b) / len(b)
+    da, db = sum((v - ma) ** 2 for v in a), sum((v - mb) ** 2 for v in b)
+    if not da or not db:
+        return None
+    return round(max(-1, min(1, sum((x-ma)*(y-mb) for x, y in zip(a,b)) / math.sqrt(da*db))), 2)
+
+
+def history_risk(history: list[dict], benchmark: list[dict] | None) -> tuple[float | None, float | None]:
+    returns = list(dated_returns(history).values())[-30:]
+    vol = None
+    if len(returns) >= 10:
+        mean = sum(returns) / len(returns)
+        vol = round(math.sqrt(sum((v - mean)**2 for v in returns) / (len(returns)-1) * 252) * 100, 1)
+    a, b = aligned_returns(history, benchmark or [], 65)
+    beta = None
+    if len(a) >= 15 and len(a) == len(b):
+        ma, mb = sum(a)/len(a), sum(b)/len(b)
+        var = sum((v-mb)**2 for v in b)
+        if var:
+            beta = round(sum((x-ma)*(y-mb) for x,y in zip(a,b))/var, 2)
+    return beta, vol
+
+
+def safe_number(value, digits=2):
+    return round(float(value), digits) if isinstance(value, (int, float)) and math.isfinite(value) else None
+
+
+def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False, bench_closes: list[float] | None = None, bench_history: list[dict] | None = None) -> dict[str, dict]:
     out = {}
     for label, sym in symbol_list:
         try:
             ticker = yf.Ticker(sym)
-            hist = ticker.history(period="3mo")
-            closes = [round(float(v), 2) for v in hist["Close"].dropna().tolist()]
+            hist = ticker.history(period="6mo", auto_adjust=True)
+            history = [{"date": ts.date().isoformat(), "close": round(float(v), 4)}
+                       for ts, v in hist["Close"].dropna().items()
+                       if math.isfinite(float(v)) and float(v) > 0]
+            closes = [p["close"] for p in history]
             if len(closes) < 2:
                 continue
             prev_c, last_c = closes[-2], closes[-1]
@@ -188,6 +236,7 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 "change": round(last_c - prev_c, 2), "change_pct": round(pct, 2),
                 "week_pct": round(week_pct, 2), "month_pct": round(month_pct, 2),
                 "spark_1w": closes[-7:], "spark_1m": closes[-22:], "spark_3m": closes[-66:],
+                "history": history, "quote_date": history[-1]["date"],
             }
             if include_stats:
                 if len(closes) >= 50:
@@ -195,13 +244,13 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                     entry["dma_50"] = round(dma50, 2)
                     entry["above_50dma"] = last_c >= dma50
                 entry["rsi_14"] = compute_rsi(closes, 14)
-                beta, vol30 = compute_beta_vol(closes, bench_closes)
+                beta, vol30 = history_risk(history, bench_history)
                 entry["beta"] = beta
                 entry["vol_30d"] = vol30
                 try:
                     fi = ticker.fast_info
                     h, l = getattr(fi, "year_high", None), getattr(fi, "year_low", None)
-                    if h and l and h > l:
+                    if h and l and math.isfinite(float(h)) and math.isfinite(float(l)) and h > l:
                         entry["high_52w"], entry["low_52w"] = round(float(h), 2), round(float(l), 2)
                 except Exception:
                     pass
@@ -211,7 +260,12 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                     entry["fwd_pe"] = round(info["forwardPE"], 1) if isinstance(info.get("forwardPE"), (int, float)) else None
                     entry["pb"] = round(info["priceToBook"], 2) if isinstance(info.get("priceToBook"), (int, float)) else None
                     entry["roe"] = round(info["returnOnEquity"] * 100, 1) if isinstance(info.get("returnOnEquity"), (int, float)) else None
-                    entry["div_yield"] = round(info["dividendYield"] * 100, 2) if isinstance(info.get("dividendYield"), (int, float)) else None
+                    # Prefer annual dividend rate divided by price; Yahoo's dividendYield units can vary.
+                    rate = safe_number(info.get("dividendRate"), 6)
+                    entry["div_yield"] = round(rate / last_c * 100, 2) if rate is not None and last_c > 0 else None
+                    entry["sector"] = str(info.get("sector") or "Unclassified")
+                    for key in ("pe", "fwd_pe", "pb", "roe", "div_yield"):
+                        entry[key] = safe_number(entry.get(key))
                 except Exception:
                     pass
                 vols = hist["Volume"].dropna().tolist()
@@ -246,16 +300,17 @@ def compute_rrg_sectors(sectors_data: list[dict], nifty: dict | None) -> list[di
 
 
 def compute_correlation_matrix(india_data: list[dict], global_data: list[dict]) -> dict:
-    pool = (india_data[:3] + global_data[:4])
+    pool = india_data + global_data
     labels = [x["label"] for x in pool]
     matrix = []
     for a in pool:
         row = []
         for b in pool:
-            c = 1.0 if a["symbol"] == b["symbol"] else pearson_corr(a.get("spark_3m", []), b.get("spark_3m", []))
-            row.append(c if c is not None else 0.0)
+            ra, rb = aligned_returns(a.get("history", []), b.get("history", []), 66)
+            c = return_correlation(ra, rb)
+            row.append(c)
         matrix.append(row)
-    return {"labels": labels, "matrix": matrix}
+    return {"labels": labels, "symbols": [p["symbol"] for p in pool], "matrix": matrix, "method": "date-aligned close-to-close returns; up to 66 observations"}
 
 
 def compute_macro_regime(india_data: list[dict], global_data: list[dict], breadth: dict) -> dict:
@@ -286,36 +341,37 @@ def compute_conviction_and_signals(stock_quotes: dict[str, dict], articles: list
     signals = []
     for sym, q in stock_quotes.items():
         score = 50
+        factors = {"base": 50, "trend": 0, "momentum": 0, "volume": 0, "range": 0, "news": 0}
         tags = []
         if q.get("above_50dma") is True:
-            score += 12
+            score += 12; factors["trend"] += 12
             tags.append({"name": "Above 50-DMA", "tone": "neutral"})
         elif q.get("above_50dma") is False:
-            score -= 8
+            score -= 8; factors["trend"] -= 8
             tags.append({"name": "Below 50-DMA", "tone": "neutral"})
 
         rsi = q.get("rsi_14")
         if rsi is not None:
             if 50 <= rsi <= 68:
-                score += 8
+                score += 8; factors["momentum"] += 8
             elif rsi >= 70:
                 tags.append({"name": "Overbought", "tone": "bear"})
             elif rsi <= 30:
-                score += 4
+                score += 4; factors["momentum"] += 4
                 tags.append({"name": "Oversold", "tone": "bull"})
 
         if q.get("week_pct", 0) > 2:
-            score += 8
+            score += 8; factors["momentum"] += 8
         elif q.get("week_pct", 0) < -2:
-            score -= 6
+            score -= 6; factors["momentum"] -= 6
 
         if q.get("vol_ratio") and q["vol_ratio"] >= 1.5:
-            score += 6
+            score += 6; factors["volume"] += 6
             tags.append({"name": f"{q['vol_ratio']}x Vol", "tone": "amber"})
 
         h52, l52, price = q.get("high_52w"), q.get("low_52w"), q["price"]
         if h52 and price >= h52 * 0.97:
-            score += 6
+            score += 6; factors["range"] += 6
             tags.append({"name": "Near 52W High", "tone": "bull"})
         elif l52 and price <= l52 * 1.03:
             tags.append({"name": "Near 52W Low", "tone": "bear"})
@@ -324,20 +380,24 @@ def compute_conviction_and_signals(stock_quotes: dict[str, dict], articles: list
         bull_n = sum(1 for a in rel_news if a.get("sentiment") == "Bullish")
         bear_n = sum(1 for a in rel_news if a.get("sentiment") == "Bearish")
         if bull_n > bear_n:
-            score += 6
+            score += 6; factors["news"] += 6
             if q["change_pct"] <= -1.0:
                 tags.append({"name": "Divergence: Sell-the-News", "tone": "amber"})
         elif bear_n > bull_n:
-            score -= 6
+            score -= 6; factors["news"] -= 6
             if q["change_pct"] >= 1.0:
                 tags.append({"name": "Divergence: Resilient", "tone": "bull"})
 
         q["conviction"] = max(0, min(100, score))
+        q["conviction_factors"] = factors
+        q["news_sentiment"] = "Bullish" if bull_n > bear_n else "Bearish" if bear_n > bull_n else "Neutral" if rel_news else "No coverage"
+        q["news_count"] = len(rel_news)
+        q["signal_tags"] = tags
         if tags or q["conviction"] >= 65 or q["conviction"] <= 35:
             signals.append({
                 "label": q["label"], "symbol": sym, "price": q["price"],
                 "change_pct": q["change_pct"], "rsi_14": rsi, "beta": q.get("beta"),
-                "conviction": q["conviction"], "vol_ratio": q.get("vol_ratio"), "tags": tags,
+                "conviction": q["conviction"], "conviction_factors": factors, "vol_ratio": q.get("vol_ratio"), "tags": tags,
             })
     return sorted(signals, key=lambda x: x["conviction"], reverse=True)[:24]
 
@@ -346,7 +406,8 @@ def compute_follow_through(stock_quotes: dict[str, dict]) -> list[dict]:
     arch_dir = "data/archive"
     if not os.path.isdir(arch_dir):
         return []
-    files = sorted([f for f in os.listdir(arch_dir) if f.endswith(".json")], reverse=True)
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+    files = sorted([f for f in os.listdir(arch_dir) if f.endswith(".json") and f[:-5] < today], reverse=True)
     if len(files) < 2:
         return []
     target_file = files[min(4, len(files) - 1)]
@@ -403,7 +464,7 @@ def build_ipo_tracker(articles: list[dict]) -> dict:
         "avg_subscription": "58.85x",
     }
 
-    return {"items": ipos, "summary_2026": summary_2026}
+    return {"items": ipos, "summary_2026": summary_2026, "as_of": "2026-12-22", "source_type": "seeded", "is_live": False}
 
 
 def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts):
@@ -532,7 +593,8 @@ Headlines: {json.dumps(compact, ensure_ascii=False)}"""
 
 def main():
     now_utc = datetime.now(timezone.utc)
-    today_str = now_utc.strftime("%Y-%m-%d")
+    now_ist = now_utc.astimezone(ZoneInfo("Asia/Kolkata"))
+    today_str = now_ist.date().isoformat()
     holiday_name = NSE_HOLIDAYS_2026.get(today_str)
 
     india_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
@@ -580,20 +642,31 @@ def main():
 
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:40]
-    stock_quotes = fetch_quotes([(lbl, sym) for sym, lbl in needed.items()], include_stats=True, bench_closes=nifty_closes)
+    # A small standing universe ensures portfolios/watchlists don't vanish when news coverage rotates.
+    standing = sorted(set(TICKER_MAP.values()))
+    for lbl, sym in standing:
+        needed.setdefault(sym, lbl)
+    stock_quotes = fetch_quotes([(lbl, sym) for sym, lbl in needed.items()], include_stats=True,
+                                bench_closes=nifty_closes, bench_history=india_q.get("^NSEI", {}).get("history"))
     for a in articles:
         for t in a["tickers"]:
             if t["symbol"] in stock_quotes:
                 t["price"], t["change_pct"] = stock_quotes[t["symbol"]]["price"], stock_quotes[t["symbol"]]["change_pct"]
 
     articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(articles, india_data, global_data, sectors_data, tcounts)
-    breadth = {"advances": sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0), "declines": sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)}
+    breadth = {"advances": sum(1 for q in stock_quotes.values() if q["change_pct"] > 0),
+               "declines": sum(1 for q in stock_quotes.values() if q["change_pct"] < 0),
+               "unchanged": sum(1 for q in stock_quotes.values() if q["change_pct"] == 0)}
     signals = compute_conviction_and_signals(stock_quotes, articles)
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
 
+    if not india_data and not global_data and not stock_quotes:
+        raise RuntimeError("No usable market quotes; retaining the previous snapshot")
+
     payload = {
         "date": today_str, "updated_at": now_utc.isoformat(),
-        "is_weekend": now_utc.weekday() >= 5, "holiday": holiday_name,
+        "is_weekend": now_ist.weekday() >= 5, "holiday": holiday_name,
+        "schema_version": 2, "universe": {"kind": "tracked equities", "requested": len(needed), "available": len(stock_quotes)},
         "indices": india_data, "indices_global": global_data,
         "sectors": sectors_data, "breadth": breadth,
         "macro_regime": compute_macro_regime(india_data, global_data, breadth),
@@ -610,10 +683,13 @@ def main():
     }
 
     os.makedirs("data/archive", exist_ok=True)
-    with open("data/news.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
-    with open(f"data/archive/{today_str}.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, ensure_ascii=False)
+    # Serialize fully before replacing the published snapshots.
+    serialized = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False)
+    for path in ("data/news.json", f"data/archive/{today_str}.json"):
+        temp = path + ".tmp"
+        with open(temp, "w", encoding="utf-8") as f:
+            f.write(serialized)
+        os.replace(temp, path)
     dates = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
         json.dump({"dates": dates}, f, indent=2)
