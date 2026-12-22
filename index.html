@@ -4,107 +4,65 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Markets — AA Advisory</title>
-  <meta name="description" content="Daily Indian & global market intelligence, AI executive briefs, audio summaries, sector pulse & technical signals by AA Advisory." />
   <meta property="og:title" content="Markets — AA Advisory" />
-  <meta property="og:description" content="Minimal daily market intelligence with AI Synthesis, audio briefs, sector pulse & technical signals." />
+  <meta property="og:description" content="Institutional market terminal: AI Synthesis, RRG Sector Rotation, Macro Regime, Signals & Correlation Matrix." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://caabhiii22.github.io/market-news/" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'Inter', 'Segoe UI', 'sans-serif'],
-            display: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
+  <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','sans-serif'], display: ['-apple-system','BlinkMacSystemFont','SF Pro Display','Inter','sans-serif'] } } } }</script>
   <style>
-    html { scroll-behavior: smooth; }
     body { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" on, "lnum" on; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
     .ticker-track { display: flex; width: max-content; animation: ticker-scroll 40s linear infinite; }
     .ticker-track:hover { animation-play-state: paused; }
-    .surface-card { transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease; cursor: pointer; }
+    .surface-card { transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), border-color 0.2s ease; cursor: pointer; }
     .surface-card:hover { transform: translateY(-2px); }
-    select option { background-color: #ffffff; color: #1d1d1f; }
-    html.dark select option { background-color: #161618; color: #f5f5f7; }
-    @page { size: A4 portrait; margin: 14mm; }
-    @media print {
-      body { background: #ffffff !important; color: #111111 !important; }
-      header, footer, main, #drawer-backdrop, #detail-drawer, #spotlight-modal { display: none !important; }
-      #print-sheet { display: block !important; }
-    }
+    select option { background: #fff; color: #111; }
+    html.dark select option { background: #161618; color: #f5f5f7; }
+    @media print { header, footer, main, #drawer-backdrop, #detail-drawer, #spotlight-modal { display: none !important; } #print-sheet { display: block !important; } }
   </style>
 </head>
-<body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors duration-300">
-
-  <div id="print-sheet" class="hidden font-sans text-[#111111] space-y-6"></div>
+<body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
+  <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
   <audio id="brief-audio" preload="none"></audio>
 
   <header class="sticky top-0 z-30 bg-[#F5F5F7]/80 dark:bg-[#000000]/75 backdrop-blur-2xl border-b border-black/[0.06] dark:border-white/[0.08]">
     <div class="border-b border-black/[0.05] dark:border-white/[0.06] overflow-hidden whitespace-nowrap">
-      <div id="indices-bar" class="ticker-track py-1.5 text-[11px] tracking-wide">
-        <span class="px-5 text-neutral-400">Syncing market ticker…</span>
-      </div>
+      <div id="indices-bar" class="ticker-track py-1.5 text-[11px]"><span class="px-5 text-neutral-400">Syncing ticker…</span></div>
     </div>
-
     <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <span class="font-display text-[17px] font-semibold tracking-tight">Markets</span>
         <span class="text-neutral-300 dark:text-neutral-700">|</span>
-        <span class="text-[12px] text-neutral-500 font-medium hidden sm:inline">AA Advisory</span>
-        <span id="market-status" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-neutral-500 ml-1"></span>
+        <span class="text-[12px] text-neutral-500 hidden sm:inline">AA Advisory</span>
+        <span id="market-status" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-neutral-500"></span>
+        <span id="regime-pill" class="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]"></span>
       </div>
-
       <div class="flex items-center gap-2">
-        <select id="archive-picker" class="hidden sm:block px-3 py-1.5 rounded-full text-[12px] font-medium text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] focus:outline-none cursor-pointer">
-          <option value="latest">Latest</option>
-        </select>
-
-        <button onclick="openCompareDrawer()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
-          Compare <span id="compare-count" class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/[0.08] dark:bg-white/[0.12]">0</span>
-        </button>
-
-        <button id="spotlight-btn" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
-          <span class="hidden sm:inline">Command</span>
-          <kbd class="text-[10px] px-1.5 py-0.5 rounded bg-black/[0.06] dark:bg-white/[0.08] font-sans">⌘K</kbd>
-        </button>
-
-        <button id="theme-toggle" class="w-8 h-8 rounded-full flex items-center justify-center text-neutral-600 dark:text-neutral-300 bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.07] dark:hover:bg-white/[0.11] transition">
-          ◐
-        </button>
+        <select id="archive-picker" class="hidden sm:block px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
+        <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="hidden sm:inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
+        <button onclick="openCompareDrawer()" class="hidden sm:inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
+        <button id="spotlight-btn" class="px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07]">⌘K</button>
+        <button id="theme-toggle" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-5 py-10 space-y-10">
-
-    <!-- Hero -->
-    <section class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+    <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
-        <div class="flex items-center gap-2 mb-2">
-          <p id="last-updated" class="text-[12px] font-medium text-neutral-500 uppercase tracking-widest">Loading…</p>
-          <span id="weekend-pill" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Weekend Edition</span>
-        </div>
-        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight leading-none">Today in Markets.</h1>
+        <p id="last-updated" class="text-[12px] text-neutral-500 uppercase tracking-widest mb-2">Loading…</p>
+        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">Today in Markets.</h1>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <div class="inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
-          <button data-tf="spark_1w" class="tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm">1W</button>
-          <button data-tf="spark_1m" class="tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium text-neutral-500">1M</button>
-          <button data-tf="spark_3m" class="tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium text-neutral-500">3M</button>
+          <button data-tf="spark_1w" class="tf-btn px-3 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white">1W</button>
+          <button data-tf="spark_1m" class="tf-btn px-3 py-1 rounded-full text-[11px] font-medium text-neutral-500">1M</button>
+          <button data-tf="spark_3m" class="tf-btn px-3 py-1 rounded-full text-[11px] font-medium text-neutral-500">3M</button>
         </div>
         <div class="inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
-          <button data-region="india" class="region-btn px-4 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm">India</button>
-          <button data-region="global" class="region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500">Global</button>
+          <button data-region="india" class="region-btn px-4 py-1 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white">India</button>
+          <button data-region="global" class="region-btn px-4 py-1 rounded-full text-[12px] font-medium text-neutral-500">Global &amp; Macro</button>
         </div>
       </div>
     </section>
@@ -113,372 +71,236 @@
 
     <section id="sector-section" class="hidden space-y-3">
       <div class="flex items-center justify-between">
-        <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Sector Pulse</p>
-        <span class="text-[11px] text-neutral-500">Click any tile</span>
+        <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Sector Rotation (vs Nifty 50)</p>
+        <button onclick="openCorrelationDrawer()" class="text-[11px] text-neutral-500 hover:underline">Correlation Matrix →</button>
       </div>
-      <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2.5"></div>
+      <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(125px,1fr))] gap-2.5"></div>
     </section>
 
-    <!-- AI Executive Brief + Audio Play Pill + What to Watch -->
-    <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7 space-y-6">
+    <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7 space-y-5">
       <div class="flex items-center justify-between flex-wrap gap-3">
-        <div class="flex items-center gap-3">
-          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p>
-          <span id="brief-badge" class="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.08] text-neutral-500"></span>
-        </div>
+        <div class="flex items-center gap-3"><p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p><span id="brief-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"></span></div>
         <div class="flex items-center gap-2">
-          <button id="play-audio-btn" onclick="toggleAudioBrief()" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black hover:opacity-85 transition">
-            ▶ Listen (Brief)
-          </button>
-          <button onclick="openFullReport()" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.05] dark:bg-white/[0.08] hover:opacity-80 transition">
-            Full Report &amp; PDF
-          </button>
+          <button id="play-audio-btn" onclick="toggleAudioBrief()" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black">▶ Listen</button>
+          <button onclick="copyClientDigest(this)" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.05] dark:bg-white/[0.08]">Copy Client Digest</button>
+          <button onclick="openFullReport()" class="px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.05] dark:bg-white/[0.08]">Full Report / PDF</button>
         </div>
       </div>
-
       <div id="brief-list" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300"></div>
-
-      <div id="watch-strip" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 pt-5 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]"></div>
+      <div id="watch-strip" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]"></div>
     </section>
 
-    <!-- Primary Tabs -->
-    <section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
-      <div class="flex items-center gap-6 overflow-x-auto no-scrollbar" id="filters">
-        <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]">All</button>
-        <button data-cat="Policy" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Policy Lens</button>
-        <button data-cat="Stocks" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Stocks</button>
-        <button data-cat="Markets" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Markets</button>
-        <button data-cat="Results" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Results</button>
-        <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">IPO</button>
-        <button data-cat="Signals" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Signals</button>
-        <button data-cat="Saved" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Saved (<span id="saved-count">0</span>)</button>
-      </div>
-
-      <div class="flex items-center gap-3 text-[12px]" id="sentiment-filters">
-        <button data-sent="All" class="sent-btn font-semibold text-black dark:text-white">All</button>
-        <button data-sent="Bullish" class="sent-btn text-neutral-500">Bullish</button>
-        <button data-sent="Bearish" class="sent-btn text-neutral-500">Bearish</button>
-      </div>
+    <section class="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
+      <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]">All</button>
+      <button data-cat="Signals" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Signals &amp; Scores</button>
+      <button data-cat="Policy" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Policy Lens</button>
+      <button data-cat="Events" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Calendar</button>
+      <button data-cat="Results" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Earnings</button>
+      <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">IPO</button>
+      <button data-cat="FollowThrough" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Follow-Through</button>
+      <button data-cat="Saved" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Saved (<span id="saved-count">0</span>)</button>
     </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
       <section class="lg:col-span-8 space-y-4">
-        <div id="signals-view" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div id="alt-view" class="hidden space-y-4"></div>
         <div id="news-list" class="space-y-4"></div>
-        <p id="empty-state" class="hidden text-center text-sm text-neutral-500 py-20">No items match your current view.</p>
       </section>
-
       <aside class="lg:col-span-4 space-y-6">
         <div class="lg:sticky lg:top-24 space-y-6">
           <div onclick="openBreadthDrawer()" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
             <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-3">Market Breadth</p>
             <div id="breadth-bar" class="flex h-1.5 w-full rounded-full overflow-hidden bg-black/[0.06] dark:bg-white/[0.08] mb-3"></div>
-            <div id="breadth-legend" class="flex items-center justify-between text-[12px] text-neutral-500"></div>
+            <div id="breadth-legend" class="flex justify-between text-[12px] text-neutral-500"></div>
           </div>
-
           <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
             <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-3">Watchlist</p>
-            <div id="watchlist-box" class="space-y-2 text-[13px] text-neutral-500">Click any stock to pin it.</div>
+            <div id="watchlist-box" class="space-y-2 text-[13px] text-neutral-500">Pin any stock from its drawer.</div>
           </div>
-
-          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6 space-y-5">
-            <div>
-              <p class="text-[11px] font-semibold uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-3">Leading Gainers</p>
-              <div id="gainers-list" class="space-y-1.5"></div>
-            </div>
-            <div class="border-t border-black/[0.05] dark:border-white/[0.06] pt-5">
-              <p class="text-[11px] font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-400 mb-3">Notable Decliners</p>
-              <div id="losers-list" class="space-y-1.5"></div>
-            </div>
+          <div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6 space-y-4">
+            <div><p class="text-[11px] font-semibold uppercase tracking-widest text-emerald-500 mb-2">Top Gainers</p><div id="gainers-list" class="space-y-1.5"></div></div>
+            <div class="border-t border-black/[0.05] dark:border-white/[0.06] pt-4"><p class="text-[11px] font-semibold uppercase tracking-widest text-rose-500 mb-2">Top Losers</p><div id="losers-list" class="space-y-1.5"></div></div>
           </div>
         </div>
       </aside>
     </div>
   </main>
 
-  <!-- Command Palette -->
+  <!-- Command Palette with Backup Export/Import -->
   <div id="spotlight-modal" class="fixed inset-0 z-50 hidden items-start justify-center pt-[14vh] bg-black/50 backdrop-blur-md px-4">
     <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-[#161618] border border-black/[0.08] dark:border-white/[0.12] shadow-2xl overflow-hidden">
       <div class="flex items-center gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
-        <input id="search" type="text" placeholder="Search headlines, stocks, or type > command…"
-          class="w-full bg-transparent text-[15px] focus:outline-none placeholder:text-neutral-400" />
+        <input id="search" type="text" placeholder="Search stocks, news, or commands…" class="w-full bg-transparent text-[15px] focus:outline-none" />
         <button id="spotlight-close" class="text-[11px] px-2 py-1 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500">ESC</button>
       </div>
-      <div id="cmd-results" class="max-h-72 overflow-y-auto divide-y divide-black/[0.04] dark:divide-white/[0.05]"></div>
+      <div class="p-4 flex flex-wrap gap-2 text-[12px]">
+        <button onclick="exportSettings()" class="px-3 py-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Export Setup (JSON)</button>
+        <label class="px-3 py-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] cursor-pointer">Import Setup<input type="file" accept=".json" onchange="importSettings(event)" class="hidden" /></label>
+        <button onclick="openCorrelationDrawer(); closeSpotlight();" class="px-3 py-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Correlation Matrix</button>
+      </div>
     </div>
   </div>
 
-  <!-- Universal Drawer -->
+  <!-- Slide-Over Drawer -->
   <div id="drawer-backdrop" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-40 hidden"></div>
-  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
-    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-4">
-      <div class="min-w-0">
-        <p id="drawer-eyebrow" class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 mb-1">Detail</p>
-        <h2 id="drawer-title" class="font-display text-2xl font-semibold tracking-tight leading-tight">—</h2>
-        <p id="drawer-subtitle" class="text-[14px] text-neutral-500 mt-1">—</p>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="drawer-action2-btn" class="hidden px-3 py-1.5 rounded-full text-[12px] font-medium bg-black/[0.06] dark:bg-white/[0.1] transition"></button>
-        <button id="drawer-action-btn" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black transition"></button>
-        <button id="drawer-close" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
+  <aside id="detail-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white dark:bg-[#111113] border-l border-black/[0.08] dark:border-white/[0.1] z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-6 border-b border-black/[0.06] dark:border-white/[0.08] flex items-start justify-between gap-3">
+      <div><p id="drawer-eyebrow" class="text-[11px] uppercase tracking-widest text-neutral-400 mb-1"></p><h2 id="drawer-title" class="font-display text-2xl font-semibold">—</h2><p id="drawer-subtitle" class="text-[14px] text-neutral-500 mt-1"></p></div>
+      <div class="flex items-center gap-2">
+        <button id="drawer-action2-btn" class="hidden px-3 py-1.5 rounded-full text-[12px] bg-black/[0.06] dark:bg-white/[0.1]"></button>
+        <button id="drawer-action-btn" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black"></button>
+        <button id="drawer-close" class="w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
       </div>
     </div>
-    <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-6"></div>
+    <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-5"></div>
   </aside>
 
-  <footer class="max-w-6xl mx-auto px-5 py-10 mt-10 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2 text-[12px] text-neutral-500">
-    <span>Curated for informational purposes only.</span>
+  <footer class="max-w-6xl mx-auto px-5 py-8 mt-8 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px] text-neutral-500">
+    <span id="feed-health-dot" class="flex items-center gap-2">Feed Health: Checking…</span>
     <span class="font-medium text-neutral-700 dark:text-neutral-300">AA Advisory</span>
   </footer>
 
   <script>
-    let snapshot = {}, allArticles = [], indiaIndices = [], globalIndices = [], sectorsData = [], signalsData = [], stockQuotes = {};
-    let activeRegion = "india", activeTimeframe = "spark_1w", activeCategory = "All", activeSentiment = "All", sparkCounter = 0;
+    let snapshot = {}, allArticles = [], indiaIndices = [], globalIndices = [], sectorsData = [], signalsData = [], stockQuotes = {}, archiveDates = [];
+    let activeRegion = "india", activeTimeframe = "spark_1w", activeCategory = "All", sparkCounter = 0;
     let savedLinks = JSON.parse(localStorage.getItem("mp_saved_links") || "[]");
     let watchlist = JSON.parse(localStorage.getItem("mp_watchlist") || "[]");
     let compareList = JSON.parse(localStorage.getItem("mp_compare") || "[]");
 
     document.getElementById("theme-toggle").addEventListener("click", () => document.documentElement.classList.toggle("dark"));
-
     const audioEl = document.getElementById("brief-audio");
-    function toggleAudioBrief() {
-      const btn = document.getElementById("play-audio-btn");
-      if (audioEl.paused) {
-        audioEl.play().then(() => btn.textContent = "❚❚ Pause Brief").catch(() => btn.textContent = "Audio unavailable");
-      } else {
-        audioEl.pause();
-        btn.textContent = "▶ Listen (Brief)";
-      }
-    }
-    audioEl.addEventListener("ended", () => document.getElementById("play-audio-btn").textContent = "▶ Listen (Brief)");
-
-    function formatPrice(val, label = "") {
-      return ((label === "GOLD" || label === "BRENT CRUDE") ? "$" : "") + Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function timeAgo(iso) {
-      const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-      if (isNaN(s) || s < 60) return "Now";
-      const m = Math.floor(s / 60); if (m < 60) return `${m}m ago`;
-      const h = Math.floor(m / 60); if (h < 24) return `${h}h ago`;
-      return `${Math.floor(h / 24)}d ago`;
-    }
-    function getSeries(o, tf) { return (o && o[tf] && o[tf].length >= 2) ? o[tf] : ((o && (o.spark_1w || o.sparkline)) || []); }
-    function makeSpark(points, isUp, height = 44) {
-      if (!points || points.length < 2) return "";
-      const id = `g-${++sparkCounter}`, min = Math.min(...points), max = Math.max(...points), range = max - min || 1, w = 180;
-      const coords = points.map((p, i) => `${((i / (points.length - 1)) * w).toFixed(1)},${(height - ((p - min) / range) * (height - 8) - 4).toFixed(1)}`).join(" ");
-      const stroke = isUp ? "#10b981" : "#f43f5e";
-      return `<svg viewBox="0 0 ${w} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${stroke}" stop-opacity="0.22"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs><path d="M0,${height} L${coords} L${w},${height} Z" fill="url(#${id})"/><polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
+    function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => b.textContent = "❚❚ Pause").catch(() => {}); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
+    function fmt(v, l = "") { return ((l === "GOLD" || l === "BRENT CRUDE") ? "$" : "") + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function getSeries(o, tf) { return (o && o[tf] && o[tf].length >= 2) ? o[tf] : ((o && o.spark_1w) || []); }
+    function makeSpark(pts, up, h = 44) {
+      if (!pts || pts.length < 2) return "";
+      const id = `g-${++sparkCounter}`, mn = Math.min(...pts), mx = Math.max(...pts), rg = mx - mn || 1, w = 180;
+      const c = pts.map((p, i) => `${((i / (pts.length - 1)) * w).toFixed(1)},${(h - ((p - mn) / rg) * (h - 8) - 4).toFixed(1)}`).join(" ");
+      const col = up ? "#10b981" : "#f43f5e";
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${col}" stop-opacity="0.22"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="M0,${h} L${c} L${w},${h} Z" fill="url(#${id})"/><polyline fill="none" stroke="${col}" stroke-width="1.8" points="${c}"/></svg>`;
     }
 
-    // Drawer helpers
     function openDrawer({ eyebrow, title, subtitle, actionLabel, onAction, action2Label, onAction2, bodyHTML }) {
-      document.getElementById("drawer-eyebrow").textContent = eyebrow || "Summary";
-      document.getElementById("drawer-title").textContent = title || "—";
-      document.getElementById("drawer-subtitle").innerHTML = subtitle || "";
+      document.getElementById("drawer-eyebrow").textContent = eyebrow || ""; document.getElementById("drawer-title").textContent = title || ""; document.getElementById("drawer-subtitle").innerHTML = subtitle || "";
       const b1 = document.getElementById("drawer-action-btn"), b2 = document.getElementById("drawer-action2-btn");
       if (actionLabel && onAction) { b1.textContent = actionLabel; b1.onclick = onAction; b1.classList.remove("hidden"); } else b1.classList.add("hidden");
       if (action2Label && onAction2) { b2.textContent = action2Label; b2.onclick = onAction2; b2.classList.remove("hidden"); } else b2.classList.add("hidden");
       document.getElementById("drawer-body").innerHTML = bodyHTML || "";
-      document.getElementById("drawer-backdrop").classList.remove("hidden");
-      document.getElementById("detail-drawer").classList.remove("translate-x-full");
+      document.getElementById("drawer-backdrop").classList.remove("hidden"); document.getElementById("detail-drawer").classList.remove("translate-x-full");
     }
-    function closeDrawer() {
-      document.getElementById("drawer-backdrop").classList.add("hidden");
-      document.getElementById("detail-drawer").classList.add("translate-x-full");
-    }
-    document.getElementById("drawer-close").addEventListener("click", closeDrawer);
-    document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+    function closeDrawer() { document.getElementById("drawer-backdrop").classList.add("hidden"); document.getElementById("detail-drawer").classList.add("translate-x-full"); }
+    function closeSpotlight() { document.getElementById("spotlight-modal").classList.add("hidden"); document.getElementById("spotlight-modal").classList.remove("flex"); }
+    document.getElementById("drawer-close").addEventListener("click", closeDrawer); document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+    document.getElementById("spotlight-btn").addEventListener("click", () => { document.getElementById("spotlight-modal").classList.remove("hidden"); document.getElementById("spotlight-modal").classList.add("flex"); });
+    document.getElementById("spotlight-close").addEventListener("click", closeSpotlight);
+    document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("spotlight-btn").click(); } else if (e.key === "Escape") { closeSpotlight(); closeDrawer(); } });
 
-    // Ask This Snapshot helper (Copy Prompt + Optional BYO-Key)
-    function copyPrompt(text, btn) {
-      navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = "Prompt Copied"; setTimeout(() => btn.textContent = o, 1400); });
+    function exportSettings() {
+      const blob = new Blob([JSON.stringify({ watchlist, savedLinks, compareList }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "aa-markets-setup.json"; a.click();
     }
-    function askSnapshotHTML(contextText) {
-      const encoded = contextText.replace(/`/g, "'").replace(/'/g, "\\'");
-      return `
-        <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Ask This Snapshot</p>
-            <button onclick="copyPrompt('Analyze this market snapshot for AA Advisory:\\n${encoded}', this)"
-              class="text-[11px] font-medium px-3 py-1 rounded-full bg-black text-white dark:bg-white dark:text-black">
-              Copy AI Prompt
-            </button>
-          </div>
-          <p class="text-[12px] text-neutral-500">Copies the full context so you can paste it into Gemini or ChatGPT for deeper analysis.</p>
-        </div>`;
+    function importSettings(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const r = new FileReader(); r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (d.watchlist) localStorage.setItem("mp_watchlist", JSON.stringify(watchlist = d.watchlist));
+          if (d.savedLinks) localStorage.setItem("mp_saved_links", JSON.stringify(savedLinks = d.savedLinks));
+          if (d.compareList) localStorage.setItem("mp_compare", JSON.stringify(compareList = d.compareList));
+          renderWatchlist(); document.getElementById("saved-count").textContent = savedLinks.length; document.getElementById("compare-count").textContent = compareList.length; closeSpotlight();
+        } catch (e) {}
+      }; r.readAsText(file);
+    }
+
+    function copyClientDigest(btn) {
+      const text = `AA Advisory — Markets Digest (${snapshot.date || ""})\n\n` + (snapshot.daily_brief || []).map((b) => `• ${b}`).join("\n") + `\n\nNIFTY 50: ${indiaIndices[0]?.price ?? "—"} (${indiaIndices[0]?.change_pct >= 0 ? "+" : ""}${indiaIndices[0]?.change_pct?.toFixed(2) ?? "0"}%)\nRegime: ${snapshot.macro_regime?.label || "Neutral"}\n\nhttps://caabhiii22.github.io/market-news/`;
+      navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = o, 1400); });
+    }
+
+    async function replayArchives() {
+      if (!archiveDates.length) return;
+      const btn = document.getElementById("replay-btn"); btn.textContent = "Playing…";
+      for (const d of [...archiveDates].reverse().slice(-7)) {
+        await new Promise((res) => fetch(`data/archive/${d}.json`).then((r) => r.json()).then((data) => { applySnapshot(data); setTimeout(res, 900); }).catch(res));
+      }
+      btn.textContent = "Replay";
     }
 
     function openEntityDrawer(type, symbol) {
-      const item = type === "stock" ? stockQuotes[symbol]
-        : type === "sector" ? sectorsData.find((s) => s.symbol === symbol)
-        : [...indiaIndices, ...globalIndices].find((i) => i.symbol === symbol);
+      const item = type === "stock" ? stockQuotes[symbol] : type === "sector" ? sectorsData.find((s) => s.symbol === symbol) : [...indiaIndices, ...globalIndices].find((i) => i.symbol === symbol);
       if (!item) return;
       const up = item.change_pct >= 0;
-      const related = allArticles.filter((a) => (a.tickers || []).some((t) => t.symbol === symbol) || a.title.toLowerCase().includes(item.label.toLowerCase().split(" ")[0])).slice(0, 6);
-      const ctx = `${item.label} (${formatPrice(item.price, item.label)}, ${up ? "+" : ""}${item.change_pct.toFixed(2)}%), RSI: ${item.rsi_14 ?? "N/A"}, headlines: ${related.map((r) => r.title).join("; ")}`;
-
+      const fundHTML = (item.pe || item.pb || item.roe || item.beta) ? `<div class="grid grid-cols-3 gap-2.5 text-center">${item.pe ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">P/E</p><p class="text-[13px] font-semibold">${item.pe}</p></div>` : ""}${item.pb ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">P/B</p><p class="text-[13px] font-semibold">${item.pb}</p></div>` : ""}${item.beta != null ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">Beta</p><p class="text-[13px] font-semibold">${item.beta}</p></div>` : ""}${item.roe ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">ROE</p><p class="text-[13px] font-semibold">${item.roe}%</p></div>` : ""}${item.conviction != null ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">Score</p><p class="text-[13px] font-semibold">${item.conviction}/100</p></div>` : ""}${item.vol_30d ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-2.5"><p class="text-[10px] text-neutral-400">30d Vol</p><p class="text-[13px] font-semibold">${item.vol_30d}%</p></div>` : ""}</div>` : "";
       openDrawer({
-        eyebrow: type === "stock" ? "Equity" : type === "sector" ? "NSE Sector" : "Market Index",
-        title: item.label,
-        subtitle: `${formatPrice(item.price, item.label)} <span class="${up ? "text-emerald-500" : "text-rose-500"} font-medium ml-2">${up ? "+" : ""}${item.change_pct.toFixed(2)}%</span>`,
+        eyebrow: type === "stock" ? "Equity" : type === "sector" ? `Sector · ${item.quadrant || ""}` : "Index",
+        title: item.label, subtitle: `${fmt(item.price, item.label)} <span class="${up ? "text-emerald-500" : "text-rose-500"} ml-2">${up ? "+" : ""}${item.change_pct.toFixed(2)}%</span>`,
         actionLabel: type === "stock" ? (watchlist.includes(symbol) ? "Watching" : "Watch") : null,
-        onAction: type === "stock" ? () => {
-          watchlist = watchlist.includes(symbol) ? watchlist.filter((s) => s !== symbol) : [...watchlist, symbol];
-          localStorage.setItem("mp_watchlist", JSON.stringify(watchlist));
-          document.getElementById("drawer-action-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch";
-          renderWatchlist();
-        } : null,
+        onAction: type === "stock" ? () => { watchlist = watchlist.includes(symbol) ? watchlist.filter((s) => s !== symbol) : [...watchlist, symbol]; localStorage.setItem("mp_watchlist", JSON.stringify(watchlist)); document.getElementById("drawer-action-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch"; renderWatchlist(); } : null,
         action2Label: type === "stock" ? (compareList.includes(symbol) ? "In Compare" : "+ Compare") : null,
-        onAction2: type === "stock" ? () => {
-          compareList = compareList.includes(symbol) ? compareList.filter((s) => s !== symbol) : [...compareList.slice(-3), symbol];
-          localStorage.setItem("mp_compare", JSON.stringify(compareList));
-          document.getElementById("compare-count").textContent = compareList.length;
-          document.getElementById("drawer-action2-btn").textContent = compareList.includes(symbol) ? "In Compare" : "+ Compare";
-        } : null,
-        bodyHTML: `
-          <div class="h-24 w-full">${makeSpark(getSeries(item, activeTimeframe), up, 90)}</div>
-          ${askSnapshotHTML(ctx)}
-          <div class="space-y-2.5">
-            <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Related Coverage</p>
-            ${related.map((a) => `<div onclick="openArticleDrawer(${allArticles.indexOf(a)})" class="cursor-pointer p-3.5 rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] hover:opacity-80"><p class="text-[13px] font-medium leading-snug">${a.title}</p></div>`).join("") || `<p class="text-[13px] text-neutral-500">No headlines matched.</p>`}
-          </div>`
+        onAction2: type === "stock" ? () => { compareList = compareList.includes(symbol) ? compareList.filter((s) => s !== symbol) : [...compareList.slice(-3), symbol]; localStorage.setItem("mp_compare", JSON.stringify(compareList)); document.getElementById("compare-count").textContent = compareList.length; document.getElementById("drawer-action2-btn").textContent = compareList.includes(symbol) ? "In Compare" : "+ Compare"; } : null,
+        bodyHTML: `<div class="h-24">${makeSpark(getSeries(item, activeTimeframe), up, 90)}</div>${fundHTML}`
       });
     }
 
-    function openArticleDrawer(idx) {
-      const a = allArticles[idx]; if (!a) return;
-      const isSaved = savedLinks.includes(a.link);
-      const relatedHTML = (a.related_sources || []).length ? `
-        <div class="space-y-2">
-          <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">More Coverage (${a.related_sources.length})</p>
-          ${a.related_sources.map((r) => `<a href="${r.link}" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl bg-[#F5F5F7] dark:bg-white/[0.04] text-[13px] hover:opacity-80"><span class="text-[11px] text-neutral-400 block">${r.source}</span>${r.title}</a>`).join("")}
-        </div>` : "";
-      const policyHTML = a.policy_flag ? `<div class="rounded-2xl bg-amber-500/10 border border-amber-500/20 p-4 text-[13px] text-amber-700 dark:text-amber-300"><strong class="block text-[11px] uppercase tracking-wider mb-1">Policy &amp; Compliance Note</strong>${a.policy_note || "Regulatory development — review business or tax impact."}</div>` : "";
-
-      openDrawer({
-        eyebrow: `${a.source} · ${a.event_type || a.category}`,
-        title: a.title,
-        subtitle: `${timeAgo(a.published_iso)} · Impact ${a.impact_score || 2}/5 · ${a.sentiment}`,
-        actionLabel: isSaved ? "Saved" : "Save",
-        onAction: () => {
-          savedLinks = savedLinks.includes(a.link) ? savedLinks.filter((l) => l !== a.link) : [...savedLinks, a.link];
-          localStorage.setItem("mp_saved_links", JSON.stringify(savedLinks));
-          document.getElementById("saved-count").textContent = savedLinks.length;
-          document.getElementById("drawer-action-btn").textContent = savedLinks.includes(a.link) ? "Saved" : "Save";
-          renderFeed();
-        },
-        bodyHTML: `
-          ${a.why_it_matters ? `<div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4 text-[14px]"><span class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 block mb-1">Why it matters</span>${a.why_it_matters}</div>` : ""}
-          <p class="text-[15px] leading-relaxed text-neutral-700 dark:text-neutral-300">${a.summary}</p>
-          ${policyHTML}
-          ${relatedHTML}
-          ${askSnapshotHTML(a.title + " — " + a.summary)}
-          <a href="${a.link}" target="_blank" rel="noopener noreferrer" class="inline-block px-5 py-2.5 rounded-full text-[13px] font-medium bg-black text-white dark:bg-white dark:text-black">Read Full Story ↗</a>`
-      });
+    function openCorrelationDrawer() {
+      const c = snapshot.correlation; if (!c || !c.labels?.length) return;
+      const rows = c.matrix.map((row, i) => `<tr><td class="text-[10px] font-medium pr-2 py-1">${c.labels[i]}</td>${row.map((v) => {
+        const bg = v > 0.5 ? "bg-emerald-500/25" : v < -0.3 ? "bg-rose-500/25" : "bg-black/[0.04] dark:bg-white/[0.05]";
+        return `<td class="text-[10px] text-center p-1.5 rounded ${bg}">${v.toFixed(2)}</td>`;
+      }).join("")}</tr>`).join("");
+      openDrawer({ eyebrow: "3M Rolling Returns", title: "Correlation Matrix", bodyHTML: `<div class="overflow-x-auto"><table class="w-full border-separate border-spacing-1"><thead><tr><th></th>${c.labels.map((l) => `<th class="text-[9px] text-neutral-400 font-medium">${l.split(" ")[0]}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>` });
     }
 
     function openCompareDrawer() {
       const items = compareList.map((s) => stockQuotes[s]).filter(Boolean);
-      if (!items.length) {
-        openDrawer({ eyebrow: "Comparison", title: "Compare Stocks", bodyHTML: `<p class="text-[14px] text-neutral-500">Tap any stock and click <strong>+ Compare</strong> to add up to 4 stocks here.</p>` });
-        return;
-      }
       openDrawer({
-        eyebrow: "Comparison Matrix", title: "Side-by-Side",
-        bodyHTML: `<table class="w-full text-left text-[13px]"><thead><tr class="text-[10px] uppercase text-neutral-400"><th class="pb-2">Stock</th><th class="pb-2 text-right">1D</th><th class="pb-2 text-right">RSI</th></tr></thead><tbody>${items.map((it) => `<tr class="border-t border-black/[0.05] dark:border-white/[0.06]"><td class="py-2.5 font-medium">${it.label}</td><td class="py-2.5 text-right ${it.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${it.change_pct >= 0 ? "+" : ""}${it.change_pct.toFixed(2)}%</td><td class="py-2.5 text-right">${it.rsi_14 ?? "—"}</td></tr>`).join("")}</tbody></table>`
+        eyebrow: "Comparison", title: "Side-by-Side Matrix",
+        bodyHTML: items.length ? `<table class="w-full text-[12px] text-left"><thead><tr class="text-[10px] uppercase text-neutral-400"><th class="pb-2">Stock</th><th class="pb-2 text-right">1D</th><th class="pb-2 text-right">Score</th><th class="pb-2 text-right">Beta</th><th class="pb-2 text-right">P/E</th></tr></thead><tbody>${items.map((it) => `<tr class="border-t border-black/[0.05] dark:border-white/[0.06]"><td class="py-2 font-medium">${it.label}</td><td class="py-2 text-right ${it.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${it.change_pct >= 0 ? "+" : ""}${it.change_pct.toFixed(2)}%</td><td class="py-2 text-right">${it.conviction ?? "—"}</td><td class="py-2 text-right">${it.beta ?? "—"}</td><td class="py-2 text-right">${it.pe ?? "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="text-[13px] text-neutral-500">Add stocks via + Compare inside any stock drawer.</p>`
       });
     }
 
     function openBreadthDrawer() {
       const all = Object.values(stockQuotes).sort((a, b) => b.change_pct - a.change_pct);
-      openDrawer({
-        eyebrow: "Breadth", title: `${all.filter((q) => q.change_pct >= 0).length} Advances · ${all.filter((q) => q.change_pct < 0).length} Declines`,
-        bodyHTML: all.map((q) => `<button onclick="openEntityDrawer('stock','${q.symbol}')" class="w-full flex justify-between py-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[13px]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>`).join("")
-      });
+      openDrawer({ eyebrow: "Breadth", title: `${all.filter((q) => q.change_pct >= 0).length} Advances · ${all.filter((q) => q.change_pct < 0).length} Declines`, bodyHTML: all.map((q) => `<button onclick="openEntityDrawer('stock','${q.symbol}')" class="w-full flex justify-between py-2 border-b border-black/[0.05] dark:border-white/[0.06] text-[13px]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>`).join("") });
     }
 
     function openFullReport() {
       openDrawer({
-        eyebrow: snapshot.brief_source === "Gemini AI" ? "AI Synthesis" : "Daily Report",
-        title: "Full Market Summary",
-        actionLabel: "Print / PDF",
-        onAction: () => {
-          document.getElementById("print-sheet").innerHTML = `<h1 style="font-size:22px;font-weight:700">Markets — Daily Brief (${snapshot.date || ""})</h1><p>AA Advisory</p><ul>${(snapshot.daily_brief || []).map((b) => `<li>${b}</li>`).join("")}</ul>`;
-          window.print();
-        },
-        bodyHTML: `<div class="space-y-3 text-[14px]">${(snapshot.daily_brief || []).map((b) => `<p>• ${b}</p>`).join("")}</div>` + askSnapshotHTML((snapshot.daily_brief || []).join(" "))
+        eyebrow: snapshot.brief_source || "Report", title: "Full Market Summary", actionLabel: "Print / PDF",
+        onAction: () => { document.getElementById("print-sheet").innerHTML = `<h1 style="font-size:22px;font-weight:700">Markets — AA Advisory (${snapshot.date || ""})</h1><ul>${(snapshot.daily_brief || []).map((b) => `<li>${b}</li>`).join("")}</ul>`; window.print(); },
+        bodyHTML: (snapshot.daily_brief || []).map((b) => `<p class="text-[14px]">• ${b}</p>`).join("")
       });
     }
 
-    // Command Palette
-    const modal = document.getElementById("spotlight-modal"), searchInput = document.getElementById("search");
-    document.getElementById("spotlight-btn").addEventListener("click", () => { modal.classList.remove("hidden"); modal.classList.add("flex"); setTimeout(() => searchInput.focus(), 40); });
-    document.getElementById("spotlight-close").addEventListener("click", () => { modal.classList.add("hidden"); modal.classList.remove("flex"); });
-    document.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); modal.classList.remove("hidden"); modal.classList.add("flex"); setTimeout(() => searchInput.focus(), 40); }
-      else if (e.key === "Escape") { modal.classList.add("hidden"); modal.classList.remove("flex"); closeDrawer(); }
-    });
-    searchInput.addEventListener("input", renderFeed);
-
-    // Renderers
-    function renderTicker(ind, glob, g = [], l = []) {
-      const items = [...ind, ...glob, ...g.slice(0, 3), ...l.slice(0, 3)];
-      if (!items.length) return;
-      const html = () => items.map((i) => `<button onclick="openEntityDrawer('${ind.includes(i) || glob.includes(i) ? "index" : "stock"}','${i.symbol}')" class="flex items-center gap-2 shrink-0 px-5"><span class="font-medium text-neutral-600 dark:text-neutral-300">${i.label}</span><span class="text-neutral-400">${formatPrice(i.price, i.label)}</span><span class="${i.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"} font-medium">${i.change_pct >= 0 ? "+" : ""}${i.change_pct.toFixed(2)}%</span></button>`).join("");
-      document.getElementById("indices-bar").innerHTML = html() + html();
-    }
-    function renderIndexCards() {
-      const list = activeRegion === "india" ? indiaIndices : globalIndices;
-      document.getElementById("index-cards").innerHTML = list.map((idx) => {
-        const up = idx.change_pct >= 0;
-        return `<div onclick="openEntityDrawer('index','${idx.symbol}')" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-4"><div><div class="flex justify-between"><span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">${idx.label}</span><span class="text-[12px] font-medium ${up ? "text-emerald-500" : "text-rose-500"}">${up ? "+" : ""}${idx.change_pct.toFixed(2)}%</span></div><p class="font-display text-2xl font-semibold mt-1">${formatPrice(idx.price, idx.label)}</p></div><div class="h-11">${makeSpark(getSeries(idx, activeTimeframe), up, 44)}</div></div>`;
-      }).join("");
-    }
-    function renderSectors() {
-      if (!sectorsData.length) return;
-      document.getElementById("sector-section").classList.remove("hidden");
-      document.getElementById("sector-grid").innerHTML = sectorsData.map((s) => `<button onclick="openEntityDrawer('sector','${s.symbol}')" class="surface-card text-left rounded-2xl border p-3.5 ${s.change_pct >= 0 ? "bg-emerald-500/[0.08] border-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/[0.08] border-rose-500/20 text-rose-600 dark:text-rose-400"}"><p class="text-[11px] opacity-80 truncate">${s.label}</p><p class="font-display text-[15px] font-semibold mt-1">${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%</p></button>`).join("");
-    }
-    function renderWatchlist() {
-      const box = document.getElementById("watchlist-box");
-      box.innerHTML = watchlist.length ? watchlist.map((sym) => { const q = stockQuotes[sym]; if (!q) return ""; return `<button onclick="openEntityDrawer('stock','${sym}')" class="w-full flex justify-between py-2 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>`; }).join("") : `<p class="text-neutral-500">Click any stock to pin it.</p>`;
-    }
-    function renderMovers(id, items, isG) {
-      document.getElementById(id).innerHTML = (items || []).map((m) => `<button onclick="openEntityDrawer('stock','${m.symbol}')" class="w-full flex justify-between py-1.5 text-[13px]"><span class="font-medium">${m.label}</span><span class="${isG ? "text-emerald-500" : "text-rose-500"}">${isG ? "+" : ""}${m.change_pct.toFixed(2)}%</span></button>`).join("") || `<p class="text-[12px] text-neutral-500">No data.</p>`;
-    }
-    function renderFeed() {
-      const signalsEl = document.getElementById("signals-view"), list = document.getElementById("news-list"), empty = document.getElementById("empty-state");
-      if (activeCategory === "Signals") {
-        list.classList.add("hidden"); signalsEl.classList.remove("hidden");
-        signalsEl.innerHTML = signalsData.map((s) => `<button onclick="openEntityDrawer('stock','${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-2"><div class="flex justify-between"><span class="font-semibold">${s.label}</span><span class="${s.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%</span></div><div class="flex flex-wrap gap-1.5">${(s.tags || []).map((t) => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${t.name}</span>`).join("")}</div></button>`).join("");
+    function renderView() {
+      const alt = document.getElementById("alt-view"), list = document.getElementById("news-list");
+      if (["Signals", "Events", "FollowThrough"].includes(activeCategory)) {
+        list.classList.add("hidden"); alt.classList.remove("hidden");
+        if (activeCategory === "Signals") {
+          alt.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${signalsData.map((s) => `<button onclick="openEntityDrawer('stock','${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-2"><div class="flex justify-between"><span class="font-semibold">${s.label}</span><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Score ${s.conviction}</span></div><div class="text-[12px] flex justify-between text-neutral-500"><span>₹${fmt(s.price)} (${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%)</span><span>${s.beta != null ? `Beta ${s.beta}` : ""}</span></div><div class="flex flex-wrap gap-1.5">${(s.tags || []).map((t) => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${t.name}</span>`).join("")}</div></button>`).join("")}</div>`;
+        } else if (activeCategory === "Events") {
+          alt.innerHTML = (snapshot.events || []).map((e) => `<div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex justify-between items-center"><div><p class="font-medium text-[14px]">${e.title}</p><p class="text-[11px] text-neutral-400 mt-0.5">${e.type}</p></div><span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${e.date_hint}</span></div>`).join("") || `<p class="text-sm text-neutral-500">No upcoming events extracted yet.</p>`;
+        } else {
+          alt.innerHTML = (snapshot.follow_through || []).map((f) => `<button onclick="openEntityDrawer('stock','${f.symbol}')" class="w-full text-left rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-1.5"><div class="flex justify-between text-[12px]"><span class="font-semibold">${f.label} · ${f.date}</span><span class="${f.move_pct >= 0 ? "text-emerald-500" : "text-rose-500"} font-semibold">${f.move_pct >= 0 ? "+" : ""}${f.move_pct}% since</span></div><p class="text-[13px] text-neutral-500">${f.title}</p></button>`).join("") || `<p class="text-sm text-neutral-500">Follow-through builds automatically after a few archived sessions.</p>`;
+        }
         return;
       }
-      signalsEl.classList.add("hidden"); list.classList.remove("hidden");
-      const q = searchInput.value.trim().toLowerCase();
-      const filtered = allArticles.filter((a) => {
-        const catOk = activeCategory === "All" ? true : activeCategory === "Policy" ? a.policy_flag : activeCategory === "Saved" ? savedLinks.includes(a.link) : a.category === activeCategory;
-        const sentOk = activeSentiment === "All" || a.sentiment === activeSentiment;
-        const qOk = !q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q);
-        return catOk && sentOk && qOk;
-      });
-      if (!filtered.length) { list.innerHTML = ""; empty.classList.remove("hidden"); return; }
-      empty.classList.add("hidden");
+      alt.classList.add("hidden"); list.classList.remove("hidden");
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const filtered = allArticles.filter((a) => (activeCategory === "All" ? true : activeCategory === "Policy" ? a.policy_flag : activeCategory === "Saved" ? savedLinks.includes(a.link) : a.category === activeCategory) && (!q || a.title.toLowerCase().includes(q)));
       list.innerHTML = filtered.map((a) => {
-        const idx = allArticles.indexOf(a);
-        const dot = a.sentiment === "Bullish" ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>` : a.sentiment === "Bearish" ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>` : "";
-        const more = (a.related_sources || []).length ? `<span class="text-[11px] text-neutral-400">+${a.related_sources.length} more source${a.related_sources.length > 1 ? "s" : ""}</span>` : "";
-        const policyTag = a.policy_flag ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Policy</span>` : "";
-        return `<article onclick="openArticleDrawer(${idx})" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6">
-          <div class="flex items-center flex-wrap gap-2 text-[12px] text-neutral-400 mb-2.5">${dot}<span class="font-medium text-neutral-600 dark:text-neutral-300">${a.source}</span><span>·</span><span>${a.event_type || a.category}</span>${policyTag}<span class="ml-auto">${timeAgo(a.published_iso)}</span></div>
-          <h2 class="font-display text-[19px] sm:text-[21px] font-semibold leading-snug">${a.title}</h2>
-          ${a.why_it_matters ? `<p class="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 mt-2">${a.why_it_matters}</p>` : ""}
-          <div class="flex items-center justify-between flex-wrap gap-2 mt-4 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
-            <div class="flex flex-wrap gap-1.5">${(a.tickers || []).map((t) => `<button onclick="event.stopPropagation(); openEntityDrawer('stock','${t.symbol}')" class="px-2.5 py-1 rounded-full text-[11px] bg-black/[0.04] dark:bg-white/[0.06]">${t.label} ${typeof t.change_pct === "number" ? `<span class="${t.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${t.change_pct >= 0 ? "+" : ""}${t.change_pct.toFixed(2)}%</span>` : ""}</button>`).join("")}</div>
-            ${more}
-          </div>
-        </article>`;
-      }).join("");
+        const ear = a.earnings ? `<div class="mt-2 inline-flex gap-3 text-[11px] px-3 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06]"><span>Rev: ${a.earnings.rev}</span><span>PAT: ${a.earnings.pat}</span><span class="font-semibold">${a.earnings.verdict}</span></div>` : "";
+        return `<article class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-6"><div class="flex gap-2 text-[11px] text-neutral-400 mb-2"><span>${a.source}</span><span>·</span><span>${a.event_type || a.category}</span>${a.policy_flag ? `<span class="text-amber-500 font-medium">Policy</span>` : ""}</div><a href="${a.link}" target="_blank" rel="noopener noreferrer"><h2 class="font-display text-[19px] font-semibold leading-snug hover:opacity-75">${a.title}</h2></a>${a.why_it_matters ? `<p class="text-[13px] text-neutral-500 mt-1.5">${a.why_it_matters}</p>` : ""}${ear}</article>`;
+      }).join("") || `<p class="text-sm text-neutral-500 py-10 text-center">No matching stories.</p>`;
+    }
+
+    function renderWatchlist() {
+      document.getElementById("watchlist-box").innerHTML = watchlist.length ? watchlist.map((s) => { const q = stockQuotes[s]; return q ? `<button onclick="openEntityDrawer('stock','${s}')" class="w-full flex justify-between py-1.5 text-[13px]"><span>${q.label}</span><span class="${q.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${q.change_pct >= 0 ? "+" : ""}${q.change_pct.toFixed(2)}%</span></button>` : ""; }).join("") : `<p class="text-neutral-500">Pin any stock from its drawer.</p>`;
+    }
+
+    function renderIndexCards() {
+      const list = activeRegion === "india" ? indiaIndices : globalIndices;
+      document.getElementById("index-cards").innerHTML = list.map((idx) => `<div onclick="openEntityDrawer('index','${idx.symbol}')" class="surface-card rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex flex-col justify-between gap-3"><div><div class="flex justify-between"><span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">${idx.label}</span><span class="text-[12px] font-medium ${idx.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${idx.change_pct >= 0 ? "+" : ""}${idx.change_pct.toFixed(2)}%</span></div><p class="font-display text-2xl font-semibold mt-1">${fmt(idx.price, idx.label)}</p></div><div class="h-10">${makeSpark(getSeries(idx, activeTimeframe), idx.change_pct >= 0, 40)}</div></div>`).join("");
     }
 
     function applySnapshot(data) {
@@ -486,65 +308,49 @@
       sectorsData = data.sectors || []; signalsData = data.signals || []; stockQuotes = data.stock_quotes || {};
       const dt = new Date(data.updated_at);
       document.getElementById("last-updated").textContent = `Updated ${dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      document.getElementById("weekend-pill").classList.toggle("hidden", !data.is_weekend);
-
-      if (data.daily_brief && data.daily_brief.length) {
+      const st = document.getElementById("market-status");
+      if (data.holiday) st.textContent = `Holiday: ${data.holiday}`; else st.textContent = data.is_weekend ? "Weekend" : "Live Sync";
+      if (data.macro_regime) {
+        const rp = document.getElementById("regime-pill");
+        rp.textContent = `${data.macro_regime.label} (${data.macro_regime.score})`;
+        rp.classList.remove("hidden");
+      }
+      if (data.feed_health) {
+        const ok = data.feed_health.filter((f) => f.ok).length;
+        document.getElementById("feed-health-dot").innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ok === data.feed_health.length ? "bg-emerald-500" : "bg-amber-500"}"></span>Feeds ${ok}/${data.feed_health.length} healthy`;
+      }
+      if (data.daily_brief?.length) {
         document.getElementById("brief-card").classList.remove("hidden");
-        document.getElementById("brief-badge").textContent = data.brief_source === "Gemini AI" ? "AI Synthesis" : "Daily Snapshot";
+        document.getElementById("brief-badge").textContent = data.brief_source || "Snapshot";
         document.getElementById("brief-list").innerHTML = data.daily_brief.map((b) => `<p>${b}</p>`).join("");
       }
-      if (data.what_to_watch) {
-        const w = document.getElementById("watch-strip");
-        w.classList.remove("hidden");
-        w.innerHTML = `<div><span class="text-[10px] uppercase tracking-wider text-emerald-500 font-semibold block mb-1">Tailwind</span>${data.what_to_watch.tailwind || ""}</div><div><span class="text-[10px] uppercase tracking-wider text-rose-500 font-semibold block mb-1">Headwind</span>${data.what_to_watch.headwind || ""}</div><div><span class="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold block mb-1">Sectors in Focus</span>${data.what_to_watch.sectors_in_focus || ""}</div>`;
+      if (data.audio_available) { audioEl.src = "data/brief.wav?v=" + Date.now(); document.getElementById("play-audio-btn").classList.remove("hidden"); }
+      if (sectorsData.length) {
+        document.getElementById("sector-section").classList.remove("hidden");
+        document.getElementById("sector-grid").innerHTML = sectorsData.map((s) => `<button onclick="openEntityDrawer('sector','${s.symbol}')" class="surface-card text-left rounded-2xl border p-3.5 ${s.change_pct >= 0 ? "bg-emerald-500/[0.08] border-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-rose-500/[0.08] border-rose-500/20 text-rose-600 dark:text-rose-400"}"><p class="text-[11px] font-medium truncate">${s.label}</p><p class="font-display text-[15px] font-semibold mt-0.5">${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%</p><p class="text-[9px] uppercase opacity-75 mt-1">${s.quadrant || ""}</p></button>`).join("");
       }
-      if (data.audio_available) {
-        audioEl.src = "data/brief.wav?v=" + Date.now();
-        document.getElementById("play-audio-btn").classList.remove("hidden");
-      }
-
       const adv = data.breadth?.advances || 0, dec = data.breadth?.declines || 0, ap = Math.round((adv / (adv + dec || 1)) * 100);
       document.getElementById("breadth-bar").innerHTML = `<div style="width:${ap}%" class="bg-emerald-500"></div><div style="width:${100 - ap}%" class="bg-rose-500"></div>`;
       document.getElementById("breadth-legend").innerHTML = `<span class="text-emerald-500">Advances ${adv}</span><span class="text-rose-500">Declines ${dec}</span>`;
-
-      renderTicker(indiaIndices, globalIndices, data.top_gainers, data.top_losers);
-      renderIndexCards(); renderSectors(); renderMovers("gainers-list", data.top_gainers, true); renderMovers("losers-list", data.top_losers, false); renderWatchlist(); renderFeed();
+      const items = [...indiaIndices, ...globalIndices, ...(data.top_gainers || []).slice(0, 3)];
+      const html = () => items.map((i) => `<button onclick="openEntityDrawer('${indiaIndices.includes(i) || globalIndices.includes(i) ? "index" : "stock"}','${i.symbol}')" class="flex gap-2 shrink-0 px-5"><span class="font-medium">${i.label}</span><span class="text-neutral-400">${fmt(i.price, i.label)}</span><span class="${i.change_pct >= 0 ? "text-emerald-500" : "text-rose-500"}">${i.change_pct >= 0 ? "+" : ""}${i.change_pct.toFixed(2)}%</span></button>`).join("");
+      document.getElementById("indices-bar").innerHTML = html() + html();
+      document.getElementById("gainers-list").innerHTML = (data.top_gainers || []).map((m) => `<button onclick="openEntityDrawer('stock','${m.symbol}')" class="w-full flex justify-between py-1 text-[13px]"><span>${m.label}</span><span class="text-emerald-500">+${m.change_pct.toFixed(2)}%</span></button>`).join("");
+      document.getElementById("losers-list").innerHTML = (data.top_losers || []).map((m) => `<button onclick="openEntityDrawer('stock','${m.symbol}')" class="w-full flex justify-between py-1 text-[13px]"><span>${m.label}</span><span class="text-rose-500">${m.change_pct.toFixed(2)}%</span></button>`).join("");
+      renderIndexCards(); renderWatchlist(); renderView();
     }
 
-    function loadSnapshot(url) { fetch(url + "?v=" + Date.now()).then((r) => r.json()).then(applySnapshot).catch(() => {}); }
     fetch("data/index.json?v=" + Date.now()).then((r) => r.json()).then((idx) => {
-      const p = document.getElementById("archive-picker");
-      (idx.dates || []).forEach((d) => { const o = document.createElement("option"); o.value = d; o.textContent = d; p.appendChild(o); });
+      archiveDates = idx.dates || []; const p = document.getElementById("archive-picker");
+      archiveDates.forEach((d) => { const o = document.createElement("option"); o.value = d; o.textContent = d; p.appendChild(o); });
     }).catch(() => {});
-    document.getElementById("archive-picker").addEventListener("change", (e) => loadSnapshot(e.target.value === "latest" ? "data/news.json" : `data/archive/${e.target.value}.json`));
-    document.querySelectorAll(".region-btn").forEach((b) => b.addEventListener("click", () => {
-      activeRegion = b.dataset.region;
-      document.querySelectorAll(".region-btn").forEach((x) => x.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium text-neutral-500");
-      b.className = "region-btn px-4 py-1.5 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm";
-      renderIndexCards();
-    }));
-    document.querySelectorAll(".tf-btn").forEach((b) => b.addEventListener("click", () => {
-      activeTimeframe = b.dataset.tf;
-      document.querySelectorAll(".tf-btn").forEach((x) => x.className = "tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium text-neutral-500");
-      b.className = "tf-btn px-3 py-1.5 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white shadow-sm";
-      renderIndexCards();
-    }));
-    document.querySelectorAll(".cat-btn").forEach((b) => b.addEventListener("click", () => {
-      activeCategory = b.dataset.cat;
-      document.querySelectorAll(".cat-btn").forEach((x) => x.className = "cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]");
-      b.className = "cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]";
-      renderFeed();
-    }));
-    document.querySelectorAll(".sent-btn").forEach((b) => b.addEventListener("click", () => {
-      activeSentiment = b.dataset.sent;
-      document.querySelectorAll(".sent-btn").forEach((x) => x.className = "sent-btn text-neutral-500");
-      b.className = "sent-btn font-semibold text-black dark:text-white";
-      renderFeed();
-    }));
-
-    document.getElementById("saved-count").textContent = savedLinks.length;
-    document.getElementById("compare-count").textContent = compareList.length;
-    loadSnapshot("data/news.json");
+    document.getElementById("archive-picker").addEventListener("change", (e) => fetch((e.target.value === "latest" ? "data/news.json" : `data/archive/${e.target.value}.json`) + "?v=" + Date.now()).then((r) => r.json()).then(applySnapshot));
+    document.querySelectorAll(".region-btn").forEach((b) => b.addEventListener("click", () => { activeRegion = b.dataset.region; document.querySelectorAll(".region-btn").forEach((x) => x.className = "region-btn px-4 py-1 rounded-full text-[12px] font-medium text-neutral-500"); b.className = "region-btn px-4 py-1 rounded-full text-[12px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white"; renderIndexCards(); }));
+    document.querySelectorAll(".tf-btn").forEach((b) => b.addEventListener("click", () => { activeTimeframe = b.dataset.tf; document.querySelectorAll(".tf-btn").forEach((x) => x.className = "tf-btn px-3 py-1 rounded-full text-[11px] font-medium text-neutral-500"); b.className = "tf-btn px-3 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white"; renderIndexCards(); }));
+    document.querySelectorAll(".cat-btn").forEach((b) => b.addEventListener("click", () => { activeCategory = b.dataset.cat; document.querySelectorAll(".cat-btn").forEach((x) => x.className = "cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]"); b.className = "cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]"; renderView(); }));
+    document.getElementById("search").addEventListener("input", renderView);
+    document.getElementById("saved-count").textContent = savedLinks.length; document.getElementById("compare-count").textContent = compareList.length;
+    fetch("data/news.json?v=" + Date.now()).then((r) => r.json()).then(applySnapshot).catch(() => {});
   </script>
 </body>
 </html>
