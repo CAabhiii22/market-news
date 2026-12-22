@@ -54,6 +54,15 @@
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.25s ease;
     }
     .surface-card:hover { transform: translateY(-1px); }
+
+    select option {
+      background-color: #ffffff;
+      color: #1d1d1f;
+    }
+    html.dark select option {
+      background-color: #161618;
+      color: #f5f5f7;
+    }
   </style>
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors duration-300">
@@ -137,13 +146,13 @@
     <!-- Index Pulse Cards -->
     <section id="index-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></section>
 
-    <!-- Sector Heatmap -->
+    <!-- Sector Heatmap (Auto-fit balanced grid) -->
     <section id="sector-section" class="hidden space-y-4">
       <div class="flex items-center justify-between">
         <p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Sector Pulse</p>
         <span class="text-[11px] text-neutral-500">1D Performance</span>
       </div>
-      <div id="sector-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5"></div>
+      <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2.5"></div>
     </section>
 
     <!-- Executive Brief -->
@@ -761,7 +770,6 @@
         });
     }
 
-    // Load archive index into date picker
     fetch("data/index.json?v=" + Date.now())
       .then((r) => r.json())
       .then((idx) => {
