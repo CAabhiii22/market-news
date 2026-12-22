@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Markets — AA Advisory</title>
   <meta property="og:title" content="Markets — AA Advisory" />
-  <meta property="og:description" content="Institutional market terminal: AI Synthesis, IPO Tracker, RRG Sector Rotation, Macro Regime, Signals & Correlation Matrix." />
+  <meta property="og:description" content="Understand the markets, not just follow them. Daily Indian and global market intelligence, explained in minutes." />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','sans-serif'], display: ['-apple-system','BlinkMacSystemFont','SF Pro Display','Inter','sans-serif'] } } } }</script>
@@ -128,6 +128,7 @@
     @media print { #market-main { display: none !important; } }
 
   </style>
+  <link rel="stylesheet" href="markets-v3.css">
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -146,21 +147,46 @@
         <span id="regime-pill" class="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]"></span>
       </div>
       <div id="market-header-actions" class="flex items-center gap-2">
-        <select id="archive-picker" aria-label="Snapshot date" class="px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
-        <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
-        <button onclick="openCompareDrawer()" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
-        <button id="research-jump" class="v2-top-button" type="button">Research</button>
         <button id="spotlight-btn" class="px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07]">⌘K</button>
         <button id="theme-toggle" aria-label="Toggle theme" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
       </div>
     </div>
+    <nav id="v3-nav" aria-label="Main navigation" class="v3-nav max-w-6xl mx-auto">
+      <button type="button" data-page="today" aria-current="page">Today</button>
+      <button type="button" data-page="markets">Markets</button>
+      <button type="button" data-page="intelligence">Intelligence</button>
+      <button type="button" data-page="ipo">IPO Watch</button>
+      <button type="button" data-page="calendar">Calendar</button>
+      <button type="button" data-page="archive">Archive</button>
+      <button id="research-jump" type="button" data-page="research">Research</button>
+    </nav>
   </header>
 
-  <main id="market-main" class="max-w-6xl mx-auto px-5 py-10">
+  <main data-page="today" id="market-main" class="max-w-6xl mx-auto px-5 py-10">
+    <section id="v3-today" aria-labelledby="v3-today-heading">
+      <div class="v3-loading"><div class="v3-kicker">Daily intelligence</div><h1 id="v3-today-heading">Today in Markets.</h1><p>Loading the latest market briefing…</p></div>
+    </section>
+    <section id="v3-today-stories" aria-label="Today’s stories and context"></section>
+    <section id="v3-markets-context" class="v3-context"></section>
+    <section id="v3-intelligence-context" class="v3-context"></section>
+    <section id="v3-ipo-context" class="v3-context"></section>
+    <section id="v3-calendar-context" class="v3-context"></section>
+    <section id="v3-archive" aria-labelledby="v3-archive-heading">
+      <div class="v3-page-heading"><div><div class="v3-kicker">Daily record</div><h1 id="v3-archive-heading">Market archive.</h1><p>Read previous briefings and revisit the week's developments.</p></div></div>
+      <div class="v3-card"><h2>Choose a briefing</h2><div class="v3-actions">
+        <select id="archive-picker" aria-label="Snapshot date" class="px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
+        <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
+        <button type="button" class="v3-secondary" id="v3-read-archive">Read selected briefing</button>
+        <button type="button" class="v3-secondary" data-research="history">Historical analysis</button>
+      </div><div id="v3-archive-list"></div></div>
+      <section class="v3-card" id="v3-weekly" aria-live="polite"><h2>Weekly rewind</h2><p class="v3-muted">Load archived snapshots to explore the week.</p><button class="v3-secondary" id="v3-load-week" type="button">Load weekly rewind</button><div id="v3-week-content"></div></section>
+    </section>
+    <section id="v3-research-context" class="v3-context"><div class="v3-page-heading"><div><div class="v3-kicker">Explore further</div><h1>Research workspace.</h1><p>Detailed analytics and portfolio tools, when you need them.</p></div><div class="v3-actions">        <button onclick="openCompareDrawer()" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
+</div></div></section>
     <section id="market-hero" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
         <p id="last-updated" class="text-[12px] text-neutral-500 uppercase tracking-widest mb-2">Loading…</p>
-        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">Today in Markets.</h1>
+        <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">Markets at a glance.</h1>
       </div>
       <div id="market-hero-controls" class="flex flex-wrap items-center gap-2">
         <div class="inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
@@ -557,5 +583,6 @@
     })();
   </script>
   <script src="markets-v2.js" defer></script>
+  <script src="markets-v3.js" defer></script>
 </body>
 </html>

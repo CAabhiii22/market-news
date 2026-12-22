@@ -11,6 +11,18 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","news.
     const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
     const errors=[];page.on("pageerror",error=>errors.push(error.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:60000});
+    await page.waitForSelector("#v3-today .v3-lead",{timeout:30000});
+    assert.ok(await page.locator("#v3-today").isVisible());
+    assert.ok(!(await page.locator("#research-workspace").isVisible()));
+    await page.screenshot({path:"/tmp/markets-editorial-desktop.png"});
+    await page.locator("#v3-nav [data-page=ipo]").click();
+    assert.ok(await page.locator("#v3-ipo-context").isVisible());
+    assert.ok(await page.locator("#alt-view").isVisible());
+    await page.locator("#v3-nav [data-page=calendar]").click();
+    assert.ok(await page.locator("#v3-calendar-context").isVisible());
+    await page.locator("#v3-nav [data-page=markets]").click();
+    assert.ok(await page.locator("#index-cards").isVisible());
+    await page.locator("#v3-nav [data-page=research]").click();
     await page.waitForSelector("#v2-chart-render svg",{timeout:30000});
     assert.ok(await page.locator("#index-cards>div").count()>0);
     const view=async n=>{await page.locator('#v2-nav [data-view="'+n+'"]').click();await page.locator("#v2-panel").waitFor();};
@@ -20,10 +32,12 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","news.
     await page.locator("[data-act=fullscreen]").click();await page.locator("dialog").waitFor();await page.locator('dialog button[aria-label="Close dialog"]').click();
     await page.locator("#v2-chart-render svg").waitFor();
     if(snapshot.articles.length){
+      await page.locator("#v3-nav [data-page=intelligence]").click();
       await page.locator("[data-save-news]").first().click();
       await page.locator("[data-cat=Saved]").click();assert.equal(await page.locator("#news-list article").count(),1);
       await page.locator("[data-save-news]").first().click();assert.equal(await page.locator("#saved-count").innerText(),"0");
       await page.locator("[data-cat=All]").click();
+      await page.locator("#v3-nav [data-page=research]").click();
     }
     const stocks=Object.values(snapshot.stock_quotes);
     if(stocks.length){
@@ -33,7 +47,13 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","news.
     }
     await page.locator("#spotlight-btn").click();await page.locator("#search").fill("screen");assert.ok(await page.locator("#v2-command-results button").count());await page.keyboard.press("Escape");
     await view("chart");await page.locator("#theme-toggle").click();assert.ok(await page.locator("html").evaluate(e=>!e.classList.contains("dark")));await page.locator("#theme-toggle").click();
-    await page.setViewportSize({width:390,height:844});await page.locator("#research-workspace").scrollIntoViewIfNeeded();await page.screenshot({path:"/tmp/markets-mobile.png"});
+    await page.setViewportSize({width:390,height:844});
+    await page.locator("#v3-nav [data-page=today]").click();
+    await page.locator("#v3-today-stories [data-term]").first().click();await page.locator("dialog.v3-dialog").waitFor();await page.locator("dialog.v3-dialog button").click();
+    await page.screenshot({path:"/tmp/markets-editorial-mobile.png"});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"editorial mobile page overflows");
+    await page.locator("#v3-nav [data-page=archive]").click();await page.locator("#v3-load-week").click();await page.waitForFunction(()=>document.querySelector("#v3-week-content").innerText.includes("available snapshots"));
+    await page.locator("#v3-nav [data-page=research]").click();await page.locator("#research-workspace").scrollIntoViewIfNeeded();await page.screenshot({path:"/tmp/markets-mobile.png"});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mobile page overflows");
     // Explicitly synthetic, date-aligned fixture for next-generation functionality.
     const v2=structuredClone(snapshot);v2.schema_version=2;v2.audio_available=false;

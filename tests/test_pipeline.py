@@ -58,6 +58,14 @@ class AnalyticsTests(unittest.TestCase):
         self.assertIn("Divergence: Sell-the-News", [t["name"] for t in results[0]["tags"]])
         self.assertEqual(q["conviction_factors"]["news"], 6)
 
+    def test_macro_driver_breakdown(self):
+        india = [{"label":"INDIA VIX", "price":13.5}]
+        globals = [{"label":"S&P 500","change_pct":.5},{"label":"USD / INR","change_pct":.4}]
+        result = m.compute_macro_regime(india, globals, {"advances":8,"declines":2,"unchanged":1})
+        self.assertEqual(result["raw_score"], 50 + sum(d["points"] for d in result["drivers"]))
+        self.assertEqual(result["score"], min(100, max(0,result["raw_score"])))
+        self.assertEqual(len(result["drivers"]),4)
+
     def test_ipo_is_explicitly_seeded(self):
         self.assertFalse(m.build_ipo_tracker([])["is_live"])
         self.assertEqual(m.build_ipo_tracker([])["as_of"], "2026-12-22")
