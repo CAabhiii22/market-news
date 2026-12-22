@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Markets — AA Advisory</title>
   <meta property="og:title" content="Markets — AA Advisory" />
-  <meta property="og:description" content="Institutional market terminal: AI Synthesis, RRG Sector Rotation, Macro Regime, Signals & Correlation Matrix." />
+  <meta property="og:description" content="Institutional market terminal: AI Synthesis, IPO Tracker, RRG Sector Rotation, Macro Regime, Signals & Correlation Matrix." />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','sans-serif'], display: ['-apple-system','BlinkMacSystemFont','SF Pro Display','Inter','sans-serif'] } } } }</script>
@@ -92,11 +92,11 @@
 
     <section class="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
       <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]">All</button>
+      <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">IPO Tracker</button>
       <button data-cat="Signals" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Signals &amp; Scores</button>
       <button data-cat="Policy" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Policy Lens</button>
       <button data-cat="Events" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Calendar</button>
       <button data-cat="Results" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Earnings</button>
-      <button data-cat="IPO" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">IPO</button>
       <button data-cat="FollowThrough" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Follow-Through</button>
       <button data-cat="Saved" class="cat-btn text-[13px] font-medium text-neutral-500 pb-3 -mb-[13px]">Saved (<span id="saved-count">0</span>)</button>
     </section>
@@ -163,6 +163,7 @@
   <script>
     let snapshot = {}, allArticles = [], indiaIndices = [], globalIndices = [], sectorsData = [], signalsData = [], stockQuotes = {}, archiveDates = [];
     let activeRegion = "india", activeTimeframe = "spark_1w", activeCategory = "All", sparkCounter = 0;
+    let ipoStatusFilter = "All", ipoBoardFilter = "All";
     let savedLinks = JSON.parse(localStorage.getItem("mp_saved_links") || "[]");
     let watchlist = JSON.parse(localStorage.getItem("mp_watchlist") || "[]");
     let compareList = JSON.parse(localStorage.getItem("mp_compare") || "[]");
@@ -226,6 +227,69 @@
       btn.textContent = "Replay";
     }
 
+    function setIpoFilter(kind, val) {
+      if (kind === "status") ipoStatusFilter = val; else ipoBoardFilter = val;
+      renderView();
+    }
+
+    function openIpoDrawer(idx) {
+      const ipo = (snapshot.ipo_tracker?.items || [])[idx];
+      if (!ipo) return;
+      const gmpColor = ipo.gmp && ipo.gmp.startsWith("+") ? "text-emerald-500" : "text-neutral-500";
+      openDrawer({
+        eyebrow: `${ipo.board} IPO · ${ipo.status}`,
+        title: ipo.name,
+        subtitle: `Price Band: <strong>${ipo.price_band}</strong>`,
+        bodyHTML: `
+          <div class="grid grid-cols-2 gap-3 text-center">
+            <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Subscription</p><p class="text-[16px] font-semibold mt-0.5">${ipo.subscription || "—"}</p></div>
+            <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">GMP (Rumoured)</p><p class="text-[16px] font-semibold mt-0.5 ${gmpColor}">${ipo.gmp || "—"}</p></div>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4 space-y-2.5 text-[13px]">
+            <p class="text-[10px] uppercase tracking-widest text-neutral-400 font-semibold">Schedule</p>
+            <div class="flex justify-between"><span>Open Date</span><span class="font-medium">${ipo.open}</span></div>
+            <div class="flex justify-between"><span>Close Date</span><span class="font-medium">${ipo.close}</span></div>
+            <div class="flex justify-between"><span>Allotment</span><span class="font-medium">${ipo.allotment || "TBA"}</span></div>
+            <div class="flex justify-between"><span>Listing Date</span><span class="font-medium">${ipo.listing || "TBA"}</span></div>
+          </div>
+          <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4 space-y-2 text-[13px]">
+            <p class="text-[10px] uppercase tracking-widest text-neutral-400 font-semibold">Application Details</p>
+            <div class="flex justify-between"><span>Lot Size</span><span class="font-medium">${ipo.lot_size ? ipo.lot_size + " shares" : "TBA"}</span></div>
+            <div class="flex justify-between"><span>Min. Investment</span><span class="font-medium">${ipo.min_inv || "—"}</span></div>
+          </div>
+          <p class="text-[11px] text-neutral-400">Note: Grey market premium (GMP) values are unofficial, rumoured market indications and not exchange data.</p>`
+      });
+    }
+
+    function renderIpoView(container) {
+      const tracker = snapshot.ipo_tracker || { items: [], summary_2026: {} };
+      const s = tracker.summary_2026 || {};
+      const all = tracker.items || [];
+      const filtered = all.filter((i) => (ipoStatusFilter === "All" || i.status === ipoStatusFilter) && (ipoBoardFilter === "All" || i.board === ipoBoardFilter));
+      const summaryHTML = s.total_ipos ? `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">2026 IPOs</p><p class="font-display text-xl font-semibold mt-1">${s.total_ipos}</p><p class="text-[11px] text-neutral-500">${s.mainboard} Main · ${s.sme} SME</p></div>
+          <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Funds Raised</p><p class="font-display text-xl font-semibold mt-1">${s.funds_raised}</p></div>
+          <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Listed in Profit</p><p class="font-display text-xl font-semibold text-emerald-500 mt-1">${s.listed_in_profit_pct}</p></div>
+          <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Avg Listing Gain</p><p class="font-display text-xl font-semibold text-emerald-500 mt-1">${s.avg_listing_gain}</p></div>
+        </div>` : "";
+      const pill = (k, v, act) => `<button onclick="setIpoFilter('${k}','${v}')" class="px-3 py-1 rounded-full text-[11px] font-medium ${act === v ? "bg-black text-white dark:bg-white dark:text-black" : "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"}">${v}</button>`;
+      const rows = filtered.map((i) => {
+        const origIdx = all.indexOf(i);
+        const badge = i.status === "Open" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : i.status === "Upcoming" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" : "bg-black/[0.06] dark:bg-white/[0.08] text-neutral-500";
+        const gmpCol = (i.gmp || "").startsWith("+") ? "text-emerald-500 font-semibold" : "text-neutral-400";
+        return `<tr onclick="openIpoDrawer(${origIdx})" class="cursor-pointer border-t border-black/[0.05] dark:border-white/[0.06] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition text-[13px]">
+          <td class="py-3.5 pr-3"><div class="font-semibold">${i.name}</div><div class="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5"><span>${i.board}</span><span class="px-1.5 py-0.2 rounded ${badge} text-[10px] font-medium">${i.status}</span></div></td>
+          <td class="py-3.5 px-2 whitespace-nowrap text-[12px]">${i.open} – ${i.close}</td>
+          <td class="py-3.5 px-2 whitespace-nowrap">${i.price_band}</td>
+          <td class="py-3.5 px-2 text-right font-medium">${i.subscription || "—"}</td>
+          <td class="py-3.5 px-2 text-right ${gmpCol}">${i.gmp || "—"}</td>
+          <td class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
+        </tr>`;
+      }).join("");
+      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="overflow-x-auto px-5 py-2"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase tracking-wider text-neutral-400"><th class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">*GMP reflects unofficial, rumoured grey-market indications only and is not exchange-verified.</p>`;
+    }
+
     function openEntityDrawer(type, symbol) {
       const item = type === "stock" ? stockQuotes[symbol] : type === "sector" ? sectorsData.find((s) => s.symbol === symbol) : [...indiaIndices, ...globalIndices].find((i) => i.symbol === symbol);
       if (!item) return;
@@ -274,10 +338,12 @@
 
     function renderView() {
       const alt = document.getElementById("alt-view"), list = document.getElementById("news-list");
-      if (["Signals", "Events", "FollowThrough"].includes(activeCategory)) {
+      if (["Signals", "Events", "FollowThrough", "IPO"].includes(activeCategory)) {
         list.classList.add("hidden"); alt.classList.remove("hidden");
-        if (activeCategory === "Signals") {
-          alt.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${signalsData.map((s) => `<button onclick="openEntityDrawer('stock','${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-2"><div class="flex justify-between"><span class="font-semibold">${s.label}</span><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Score ${s.conviction}</span></div><div class="text-[12px] flex justify-between text-neutral-500"><span>₹${fmt(s.price)} (${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%)</span><span>${s.beta != null ? `Beta ${s.beta}` : ""}</span></div><div class="flex flex-wrap gap-1.5">${(s.tags || []).map((t) => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${t.name}</span>`).join("")}</div></button>`).join("")}</div>`;
+        if (activeCategory === "IPO") {
+          renderIpoView(alt);
+        } else if (activeCategory === "Signals") {
+          alt.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${signalsData.map((s) => `<button onclick="openEntityDrawer('stock','${s.symbol}')" class="surface-card text-left rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 space-y-2"><div class="flex justify-between"><span class="font-semibold">${s.label}</span>${s.conviction != null ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">Score ${s.conviction}</span>` : ""}</div><div class="text-[12px] flex justify-between text-neutral-500"><span>₹${fmt(s.price)} (${s.change_pct >= 0 ? "+" : ""}${s.change_pct.toFixed(2)}%)</span><span>${s.beta != null ? `Beta ${s.beta}` : ""}</span></div><div class="flex flex-wrap gap-1.5">${(s.tags || []).map((t) => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${t.name}</span>`).join("")}</div></button>`).join("")}</div>`;
         } else if (activeCategory === "Events") {
           alt.innerHTML = (snapshot.events || []).map((e) => `<div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5 flex justify-between items-center"><div><p class="font-medium text-[14px]">${e.title}</p><p class="text-[11px] text-neutral-400 mt-0.5">${e.type}</p></div><span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">${e.date_hint}</span></div>`).join("") || `<p class="text-sm text-neutral-500">No upcoming events extracted yet.</p>`;
         } else {
