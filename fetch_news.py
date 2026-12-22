@@ -36,7 +36,7 @@ SECTORS = [
     {"label": "Metal", "symbol": "^CNXMETAL"},
     {"label": "Energy", "symbol": "^CNXENERGY"},
     {"label": "Realty", "symbol": "^CNXREALTY"},
-    {"label": "Fin Services", "symbol": "^CNXFIN"},
+    {"label": "Fin Services", "symbol": "NIFTY_FIN_SERVICE.NS"},
 ]
 
 TICKER_MAP = {
@@ -182,7 +182,6 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
             }
 
             if include_stats:
-                # 50-DMA & RSI
                 if len(closes) >= 50:
                     dma50 = sum(closes[-50:]) / 50
                     entry["dma_50"] = round(dma50, 2)
@@ -191,7 +190,6 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 if rsi is not None:
                     entry["rsi_14"] = rsi
 
-                # 52-Week High / Low
                 try:
                     info = ticker.fast_info
                     w52_high = getattr(info, "year_high", None)
@@ -202,7 +200,6 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 except Exception:
                     pass
 
-                # Volume Ratio
                 vols = hist["Volume"].dropna().tolist()
                 if len(vols) >= 10:
                     last_vol = float(vols[-1])
@@ -386,7 +383,6 @@ def main():
                 tag["price"] = q["price"]
                 tag["change_pct"] = q["change_pct"]
 
-    # Market Breadth across tracked stocks
     advances = sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0)
     declines = sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)
 
@@ -422,12 +418,10 @@ def main():
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
-    # Save dated archive snapshot
     archive_path = f"data/archive/{today_str}.json"
     with open(archive_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
-    # Update data/index.json with list of available dates (newest first, up to 30)
     archive_files = sorted(
         [fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")],
         reverse=True,
