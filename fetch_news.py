@@ -1,5 +1,6 @@
 import base64
 import json
+import math
 import os
 import re
 from collections import Counter
@@ -15,6 +16,26 @@ RSS_FEEDS = [
     {"name": "ET IPO", "category": "IPO", "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms"},
 ]
 
+# Official 2026 NSE Trading Holidays (Equity Segment)
+NSE_HOLIDAYS_2026 = {
+    "2026-01-15": "Municipal Corporation Election - Maharashtra",
+    "2026-01-26": "Republic Day",
+    "2026-03-03": "Holi",
+    "2026-03-26": "Shri Ram Navami",
+    "2026-03-31": "Shri Mahavir Jayanti",
+    "2026-04-03": "Good Friday",
+    "2026-04-14": "Dr. Baba Saheb Ambedkar Jayanti",
+    "2026-05-01": "Maharashtra Day",
+    "2026-05-28": "Bakri Id",
+    "2026-06-26": "Muharram",
+    "2026-09-14": "Ganesh Chaturthi",
+    "2026-10-02": "Mahatma Gandhi Jayanti",
+    "2026-10-20": "Dussehra",
+    "2026-11-10": "Diwali-Balipratipada",
+    "2026-11-24": "Prakash Gurpurb Sri Guru Nanak Dev",
+    "2026-12-25": "Christmas",
+}
+
 INDICES_INDIA = [
     {"label": "NIFTY 50", "symbol": "^NSEI"},
     {"label": "SENSEX", "symbol": "^BSESN"},
@@ -27,6 +48,8 @@ INDICES_GLOBAL = [
     {"label": "GOLD", "symbol": "GC=F"},
     {"label": "BRENT CRUDE", "symbol": "BZ=F"},
     {"label": "USD / INR", "symbol": "INR=X"},
+    {"label": "US 10Y YIELD", "symbol": "^TNX"},
+    {"label": "DXY DOLLAR", "symbol": "DX-Y.NYB"},
 ]
 
 SECTORS = [
@@ -41,66 +64,32 @@ SECTORS = [
 ]
 
 TICKER_MAP = {
-    "reliance": ("RELIANCE", "RELIANCE.NS"),
-    "tcs": ("TCS", "TCS.NS"),
-    "infosys": ("INFY", "INFY.NS"),
-    "hdfc bank": ("HDFCBANK", "HDFCBANK.NS"),
-    "hdfc": ("HDFCBANK", "HDFCBANK.NS"),
-    "icici bank": ("ICICIBANK", "ICICIBANK.NS"),
-    "sbi": ("SBIN", "SBIN.NS"),
-    "state bank": ("SBIN", "SBIN.NS"),
-    "wipro": ("WIPRO", "WIPRO.NS"),
-    "itc": ("ITC", "ITC.NS"),
-    "tata motors": ("TATAMOTORS", "TATAMOTORS.NS"),
-    "tata steel": ("TATASTEEL", "TATASTEEL.NS"),
-    "tata power": ("TATAPOWER", "TATAPOWER.NS"),
-    "bharti airtel": ("BHARTIARTL", "BHARTIARTL.NS"),
-    "airtel": ("BHARTIARTL", "BHARTIARTL.NS"),
-    "adani enterprises": ("ADANIENT", "ADANIENT.NS"),
-    "adani ports": ("ADANIPORTS", "ADANIPORTS.NS"),
-    "adani power": ("ADANIPOWER", "ADANIPOWER.NS"),
-    "adani": ("ADANIENT", "ADANIENT.NS"),
-    "eternal": ("ETERNAL", "ETERNAL.NS"),
-    "zomato": ("ETERNAL", "ETERNAL.NS"),
-    "l&t": ("LT", "LT.NS"),
-    "larsen": ("LT", "LT.NS"),
-    "axis bank": ("AXISBANK", "AXISBANK.NS"),
-    "kotak": ("KOTAKBANK", "KOTAKBANK.NS"),
-    "bajaj finance": ("BAJFINANCE", "BAJFINANCE.NS"),
-    "bajaj finserv": ("BAJAJFINSV", "BAJAJFINSV.NS"),
-    "maruti": ("MARUTI", "MARUTI.NS"),
-    "mahindra": ("M&M", "M&M.NS"),
-    "m&m": ("M&M", "M&M.NS"),
-    "nestle": ("NESTLEIND", "NESTLEIND.NS"),
-    "hindustan unilever": ("HINDUNILVR", "HINDUNILVR.NS"),
-    "hul": ("HINDUNILVR", "HINDUNILVR.NS"),
-    "asian paints": ("ASIANPAINT", "ASIANPAINT.NS"),
-    "sun pharma": ("SUNPHARMA", "SUNPHARMA.NS"),
-    "titan": ("TITAN", "TITAN.NS"),
-    "trent": ("TRENT", "TRENT.NS"),
-    "ntpc": ("NTPC", "NTPC.NS"),
-    "power grid": ("POWERGRID", "POWERGRID.NS"),
-    "coal india": ("COALINDIA", "COALINDIA.NS"),
-    "ongc": ("ONGC", "ONGC.NS"),
-    "ultratech": ("ULTRACEMCO", "ULTRACEMCO.NS"),
-    "ambuja": ("AMBUJACEM", "AMBUJACEM.NS"),
-    "hcl tech": ("HCLTECH", "HCLTECH.NS"),
-    "tech mahindra": ("TECHM", "TECHM.NS"),
-    "jsw steel": ("JSWSTEEL", "JSWSTEEL.NS"),
-    "hindalco": ("HINDALCO", "HINDALCO.NS"),
-    "vedanta": ("VEDL", "VEDL.NS"),
-    "suzlon": ("SUZLON", "SUZLON.NS"),
-    "irfc": ("IRFC", "IRFC.NS"),
-    "ireda": ("IREDA", "IREDA.NS"),
-    "bel": ("BEL", "BEL.NS"),
-    "bharat electronics": ("BEL", "BEL.NS"),
-    "hal": ("HAL", "HAL.NS"),
-    "bhel": ("BHEL", "BHEL.NS"),
-    "jio financial": ("JIOFIN", "JIOFIN.NS"),
-    "yes bank": ("YESBANK", "YESBANK.NS"),
-    "indusind": ("INDUSINDBK", "INDUSINDBK.NS"),
-    "patanjali": ("PATANJALI", "PATANJALI.NS"),
-    "waaree": ("WAAREEENER", "WAAREEENER.NS"),
+    "reliance": ("RELIANCE", "RELIANCE.NS"), "tcs": ("TCS", "TCS.NS"), "infosys": ("INFY", "INFY.NS"),
+    "hdfc bank": ("HDFCBANK", "HDFCBANK.NS"), "hdfc": ("HDFCBANK", "HDFCBANK.NS"),
+    "icici bank": ("ICICIBANK", "ICICIBANK.NS"), "sbi": ("SBIN", "SBIN.NS"), "state bank": ("SBIN", "SBIN.NS"),
+    "wipro": ("WIPRO", "WIPRO.NS"), "itc": ("ITC", "ITC.NS"), "tata motors": ("TATAMOTORS", "TATAMOTORS.NS"),
+    "tata steel": ("TATASTEEL", "TATASTEEL.NS"), "tata power": ("TATAPOWER", "TATAPOWER.NS"),
+    "bharti airtel": ("BHARTIARTL", "BHARTIARTL.NS"), "airtel": ("BHARTIARTL", "BHARTIARTL.NS"),
+    "adani enterprises": ("ADANIENT", "ADANIENT.NS"), "adani ports": ("ADANIPORTS", "ADANIPORTS.NS"),
+    "adani power": ("ADANIPOWER", "ADANIPOWER.NS"), "adani": ("ADANIENT", "ADANIENT.NS"),
+    "eternal": ("ETERNAL", "ETERNAL.NS"), "zomato": ("ETERNAL", "ETERNAL.NS"),
+    "l&t": ("LT", "LT.NS"), "larsen": ("LT", "LT.NS"), "axis bank": ("AXISBANK", "AXISBANK.NS"),
+    "kotak": ("KOTAKBANK", "KOTAKBANK.NS"), "bajaj finance": ("BAJFINANCE", "BAJFINANCE.NS"),
+    "bajaj finserv": ("BAJAJFINSV", "BAJAJFINSV.NS"), "maruti": ("MARUTI", "MARUTI.NS"),
+    "mahindra": ("M&M", "M&M.NS"), "m&m": ("M&M", "M&M.NS"), "nestle": ("NESTLEIND", "NESTLEIND.NS"),
+    "hindustan unilever": ("HINDUNILVR", "HINDUNILVR.NS"), "hul": ("HINDUNILVR", "HINDUNILVR.NS"),
+    "asian paints": ("ASIANPAINT", "ASIANPAINT.NS"), "sun pharma": ("SUNPHARMA", "SUNPHARMA.NS"),
+    "titan": ("TITAN", "TITAN.NS"), "trent": ("TRENT", "TRENT.NS"), "ntpc": ("NTPC", "NTPC.NS"),
+    "power grid": ("POWERGRID", "POWERGRID.NS"), "coal india": ("COALINDIA", "COALINDIA.NS"),
+    "ongc": ("ONGC", "ONGC.NS"), "ultratech": ("ULTRACEMCO", "ULTRACEMCO.NS"),
+    "ambuja": ("AMBUJACEM", "AMBUJACEM.NS"), "hcl tech": ("HCLTECH", "HCLTECH.NS"),
+    "tech mahindra": ("TECHM", "TECHM.NS"), "jsw steel": ("JSWSTEEL", "JSWSTEEL.NS"),
+    "hindalco": ("HINDALCO", "HINDALCO.NS"), "vedanta": ("VEDL", "VEDL.NS"),
+    "suzlon": ("SUZLON", "SUZLON.NS"), "irfc": ("IRFC", "IRFC.NS"), "ireda": ("IREDA", "IREDA.NS"),
+    "bel": ("BEL", "BEL.NS"), "bharat electronics": ("BEL", "BEL.NS"), "hal": ("HAL", "HAL.NS"),
+    "bhel": ("BHEL", "BHEL.NS"), "jio financial": ("JIOFIN", "JIOFIN.NS"),
+    "yes bank": ("YESBANK", "YESBANK.NS"), "indusind": ("INDUSINDBK", "INDUSINDBK.NS"),
+    "patanjali": ("PATANJALI", "PATANJALI.NS"), "waaree": ("WAAREEENER", "WAAREEENER.NS"),
     "swiggy": ("SWIGGY", "SWIGGY.NS"),
 }
 
@@ -116,41 +105,71 @@ def strip_html(text: str) -> str:
 def clean_truncate(text: str, limit: int = 185) -> str:
     if len(text) <= limit:
         return text
-    cut = text[:limit].rsplit(" ", 1)[0]
-    return cut.rstrip(",.;:- ") + "…"
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",.;:- ") + "…"
 
 
 def parse_iso_date(raw: str) -> str:
     try:
-        dt = parsedate_to_datetime(raw)
-        return dt.astimezone(timezone.utc).isoformat()
+        return parsedate_to_datetime(raw).astimezone(timezone.utc).isoformat()
     except Exception:
         return datetime.now(timezone.utc).isoformat()
 
 
 def detect_sentiment(text: str) -> str:
-    words = text.lower()
-    bull = sum(1 for w in BULLISH_WORDS if w in words)
-    bear = sum(1 for w in BEARISH_WORDS if w in words)
-    return "Bullish" if bull > bear else "Bearish" if bear > bull else "Neutral"
+    w = text.lower()
+    b, r = sum(1 for x in BULLISH_WORDS if x in w), sum(1 for x in BEARISH_WORDS if x in w)
+    return "Bullish" if b > r else "Bearish" if r > b else "Neutral"
+
+
+def daily_returns(closes: list[float]) -> list[float]:
+    return [(closes[i] - closes[i - 1]) / closes[i - 1] for i in range(1, len(closes)) if closes[i - 1] > 0]
 
 
 def compute_rsi(closes: list[float], period: int = 14) -> float | None:
     if len(closes) <= period:
         return None
-    gains, losses = [], []
-    for i in range(1, len(closes)):
-        diff = closes[i] - closes[i - 1]
-        gains.append(max(diff, 0.0))
-        losses.append(max(-diff, 0.0))
-    avg_gain = sum(gains[-period:]) / period
-    avg_loss = sum(losses[-period:]) / period
-    if avg_loss == 0:
-        return 100.0
-    return round(100.0 - (100.0 / (1.0 + avg_gain / avg_loss)), 1)
+    gains = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, len(closes))]
+    losses = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, len(closes))]
+    ag, al = sum(gains[-period:]) / period, sum(losses[-period:]) / period
+    return 100.0 if al == 0 else round(100.0 - (100.0 / (1.0 + ag / al)), 1)
 
 
-def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False) -> dict[str, dict]:
+def compute_beta_vol(closes: list[float], bench_closes: list[float] | None) -> tuple[float | None, float | None]:
+    rets = daily_returns(closes)
+    vol30 = round((math.sqrt(sum(r * r for r in rets[-30:]) / max(1, len(rets[-30:]))) * math.sqrt(252)) * 100, 1) if len(rets) >= 10 else None
+    beta = None
+    if bench_closes and len(bench_closes) >= 20 and len(closes) >= 20:
+        n = min(len(closes), len(bench_closes), 65)
+        sr, br = daily_returns(closes[-n:]), daily_returns(bench_closes[-n:])
+        m = min(len(sr), len(br))
+        if m >= 15:
+            sr, br = sr[-m:], br[-m:]
+            mb = sum(br) / m
+            ms = sum(sr) / m
+            var_b = sum((x - mb) ** 2 for x in br)
+            if var_b > 0:
+                cov = sum((sr[i] - ms) * (br[i] - mb) for i in range(m))
+                beta = round(cov / var_b, 2)
+    return beta, vol30
+
+
+def pearson_corr(a: list[float], b: list[float]) -> float | None:
+    n = min(len(a), len(b))
+    if n < 10:
+        return None
+    ra, rb = daily_returns(a[-n:]), daily_returns(b[-n:])
+    m = min(len(ra), len(rb))
+    if m < 8:
+        return None
+    ra, rb = ra[-m:], rb[-m:]
+    ma, mb = sum(ra) / m, sum(rb) / m
+    da, db = math.sqrt(sum((x - ma) ** 2 for x in ra)), math.sqrt(sum((y - mb) ** 2 for y in rb))
+    if da == 0 or db == 0:
+        return None
+    return round(sum((ra[i] - ma) * (rb[i] - mb) for i in range(m)) / (da * db), 2)
+
+
+def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False, bench_closes: list[float] | None = None) -> dict[str, dict]:
     out = {}
     for label, sym in symbol_list:
         try:
@@ -159,107 +178,197 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
             closes = [round(float(v), 2) for v in hist["Close"].dropna().tolist()]
             if len(closes) < 2:
                 continue
-
-            prev_close, last_close = closes[-2], closes[-1]
-            diff = last_close - prev_close
-            pct = (diff / prev_close) * 100
-            week_pct = ((last_close - closes[-6]) / closes[-6]) * 100 if len(closes) >= 6 else pct
+            prev_c, last_c = closes[-2], closes[-1]
+            pct = ((last_c - prev_c) / prev_c) * 100
+            week_pct = ((last_c - closes[-6]) / closes[-6]) * 100 if len(closes) >= 6 else pct
+            month_pct = ((last_c - closes[-22]) / closes[-22]) * 100 if len(closes) >= 22 else week_pct
 
             entry = {
-                "label": label,
-                "symbol": sym,
-                "price": round(last_close, 2),
-                "change": round(diff, 2),
-                "change_pct": round(pct, 2),
-                "week_pct": round(week_pct, 2),
-                "spark_1w": closes[-7:],
-                "spark_1m": closes[-22:],
-                "spark_3m": closes[-66:],
+                "label": label, "symbol": sym, "price": round(last_c, 2),
+                "change": round(last_c - prev_c, 2), "change_pct": round(pct, 2),
+                "week_pct": round(week_pct, 2), "month_pct": round(month_pct, 2),
+                "spark_1w": closes[-7:], "spark_1m": closes[-22:], "spark_3m": closes[-66:],
             }
-
             if include_stats:
                 if len(closes) >= 50:
                     dma50 = sum(closes[-50:]) / 50
                     entry["dma_50"] = round(dma50, 2)
-                    entry["above_50dma"] = last_close >= dma50
-                rsi = compute_rsi(closes, 14)
-                if rsi is not None:
-                    entry["rsi_14"] = rsi
+                    entry["above_50dma"] = last_c >= dma50
+                entry["rsi_14"] = compute_rsi(closes, 14)
+                beta, vol30 = compute_beta_vol(closes, bench_closes)
+                entry["beta"] = beta
+                entry["vol_30d"] = vol30
                 try:
-                    info = ticker.fast_info
-                    h, l = getattr(info, "year_high", None), getattr(info, "year_low", None)
+                    fi = ticker.fast_info
+                    h, l = getattr(fi, "year_high", None), getattr(fi, "year_low", None)
                     if h and l and h > l:
                         entry["high_52w"], entry["low_52w"] = round(float(h), 2), round(float(l), 2)
                 except Exception:
                     pass
+                # Lightweight valuation snapshot (best-effort)
+                try:
+                    info = ticker.info or {}
+                    entry["pe"] = round(info["trailingPE"], 1) if isinstance(info.get("trailingPE"), (int, float)) else None
+                    entry["fwd_pe"] = round(info["forwardPE"], 1) if isinstance(info.get("forwardPE"), (int, float)) else None
+                    entry["pb"] = round(info["priceToBook"], 2) if isinstance(info.get("priceToBook"), (int, float)) else None
+                    entry["roe"] = round(info["returnOnEquity"] * 100, 1) if isinstance(info.get("returnOnEquity"), (int, float)) else None
+                    entry["div_yield"] = round(info["dividendYield"] * 100, 2) if isinstance(info.get("dividendYield"), (int, float)) else None
+                except Exception:
+                    pass
                 vols = hist["Volume"].dropna().tolist()
                 if len(vols) >= 10:
-                    last_vol = float(vols[-1])
-                    avg_vol = sum(vols[-21:-1]) / max(1, len(vols[-21:-1]))
-                    if avg_vol > 0:
-                        entry["vol_ratio"] = round(last_vol / avg_vol, 2)
-
+                    lv = float(vols[-1])
+                    av = sum(vols[-21:-1]) / max(1, len(vols[-21:-1]))
+                    if av > 0:
+                        entry["vol_ratio"] = round(lv / av, 2)
             out[sym] = entry
         except Exception as e:
             print(f"Skipping {sym}: {e}")
     return out
 
 
-def build_signals(stock_quotes: dict[str, dict]) -> list[dict]:
+def compute_rrg_sectors(sectors_data: list[dict], nifty: dict | None) -> list[dict]:
+    if not nifty:
+        return sectors_data
+    nw, nm = nifty.get("week_pct", 0), nifty.get("month_pct", 0)
+    for s in sectors_data:
+        rs_w = round(s.get("week_pct", 0) - nw, 2)
+        rs_m = round(s.get("month_pct", 0) - nm, 2)
+        s["rs_week"], s["rs_month"] = rs_w, rs_m
+        if rs_m >= 0 and rs_w >= 0:
+            s["quadrant"] = "Leading"
+        elif rs_m < 0 and rs_w >= 0:
+            s["quadrant"] = "Improving"
+        elif rs_m >= 0 and rs_w < 0:
+            s["quadrant"] = "Weakening"
+        else:
+            s["quadrant"] = "Lagging"
+    return sectors_data
+
+
+def compute_correlation_matrix(india_data: list[dict], global_data: list[dict]) -> dict:
+    pool = (india_data[:3] + global_data[:4])
+    labels = [x["label"] for x in pool]
+    matrix = []
+    for a in pool:
+        row = []
+        for b in pool:
+            c = 1.0 if a["symbol"] == b["symbol"] else pearson_corr(a.get("spark_3m", []), b.get("spark_3m", []))
+            row.append(c if c is not None else 0.0)
+        matrix.append(row)
+    return {"labels": labels, "matrix": matrix}
+
+
+def compute_macro_regime(india_data: list[dict], global_data: list[dict], breadth: dict) -> dict:
+    score = 50
+    vix = next((i for i in india_data if i["label"] == "INDIA VIX"), None)
+    spx = next((i for i in global_data if i["label"] == "S&P 500"), None)
+    usd = next((i for i in global_data if i["label"] == "USD / INR"), None)
+    if vix:
+        score += 12 if vix["price"] < 14 else -15 if vix["price"] > 19 else 0
+    if spx:
+        score += 8 if spx["change_pct"] > 0.3 else -8 if spx["change_pct"] < -0.3 else 0
+    if usd:
+        score += 5 if usd["change_pct"] < 0 else -5 if usd["change_pct"] > 0.3 else 0
+    adv, dec = breadth.get("advances", 0), breadth.get("declines", 0)
+    if adv + dec > 0:
+        score += round(((adv / (adv + dec)) - 0.5) * 30)
+    score = max(0, min(100, score))
+    label = "Risk-On" if score >= 60 else "Risk-Off" if score <= 40 else "Neutral"
+    return {"score": score, "label": label}
+
+
+def compute_conviction_and_signals(stock_quotes: dict[str, dict], articles: list[dict]) -> list[dict]:
+    news_by_sym: dict[str, list[dict]] = {}
+    for a in articles:
+        for t in a.get("tickers", []):
+            news_by_sym.setdefault(t["symbol"], []).append(a)
+
     signals = []
     for sym, q in stock_quotes.items():
+        score = 50
         tags = []
+        if q.get("above_50dma") is True:
+            score += 12
+            tags.append({"name": "Above 50-DMA", "tone": "neutral"})
+        elif q.get("above_50dma") is False:
+            score -= 8
+            tags.append({"name": "Below 50-DMA", "tone": "neutral"})
+
         rsi = q.get("rsi_14")
-        if rsi is not None and rsi >= 70:
-            tags.append({"name": "Overbought", "tone": "bear"})
-        elif rsi is not None and rsi <= 30:
-            tags.append({"name": "Oversold", "tone": "bull"})
+        if rsi is not None:
+            if 50 <= rsi <= 68:
+                score += 8
+            elif rsi >= 70:
+                tags.append({"name": "Overbought", "tone": "bear"})
+            elif rsi <= 30:
+                score += 4
+                tags.append({"name": "Oversold", "tone": "bull"})
+
+        if q.get("week_pct", 0) > 2:
+            score += 8
+        elif q.get("week_pct", 0) < -2:
+            score -= 6
+
         if q.get("vol_ratio") and q["vol_ratio"] >= 1.5:
+            score += 6
             tags.append({"name": f"{q['vol_ratio']}x Vol", "tone": "amber"})
+
         h52, l52, price = q.get("high_52w"), q.get("low_52w"), q["price"]
         if h52 and price >= h52 * 0.97:
+            score += 6
             tags.append({"name": "Near 52W High", "tone": "bull"})
         elif l52 and price <= l52 * 1.03:
             tags.append({"name": "Near 52W Low", "tone": "bear"})
-        if q.get("above_50dma") is True:
-            tags.append({"name": "Above 50-DMA", "tone": "neutral"})
-        elif q.get("above_50dma") is False:
-            tags.append({"name": "Below 50-DMA", "tone": "neutral"})
-        if tags:
+
+        # Price vs News Divergence
+        rel_news = news_by_sym.get(sym, [])
+        bull_n = sum(1 for a in rel_news if a.get("sentiment") == "Bullish")
+        bear_n = sum(1 for a in rel_news if a.get("sentiment") == "Bearish")
+        if bull_n > bear_n:
+            score += 6
+            if q["change_pct"] <= -1.0:
+                tags.append({"name": "Divergence: Sell-the-News", "tone": "amber"})
+        elif bear_n > bull_n:
+            score -= 6
+            if q["change_pct"] >= 1.0:
+                tags.append({"name": "Divergence: Resilient", "tone": "bull"})
+
+        q["conviction"] = max(0, min(100, score))
+        if tags or q["conviction"] >= 65 or q["conviction"] <= 35:
             signals.append({
-                "label": q["label"],
-                "symbol": sym,
-                "price": q["price"],
-                "change_pct": q["change_pct"],
-                "rsi_14": rsi,
-                "vol_ratio": q.get("vol_ratio"),
-                "tags": tags,
+                "label": q["label"], "symbol": sym, "price": q["price"],
+                "change_pct": q["change_pct"], "rsi_14": rsi, "beta": q.get("beta"),
+                "conviction": q["conviction"], "vol_ratio": q.get("vol_ratio"), "tags": tags,
             })
-    return sorted(signals, key=lambda x: len(x["tags"]), reverse=True)[:18]
+    return sorted(signals, key=lambda x: x["conviction"], reverse=True)[:24]
 
 
-def fallback_brief(india_data, global_data, articles, ticker_counts):
-    bullets = []
-    bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
-    bear = sum(1 for a in articles if a["sentiment"] == "Bearish")
-    tone = "cautiously constructive" if bull > bear else "defensive" if bear > bull else "balanced"
-    bullets.append(f"Market narrative is {tone} — {bull} bullish versus {bear} bearish headlines across {len(articles)} stories.")
-    nifty = next((i for i in india_data if i["label"] == "NIFTY 50"), None)
-    bank = next((i for i in india_data if i["label"] == "BANK NIFTY"), None)
-    if nifty and bank:
-        bullets.append(f"NIFTY 50 settled at {nifty['price']:,.2f} ({nifty['change_pct']:+.2f}%); BANK NIFTY moved {bank['change_pct']:+.2f}%.")
-    if ticker_counts:
-        bullets.append(f"Highest news concentration today: {', '.join(n for n, _ in ticker_counts.most_common(3))}.")
-    return bullets
-
-
-def apply_policy_heuristics(articles: list[dict]):
-    for a in articles:
-        txt = f"{a['title']} {a['summary']}".lower()
-        hits = [w.upper() if len(w) <= 4 else w.title() for w in POLICY_WORDS if w in txt]
-        if hits:
-            a["policy_flag"] = True
-            a["policy_note"] = a.get("policy_note") or f"Mentions {', '.join(hits[:2])} — watch regulatory or compliance impact."
+def compute_follow_through(stock_quotes: dict[str, dict]) -> list[dict]:
+    arch_dir = "data/archive"
+    if not os.path.isdir(arch_dir):
+        return []
+    files = sorted([f for f in os.listdir(arch_dir) if f.endswith(".json")], reverse=True)
+    if len(files) < 2:
+        return []
+    target_file = files[min(4, len(files) - 1)]
+    try:
+        with open(os.path.join(arch_dir, target_file), "r", encoding="utf-8") as f:
+            old_data = json.load(f)
+    except Exception:
+        return []
+    old_date = old_data.get("date", target_file.replace(".json", ""))
+    old_quotes = old_data.get("stock_quotes", {})
+    out = []
+    for a in old_data.get("articles", []):
+        if a.get("impact_score", 0) >= 4 and a.get("tickers"):
+            sym = a["tickers"][0]["symbol"]
+            if sym in old_quotes and sym in stock_quotes and old_quotes[sym]["price"] > 0:
+                p_then = old_quotes[sym]["price"]
+                p_now = stock_quotes[sym]["price"]
+                diff_pct = round(((p_now - p_then) / p_then) * 100, 2)
+                out.append({"date": old_date, "label": stock_quotes[sym]["label"], "symbol": sym, "title": a["title"], "sentiment": a.get("sentiment", "Neutral"), "then": p_then, "now": p_now, "move_pct": diff_pct})
+    return out[:6]
 
 
 def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts):
@@ -269,34 +378,39 @@ def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_co
         "headwind": "Monitor USD/INR moves and index volatility ahead of key sessions.",
         "sectors_in_focus": ", ".join(s["label"] for s in sectors_data[:3]) or "IT, Banking, Energy",
     }
+    fallback_b = [
+        f"Market narrative is balanced across {len(articles)} curated stories.",
+        f"NIFTY 50: {india_data[0]['price']:,.2f} ({india_data[0]['change_pct']:+.2f}%)." if india_data else "Indian indices synced.",
+        f"Most covered: {', '.join(n for n, _ in ticker_counts.most_common(3))}." if ticker_counts else "Broad market coverage.",
+    ]
     if not api_key:
-        apply_policy_heuristics(articles)
-        return articles, fallback_brief(india_data, global_data, articles, ticker_counts), default_watch, "Rule-based", False
+        for a in articles:
+            txt = f"{a['title']} {a['summary']}".lower()
+            hits = [w.upper() if len(w) <= 4 else w.title() for w in POLICY_WORDS if w in txt]
+            if hits:
+                a["policy_flag"], a["policy_note"] = True, f"Mentions {', '.join(hits[:2])} — review regulatory impact."
+        return articles, fallback_b, default_watch, [], "Rule-based", False
 
     try:
         from google import genai
         client = genai.Client(http_options={"api_version": "v1beta"}, api_key=api_key)
-
-        compact_articles = [
-            {"id": i, "title": a["title"], "source": a["source"], "summary": a["summary"][:120]}
-            for i, a in enumerate(articles[:35])
-        ]
-        india_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in india_data)
-        global_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in global_data)
-        sector_snap = ", ".join(f"{s['label']}: {s['change_pct']:+.2f}%" for s in sectors_data)
-
+        compact = [{"id": i, "title": a["title"], "source": a["source"], "summary": a["summary"][:120]} for i, a in enumerate(articles[:35])]
         schema = {
             "type": "object",
             "properties": {
                 "executive_brief": {"type": "array", "items": {"type": "string"}},
                 "what_to_watch": {
                     "type": "object",
-                    "properties": {
-                        "tailwind": {"type": "string"},
-                        "headwind": {"type": "string"},
-                        "sectors_in_focus": {"type": "string"},
-                    },
+                    "properties": {"tailwind": {"type": "string"}, "headwind": {"type": "string"}, "sectors_in_focus": {"type": "string"}},
                     "required": ["tailwind", "headwind", "sectors_in_focus"],
+                },
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"title": {"type": "string"}, "date_hint": {"type": "string"}, "type": {"type": "string"}},
+                        "required": ["title", "date_hint", "type"],
+                    },
                 },
                 "articles": {
                     "type": "array",
@@ -311,6 +425,9 @@ def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_co
                             "policy_flag": {"type": "boolean"},
                             "policy_note": {"type": "string"},
                             "cluster_id": {"type": "integer"},
+                            "earnings_rev": {"type": "string"},
+                            "earnings_pat": {"type": "string"},
+                            "earnings_verdict": {"type": "string"},
                         },
                         "required": ["id", "sentiment", "impact_score", "event_type", "why_it_matters", "policy_flag", "policy_note", "cluster_id"],
                     },
@@ -318,37 +435,17 @@ def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_co
             },
             "required": ["executive_brief", "what_to_watch", "articles"],
         }
+        prompt = f"""Institutional equity strategist for AA Advisory. Analyze and return JSON matching the schema:
+- executive_brief: 3 calm factual bullets (max 24 words each).
+- what_to_watch: tailwind, headwind, sectors_in_focus.
+- events: up to 5 upcoming earnings, IPO, dividend, or policy dates mentioned in headlines.
+- articles: sentiment, impact_score (1-5), event_type, why_it_matters (<=14 words), policy_flag, policy_note, cluster_id (same int for duplicate events). If it reports earnings, populate earnings_rev, earnings_pat, earnings_verdict (Beat/Miss/In-line).
+Headlines: {json.dumps(compact, ensure_ascii=False)}"""
 
-        prompt = f"""You are an institutional equity strategist preparing AA Advisory's daily Markets briefing.
-Analyze the indices, sectors, and headlines below and return structured JSON matching the schema:
-- executive_brief: exactly 3 calm, factual bullets (max 24 words each, no markdown).
-- what_to_watch: concise overnight tailwind, headwind, and top sectors likely in focus.
-- articles: for each headline id, provide:
-  - sentiment: Bullish, Bearish, or Neutral
-  - impact_score: 1 (routine) to 5 (major market mover)
-  - event_type: one of Earnings, Macro, Regulatory, Order Win, M&A, IPO, Brokerage Call, Market Wrap
-  - why_it_matters: max 14 words
-  - policy_flag: true if related to RBI, SEBI, GST, Income Tax, Budget, or Ministry of Finance
-  - policy_note: brief compliance/investor note if policy_flag is true, else empty string
-  - cluster_id: assign the SAME integer cluster_id to headlines covering the exact same event; unique integers otherwise.
-
-India: {india_snap}
-Global: {global_snap}
-Sectors: {sector_snap}
-Headlines: {json.dumps(compact_articles, ensure_ascii=False)}"""
-
-        interaction = client.interactions.create(
-            model="gemini-2.5-flash",
-            input=prompt,
-            response_format={"type": "text", "mime_type": "application/json", "schema": schema},
-        )
-        raw_text = interaction.output_text
-        data = json.loads(raw_text)
-
-        meta_map = {item["id"]: item for item in data.get("articles", [])}
-        clusters: dict[int, list[dict]] = {}
-        unclustered: list[dict] = []
-
+        inter = client.interactions.create(model="gemini-2.5-flash", input=prompt, response_format={"type": "text", "mime_type": "application/json", "schema": schema})
+        data = json.loads(inter.output_text)
+        meta_map = {m["id"]: m for m in data.get("articles", [])}
+        clusters, unclustered = {}, []
         for idx, a in enumerate(articles):
             m = meta_map.get(idx)
             if m:
@@ -358,158 +455,122 @@ Headlines: {json.dumps(compact_articles, ensure_ascii=False)}"""
                 a["why_it_matters"] = m.get("why_it_matters", "")
                 a["policy_flag"] = bool(m.get("policy_flag", False))
                 a["policy_note"] = m.get("policy_note", "")
+                if m.get("earnings_rev") or m.get("earnings_pat"):
+                    a["earnings"] = {"rev": m.get("earnings_rev", ""), "pat": m.get("earnings_pat", ""), "verdict": m.get("earnings_verdict", "")}
                 cid = m.get("cluster_id")
-                if cid is not None:
-                    clusters.setdefault(cid, []).append(a)
-                else:
-                    unclustered.append(a)
+                clusters.setdefault(cid, []).append(a) if cid is not None else unclustered.append(a)
             else:
                 unclustered.append(a)
 
-        # Collapse clustered stories into a single lead card with related_sources
-        final_articles = []
-        for group in clusters.values():
-            group.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
-            lead = group[0]
-            if len(group) > 1:
-                lead["related_sources"] = [
-                    {"source": g["source"], "title": g["title"], "link": g["link"]}
-                    for g in group[1:]
-                ]
-            final_articles.append(lead)
-        final_articles.extend(unclustered)
-        final_articles.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
+        final_a = []
+        for grp in clusters.values():
+            grp.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
+            lead = grp[0]
+            if len(grp) > 1:
+                lead["related_sources"] = [{"source": g["source"], "title": g["title"], "link": g["link"]} for g in grp[1:]]
+            final_a.append(lead)
+        final_a.extend(unclustered)
+        final_a.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
 
-        brief = data.get("executive_brief") or fallback_brief(india_data, global_data, articles, ticker_counts)
-        watch = data.get("what_to_watch") or default_watch
-
-        # Optional Morning Audio Brief via Gemini 3.8 Flash-Lite TTS
-        audio_ready = False
+        brief = data.get("executive_brief") or fallback_b
+        audio_ok = False
         try:
-            script = "Good morning from AA Advisory. Here is your daily Markets brief. " + " ".join(brief[:3])
-            tts = client.interactions.create(
-                model="gemini-3.8-flash-lite-tts",
-                input=script,
-                response_format={"type": "audio"},
-            )
-            audio_bytes = None
+            tts = client.interactions.create(model="gemini-3.8-flash-lite-tts", input="Good morning from AA Advisory. " + " ".join(brief[:3]), response_format={"type": "audio"})
             for step in getattr(tts, "steps", []):
                 for part in getattr(step, "content", []):
                     b64 = getattr(part, "data", None) or (part.get("data") if isinstance(part, dict) else None)
                     if b64:
-                        audio_bytes = base64.b64decode(b64) if isinstance(b64, str) else b64
+                        os.makedirs("data", exist_ok=True)
+                        with open("data/brief.wav", "wb") as af:
+                            af.write(base64.b64decode(b64) if isinstance(b64, str) else b64)
+                        audio_ok = True
                         break
-                if audio_bytes:
+                if audio_ok:
                     break
-            if audio_bytes:
-                os.makedirs("data", exist_ok=True)
-                with open("data/brief.wav", "wb") as af:
-                    af.write(audio_bytes)
-                audio_ready = True
         except Exception as te:
-            print(f"TTS audio brief skipped: {te}")
-
-        return final_articles, brief[:3], watch, "Gemini AI", audio_ready
-
+            print(f"TTS skipped: {te}")
+        return final_a, brief[:3], data.get("what_to_watch") or default_watch, data.get("events", []), "Gemini AI", audio_ok
     except Exception as e:
-        print(f"AI enrichment skipped ({e}); using fallback.")
-        apply_policy_heuristics(articles)
-        return articles, fallback_brief(india_data, global_data, articles, ticker_counts), default_watch, "Rule-based", False
+        print(f"AI skipped ({e})")
+        return articles, fallback_b, default_watch, [], "Rule-based", False
 
 
 def main():
     now_utc = datetime.now(timezone.utc)
     today_str = now_utc.strftime("%Y-%m-%d")
-    is_weekend = now_utc.weekday() >= 5
+    holiday_name = NSE_HOLIDAYS_2026.get(today_str)
 
-    india_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
-    global_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
-    sector_quotes = fetch_quotes([(s["label"], s["symbol"]) for s in SECTORS])
+    india_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
+    global_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
+    nifty_closes = india_q.get("^NSEI", {}).get("spark_3m")
+    sector_q = fetch_quotes([(s["label"], s["symbol"]) for s in SECTORS])
 
-    india_data = [india_quotes[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_quotes]
-    global_data = [global_quotes[i["symbol"]] for i in INDICES_GLOBAL if i["symbol"] in global_quotes]
-    sectors_data = sorted([sector_quotes[s["symbol"]] for s in SECTORS if s["symbol"] in sector_quotes], key=lambda x: x["change_pct"], reverse=True)
+    india_data = [india_q[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_q]
+    global_data = [global_q[i["symbol"]] for i in INDICES_GLOBAL if i["symbol"] in global_q]
+    sectors_data = compute_rrg_sectors(
+        sorted([sector_q[s["symbol"]] for s in SECTORS if s["symbol"] in sector_q], key=lambda x: x["change_pct"], reverse=True),
+        india_q.get("^NSEI"),
+    )
 
-    articles, seen_titles, needed_symbols, ticker_counts = [], set(), {}, Counter()
-    for feed_info in RSS_FEEDS:
-        parsed = feedparser.parse(feed_info["url"])
-        for entry in parsed.entries[:18]:
-            title = strip_html(entry.get("title", ""))
-            if not title or title.lower() in seen_titles:
-                continue
-            seen_titles.add(title.lower())
-
-            raw_summary = strip_html(entry.get("summary", ""))
-            summary = clean_truncate(raw_summary, 185)
-            text_lower = f"{title} {raw_summary}".lower()
-
-            matched_tags = []
-            for keyword, (label, yf_sym) in TICKER_MAP.items():
-                if keyword in text_lower and all(t["symbol"] != yf_sym for t in matched_tags):
-                    matched_tags.append({"label": label, "symbol": yf_sym})
-                    needed_symbols[yf_sym] = label
-                    ticker_counts[label] += 1
-
-            category = feed_info["category"]
-            if "ipo" in text_lower:
-                category = "IPO"
-            elif any(w in text_lower for w in ["q1", "q2", "q3", "q4", "earnings", "net profit", "results", "revenue"]):
-                category = "Results"
-
-            articles.append({
-                "title": title,
-                "summary": summary,
-                "link": entry.get("link", "#"),
-                "source": feed_info["name"],
-                "category": category,
-                "sentiment": detect_sentiment(f"{title} {raw_summary}"),
-                "impact_score": 2,
-                "event_type": category,
-                "why_it_matters": "",
-                "policy_flag": False,
-                "policy_note": "",
-                "related_sources": [],
-                "published_iso": parse_iso_date(entry.get("published", "")),
-                "tickers": matched_tags[:4],
-            })
+    articles, seen, needed, tcounts, feed_health = [], set(), {}, Counter(), []
+    for f_info in RSS_FEEDS:
+        try:
+            parsed = feedparser.parse(f_info["url"])
+            cnt = 0
+            for e in parsed.entries[:18]:
+                title = strip_html(e.get("title", ""))
+                if not title or title.lower() in seen:
+                    continue
+                seen.add(title.lower())
+                raw_s = strip_html(e.get("summary", ""))
+                tl = f"{title} {raw_s}".lower()
+                tags = []
+                for kw, (lbl, sym) in TICKER_MAP.items():
+                    if kw in tl and all(t["symbol"] != sym for t in tags):
+                        tags.append({"label": lbl, "symbol": sym})
+                        needed[sym] = lbl
+                        tcounts[lbl] += 1
+                cat = "IPO" if "ipo" in tl else "Results" if any(w in tl for w in ["q1", "q2", "q3", "q4", "earnings", "net profit", "results"]) else f_info["category"]
+                articles.append({
+                    "title": title, "summary": clean_truncate(raw_s), "link": e.get("link", "#"),
+                    "source": f_info["name"], "category": cat, "sentiment": detect_sentiment(tl),
+                    "impact_score": 2, "event_type": cat, "why_it_matters": "",
+                    "policy_flag": False, "policy_note": "", "related_sources": [],
+                    "published_iso": parse_iso_date(e.get("published", "")), "tickers": tags[:4],
+                })
+                cnt += 1
+            feed_health.append({"name": f_info["name"], "ok": cnt > 0, "count": cnt})
+        except Exception:
+            feed_health.append({"name": f_info["name"], "ok": False, "count": 0})
 
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:40]
+    stock_quotes = fetch_quotes([(lbl, sym) for sym, lbl in needed.items()], include_stats=True, bench_closes=nifty_closes)
+    for a in articles:
+        for t in a["tickers"]:
+            if t["symbol"] in stock_quotes:
+                t["price"], t["change_pct"] = stock_quotes[t["symbol"]]["price"], stock_quotes[t["symbol"]]["change_pct"]
 
-    stock_quotes = fetch_quotes([(label, sym) for sym, label in needed_symbols.items()], include_stats=True)
-    for article in articles:
-        for tag in article["tickers"]:
-            q = stock_quotes.get(tag["symbol"])
-            if q:
-                tag["price"], tag["change_pct"] = q["price"], q["change_pct"]
-
-    articles, brief_bullets, what_to_watch, brief_source, audio_ready = run_ai_enrichment(
-        articles, india_data, global_data, sectors_data, ticker_counts
-    )
-
-    advances = sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0)
-    declines = sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)
+    articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(articles, india_data, global_data, sectors_data, tcounts)
+    breadth = {"advances": sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0), "declines": sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)}
+    signals = compute_conviction_and_signals(stock_quotes, articles)
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
-    signals = build_signals(stock_quotes)
 
     payload = {
-        "date": today_str,
-        "updated_at": now_utc.isoformat(),
-        "is_weekend": is_weekend,
-        "indices": india_data,
-        "indices_global": global_data,
-        "sectors": sectors_data,
-        "breadth": {"advances": advances, "declines": declines},
-        "signals": signals,
-        "daily_brief": brief_bullets,
-        "what_to_watch": what_to_watch,
-        "brief_source": brief_source,
-        "audio_available": audio_ready,
+        "date": today_str, "updated_at": now_utc.isoformat(),
+        "is_weekend": now_utc.weekday() >= 5, "holiday": holiday_name,
+        "indices": india_data, "indices_global": global_data,
+        "sectors": sectors_data, "breadth": breadth,
+        "macro_regime": compute_macro_regime(india_data, global_data, breadth),
+        "correlation": compute_correlation_matrix(india_data, global_data),
+        "signals": signals, "events": events,
+        "follow_through": compute_follow_through(stock_quotes),
+        "daily_brief": brief, "what_to_watch": watch, "brief_source": bsrc, "audio_available": audio_ok,
+        "feed_health": feed_health,
         "stock_quotes": stock_quotes,
         "top_gainers": [m for m in movers if m["change_pct"] > 0][:5],
         "top_losers": sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5],
-        "count": len(articles),
-        "articles": articles,
+        "count": len(articles), "articles": articles,
     }
 
     os.makedirs("data/archive", exist_ok=True)
@@ -517,12 +578,10 @@ def main():
         json.dump(payload, f, indent=2, ensure_ascii=False)
     with open(f"data/archive/{today_str}.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-
-    archive_files = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
+    dates = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
-        json.dump({"dates": archive_files}, f, indent=2)
-
-    print(f"Saved {today_str}: {len(articles)} clustered stories, brief={brief_source}, audio={audio_ready}.")
+        json.dump({"dates": dates}, f, indent=2)
+    print(f"Saved {today_str} | {len(articles)} stories | {len(signals)} signals | regime={payload['macro_regime']['label']}")
 
 
 if __name__ == "__main__":
