@@ -21,6 +21,112 @@
     select option { background: #fff; color: #111; }
     html.dark select option { background: #161618; color: #f5f5f7; }
     @media print { header, footer, main, #drawer-backdrop, #detail-drawer, #spotlight-modal { display: none !important; } #print-sheet { display: block !important; } }
+
+
+    /* Responsive layout fix — intentionally last so it overrides markets-v2.css. */
+    :root { --market-header-height: 88px; }
+    html { scroll-padding-top: calc(var(--market-header-height) + 16px); }
+    #market-main {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(22px, 3vw, 36px);
+      min-width: 0;
+      width: 100%;
+      padding-top: clamp(24px, 3vw, 40px);
+    }
+    #market-main > * { min-width: 0; max-width: 100%; }
+    #market-hero { min-width: 0; flex-wrap: wrap; }
+    #market-hero > div:first-child { min-width: 0; flex: 1 1 350px; }
+    #market-hero h1 { line-height: 1.14; overflow-wrap: anywhere; }
+    #last-updated { margin: 0 0 9px; line-height: 1.55; overflow-wrap: anywhere; }
+    #market-hero-controls { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+    #market-hero-controls > div { flex: 0 0 auto; max-width: 100%; }
+    #v2-sync.v2-sync {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      min-height: 40px;
+      /* The old negative margins pulled this row across its neighbours. */
+      margin: 0 !important;
+      padding: 6px 0;
+      line-height: 1.5;
+      width: 100%;
+      border-block: 1px solid var(--v2-border, rgba(128,128,128,.16));
+    }
+    #v2-sync > span { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+    #v2-sync > div { display: flex; flex: 0 0 auto; gap: 6px; flex-wrap: wrap; align-items: center; max-width: 100%; }
+    #v2-sync button { min-height: 30px; white-space: nowrap; margin: 0; }
+    #market-header-row {
+      height: auto !important;
+      min-height: 56px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      row-gap: 8px;
+    }
+    #market-brand { flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
+    #market-brand > * { flex-shrink: 0; }
+    #market-status, #regime-pill { white-space: nowrap; }
+    #market-header-actions { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; max-width: 100%; justify-content: flex-end; }
+    #market-header-actions > * { flex: 0 0 auto; max-width: 100%; white-space: nowrap; }
+    #archive-picker { min-width: 0; max-width: 100%; }
+    #index-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #index-cards > div { min-width: 0; }
+    #index-cards > div > div:first-child > div:first-child { flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+    #index-cards > div > div:first-child > div:first-child > span:first-child { flex: 1 1 75px; min-width: 0; overflow-wrap: anywhere; }
+    #index-cards > div > div:first-child > div:first-child > span:last-child { flex: 0 0 auto; white-space: nowrap; }
+    #index-cards > div > div:first-child > p { font-size: clamp(18px, 2vw, 24px); line-height: 1.2; overflow-wrap: anywhere; }
+    #sector-section > div:first-child { flex-wrap: wrap; gap: 6px 12px; }
+    #research-workspace { scroll-margin-top: 0; min-width: 0; }
+    .v2-workspace-header, .v2-chart-header, .v2-layout-row { flex-wrap: wrap; }
+    .v2-workspace-header > div, .v2-chart-header > div, .v2-row > *, .v2-split > * { min-width: 0; overflow-wrap: anywhere; }
+    .v2-nav { max-width: 100%; min-width: 0; }
+    .v2-nav > button { flex: 0 0 auto; }
+    .v2-toolbar { max-width: 100%; min-width: 0; }
+    .v2-toolbar > *, .v2-toolbar label { max-width: 100%; min-width: 0; }
+    .v2-toolbar label > .v2-field { width: 100%; }
+    .v2-scroll { max-width: 100%; min-width: 0; }
+    #brief-card > div:first-child > div { min-width: 0; flex-wrap: wrap; }
+    #brief-card > div:first-child button { flex: 0 0 auto; max-width: 100%; white-space: normal; }
+    #news-tabs { gap: clamp(12px, 2vw, 24px); }
+    #news-tabs > button { flex: 0 0 auto; white-space: nowrap; margin-bottom: 0 !important; padding-bottom: 8px !important; }
+    #news-workspace > section, #news-workspace > aside { min-width: 0; }
+    #news-workspace > aside > div { top: calc(var(--market-header-height) + 14px); }
+    #drawer-body { min-width: 0; overflow-wrap: anywhere; }
+    #detail-drawer > div:first-child { flex-wrap: wrap; }
+    #detail-drawer > div:first-child > div:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+    #detail-drawer > div:first-child > div:last-child { flex-wrap: wrap; max-width: 100%; flex-shrink: 0; }
+    #drawer-body .v2-scroll { max-width: 100%; }
+    @media (max-width: 1023px) {
+      #index-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 767px) {
+      #market-main { padding-left: 16px; padding-right: 16px; gap: 24px; }
+      #market-hero { align-items: flex-start; gap: 14px; }
+      #market-hero > div:first-child { flex: 0 1 auto; width: 100%; }
+      #market-hero h1 { font-size: clamp(30px, 7vw, 42px); }
+      #market-header-row { padding-left: 16px; padding-right: 16px; }
+      #market-brand { flex-basis: 100%; }
+      #market-header-actions { flex-basis: 100%; justify-content: flex-start; }
+      #market-header-actions > * { flex-shrink: 0; }
+      #v2-sync > span { flex-basis: 100%; }
+      #index-cards { gap: 12px; }
+      #index-cards > div { padding: 14px; }
+      #brief-card { padding: 18px; }
+      #detail-drawer > div:first-child, #drawer-body { padding: 16px; }
+    }
+    @media (max-width: 340px) {
+      #index-cards { grid-template-columns: minmax(0, 1fr); }
+      #market-hero-controls > div { flex: 0 1 auto; }
+      #market-hero-controls button { padding-inline: 10px; }
+      .v2-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print { #market-main { display: none !important; } }
+
   </style>
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
@@ -31,15 +137,15 @@
     <div class="border-b border-black/[0.05] dark:border-white/[0.06] overflow-hidden whitespace-nowrap">
       <div id="indices-bar" class="ticker-track py-1.5 text-[11px]"><span class="px-5 text-neutral-400">Syncing ticker…</span></div>
     </div>
-    <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+    <div id="market-header-row" class="max-w-6xl mx-auto px-5 flex items-center justify-between gap-3">
+      <div id="market-brand" class="flex items-center gap-3 min-w-0">
         <span class="font-display text-[17px] font-semibold tracking-tight">Markets</span>
         <span class="text-neutral-300 dark:text-neutral-700">|</span>
         <span class="text-[12px] text-neutral-500 hidden sm:inline">AA Advisory</span>
         <span id="market-status" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-neutral-500"></span>
         <span id="regime-pill" class="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]"></span>
       </div>
-      <div class="flex items-center gap-2">
+      <div id="market-header-actions" class="flex items-center gap-2">
         <select id="archive-picker" aria-label="Snapshot date" class="px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] cursor-pointer focus:outline-none"><option value="latest">Latest</option></select>
         <button id="replay-btn" onclick="replayArchives()" title="Replay recent sessions" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07] hover:opacity-80">Replay</button>
         <button onclick="openCompareDrawer()" class="inline-flex px-3 py-1.5 rounded-full text-[12px] bg-black/[0.04] dark:bg-white/[0.07]">Compare <span id="compare-count" class="ml-1 opacity-60">0</span></button>
@@ -50,13 +156,13 @@
     </div>
   </header>
 
-  <main id="market-main" class="max-w-6xl mx-auto px-5 py-10 space-y-10">
-    <section class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+  <main id="market-main" class="max-w-6xl mx-auto px-5 py-10">
+    <section id="market-hero" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div>
         <p id="last-updated" class="text-[12px] text-neutral-500 uppercase tracking-widest mb-2">Loading…</p>
         <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight">Today in Markets.</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div id="market-hero-controls" class="flex flex-wrap items-center gap-2">
         <div class="inline-flex p-1 rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
           <button data-tf="spark_1w" class="tf-btn px-3 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-white/[0.16] text-black dark:text-white">1W</button>
           <button data-tf="spark_1m" class="tf-btn px-3 py-1 rounded-full text-[11px] font-medium text-neutral-500">1M</button>
@@ -437,6 +543,18 @@
     
     document.getElementById("saved-count").textContent = savedLinks.length; document.getElementById("compare-count").textContent = compareList.length;
 
+  </script>
+  <script>
+    (() => {
+      const header = document.querySelector("body > header");
+      if (!header) return;
+      const updateHeaderHeight = () => {
+        document.documentElement.style.setProperty("--market-header-height", header.getBoundingClientRect().height + "px");
+      };
+      updateHeaderHeight();
+      window.addEventListener("resize", updateHeaderHeight, { passive: true });
+      if ("ResizeObserver" in window) new ResizeObserver(updateHeaderHeight).observe(header);
+    })();
   </script>
   <script src="markets-v2.js" defer></script>
 </body>
