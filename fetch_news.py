@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -105,13 +106,14 @@ TICKER_MAP = {
 
 BULLISH_WORDS = {"surge", "rally", "jump", "gain", "high", "bull", "buy", "upside", "profit", "beat", "growth", "soar", "upgrade", "outperform", "record", "top pick"}
 BEARISH_WORDS = {"plunge", "fall", "drop", "slip", "low", "bear", "sell", "downside", "loss", "miss", "decline", "crash", "downgrade", "slump", "pressure", "weak"}
+POLICY_WORDS = {"rbi", "sebi", "gst", "income tax", "budget", "finance ministry", "cbdt", "cbic", "regulation", "circular", "policy", "repo rate", "tariff"}
 
 
 def strip_html(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text or "")).strip()
 
 
-def clean_truncate(text: str, limit: int = 180) -> str:
+def clean_truncate(text: str, limit: int = 185) -> str:
     if len(text) <= limit:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
@@ -130,11 +132,7 @@ def detect_sentiment(text: str) -> str:
     words = text.lower()
     bull = sum(1 for w in BULLISH_WORDS if w in words)
     bear = sum(1 for w in BEARISH_WORDS if w in words)
-    if bull > bear:
-        return "Bullish"
-    if bear > bull:
-        return "Bearish"
-    return "Neutral"
+    return "Bullish" if bull > bear else "Bearish" if bear > bull else "Neutral"
 
 
 def compute_rsi(closes: list[float], period: int = 14) -> float | None:
@@ -149,8 +147,7 @@ def compute_rsi(closes: list[float], period: int = 14) -> float | None:
     avg_loss = sum(losses[-period:]) / period
     if avg_loss == 0:
         return 100.0
-    rs = avg_gain / avg_loss
-    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+    return round(100.0 - (100.0 / (1.0 + avg_gain / avg_loss)), 1)
 
 
 def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False) -> dict[str, dict]:
@@ -163,8 +160,7 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
             if len(closes) < 2:
                 continue
 
-            prev_close = closes[-2]
-            last_close = closes[-1]
+            prev_close, last_close = closes[-2], closes[-1]
             diff = last_close - prev_close
             pct = (diff / prev_close) * 100
             week_pct = ((last_close - closes[-6]) / closes[-6]) * 100 if len(closes) >= 6 else pct
@@ -189,17 +185,13 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 rsi = compute_rsi(closes, 14)
                 if rsi is not None:
                     entry["rsi_14"] = rsi
-
                 try:
                     info = ticker.fast_info
-                    w52_high = getattr(info, "year_high", None)
-                    w52_low = getattr(info, "year_low", None)
-                    if w52_high and w52_low and w52_high > w52_low:
-                        entry["high_52w"] = round(float(w52_high), 2)
-                        entry["low_52w"] = round(float(w52_low), 2)
+                    h, l = getattr(info, "year_high", None), getattr(info, "year_low", None)
+                    if h and l and h > l:
+                        entry["high_52w"], entry["low_52w"] = round(float(h), 2), round(float(l), 2)
                 except Exception:
                     pass
-
                 vols = hist["Volume"].dropna().tolist()
                 if len(vols) >= 10:
                     last_vol = float(vols[-1])
@@ -222,21 +214,17 @@ def build_signals(stock_quotes: dict[str, dict]) -> list[dict]:
             tags.append({"name": "Overbought", "tone": "bear"})
         elif rsi is not None and rsi <= 30:
             tags.append({"name": "Oversold", "tone": "bull"})
-
         if q.get("vol_ratio") and q["vol_ratio"] >= 1.5:
             tags.append({"name": f"{q['vol_ratio']}x Vol", "tone": "amber"})
-
         h52, l52, price = q.get("high_52w"), q.get("low_52w"), q["price"]
         if h52 and price >= h52 * 0.97:
             tags.append({"name": "Near 52W High", "tone": "bull"})
         elif l52 and price <= l52 * 1.03:
             tags.append({"name": "Near 52W Low", "tone": "bear"})
-
         if q.get("above_50dma") is True:
             tags.append({"name": "Above 50-DMA", "tone": "neutral"})
         elif q.get("above_50dma") is False:
             tags.append({"name": "Below 50-DMA", "tone": "neutral"})
-
         if tags:
             signals.append({
                 "label": q["label"],
@@ -252,63 +240,181 @@ def build_signals(stock_quotes: dict[str, dict]) -> list[dict]:
 
 def fallback_brief(india_data, global_data, articles, ticker_counts):
     bullets = []
-    if articles:
-        bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
-        bear = sum(1 for a in articles if a["sentiment"] == "Bearish")
-        tone = "cautiously constructive" if bull > bear else "defensive" if bear > bull else "balanced"
-        bullets.append(
-            f"Market narrative is {tone} — {bull} bullish versus {bear} bearish headlines across {len(articles)} stories."
-        )
+    bull = sum(1 for a in articles if a["sentiment"] == "Bullish")
+    bear = sum(1 for a in articles if a["sentiment"] == "Bearish")
+    tone = "cautiously constructive" if bull > bear else "defensive" if bear > bull else "balanced"
+    bullets.append(f"Market narrative is {tone} — {bull} bullish versus {bear} bearish headlines across {len(articles)} stories.")
     nifty = next((i for i in india_data if i["label"] == "NIFTY 50"), None)
     bank = next((i for i in india_data if i["label"] == "BANK NIFTY"), None)
     if nifty and bank:
-        bullets.append(
-            f"NIFTY 50 settled at {nifty['price']:,.2f} ({nifty['change_pct']:+.2f}%); BANK NIFTY moved {bank['change_pct']:+.2f}%."
-        )
-    gold = next((i for i in global_data if i["label"] == "GOLD"), None)
-    usd = next((i for i in global_data if i["label"] == "USD / INR"), None)
-    if gold and usd:
-        bullets.append(
-            f"Macro pulse: Gold at ${gold['price']:,.2f} ({gold['change_pct']:+.2f}%), USD/INR at ₹{usd['price']:.2f} ({usd['change_pct']:+.2f}%)."
-        )
-    elif ticker_counts:
-        top_names = ", ".join(name for name, _ in ticker_counts.most_common(3))
-        bullets.append(f"Highest news concentration today: {top_names}.")
+        bullets.append(f"NIFTY 50 settled at {nifty['price']:,.2f} ({nifty['change_pct']:+.2f}%); BANK NIFTY moved {bank['change_pct']:+.2f}%.")
+    if ticker_counts:
+        bullets.append(f"Highest news concentration today: {', '.join(n for n, _ in ticker_counts.most_common(3))}.")
     return bullets
 
 
-def build_ai_brief(india_data, global_data, sectors_data, articles, ticker_counts):
+def apply_policy_heuristics(articles: list[dict]):
+    for a in articles:
+        txt = f"{a['title']} {a['summary']}".lower()
+        hits = [w.upper() if len(w) <= 4 else w.title() for w in POLICY_WORDS if w in txt]
+        if hits:
+            a["policy_flag"] = True
+            a["policy_note"] = a.get("policy_note") or f"Mentions {', '.join(hits[:2])} — watch regulatory or compliance impact."
+
+
+def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts):
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    default_watch = {
+        "tailwind": "Check overnight global equity momentum and softening commodity prices.",
+        "headwind": "Monitor USD/INR moves and index volatility ahead of key sessions.",
+        "sectors_in_focus": ", ".join(s["label"] for s in sectors_data[:3]) or "IT, Banking, Energy",
+    }
     if not api_key:
-        return fallback_brief(india_data, global_data, articles, ticker_counts), "Rule-based"
+        apply_policy_heuristics(articles)
+        return articles, fallback_brief(india_data, global_data, articles, ticker_counts), default_watch, "Rule-based", False
 
     try:
         from google import genai
-        client = genai.Client(api_key=api_key)
-        headlines = "\n".join(f"- {a['title']}" for a in articles[:20])
+        client = genai.Client(http_options={"api_version": "v1beta"}, api_key=api_key)
+
+        compact_articles = [
+            {"id": i, "title": a["title"], "source": a["source"], "summary": a["summary"][:120]}
+            for i, a in enumerate(articles[:35])
+        ]
         india_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in india_data)
         global_snap = ", ".join(f"{i['label']}: {i['price']} ({i['change_pct']:+.2f}%)" for i in global_data)
         sector_snap = ", ".join(f"{s['label']}: {s['change_pct']:+.2f}%" for s in sectors_data)
 
-        prompt = f"""You are a concise institutional equity strategist writing for AA Advisory's daily Markets dashboard.
-Write exactly 3 crisp, calm, factual bullet points summarizing today's market setup. No hype, no markdown bolding, max 25 words per bullet.
+        schema = {
+            "type": "object",
+            "properties": {
+                "executive_brief": {"type": "array", "items": {"type": "string"}},
+                "what_to_watch": {
+                    "type": "object",
+                    "properties": {
+                        "tailwind": {"type": "string"},
+                        "headwind": {"type": "string"},
+                        "sectors_in_focus": {"type": "string"},
+                    },
+                    "required": ["tailwind", "headwind", "sectors_in_focus"],
+                },
+                "articles": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "integer"},
+                            "sentiment": {"type": "string", "enum": ["Bullish", "Bearish", "Neutral"]},
+                            "impact_score": {"type": "integer"},
+                            "event_type": {"type": "string"},
+                            "why_it_matters": {"type": "string"},
+                            "policy_flag": {"type": "boolean"},
+                            "policy_note": {"type": "string"},
+                            "cluster_id": {"type": "integer"},
+                        },
+                        "required": ["id", "sentiment", "impact_score", "event_type", "why_it_matters", "policy_flag", "policy_note", "cluster_id"],
+                    },
+                },
+            },
+            "required": ["executive_brief", "what_to_watch", "articles"],
+        }
 
-India Indices: {india_snap}
-Global & Macro: {global_snap}
+        prompt = f"""You are an institutional equity strategist preparing AA Advisory's daily Markets briefing.
+Analyze the indices, sectors, and headlines below and return structured JSON matching the schema:
+- executive_brief: exactly 3 calm, factual bullets (max 24 words each, no markdown).
+- what_to_watch: concise overnight tailwind, headwind, and top sectors likely in focus.
+- articles: for each headline id, provide:
+  - sentiment: Bullish, Bearish, or Neutral
+  - impact_score: 1 (routine) to 5 (major market mover)
+  - event_type: one of Earnings, Macro, Regulatory, Order Win, M&A, IPO, Brokerage Call, Market Wrap
+  - why_it_matters: max 14 words
+  - policy_flag: true if related to RBI, SEBI, GST, Income Tax, Budget, or Ministry of Finance
+  - policy_note: brief compliance/investor note if policy_flag is true, else empty string
+  - cluster_id: assign the SAME integer cluster_id to headlines covering the exact same event; unique integers otherwise.
+
+India: {india_snap}
+Global: {global_snap}
 Sectors: {sector_snap}
-Top Headlines:
-{headlines}
+Headlines: {json.dumps(compact_articles, ensure_ascii=False)}"""
 
-Return ONLY the 3 bullets, one per line, without leading dashes or numbers."""
+        interaction = client.interactions.create(
+            model="gemini-2.5-flash",
+            input=prompt,
+            response_format={"type": "text", "mime_type": "application/json", "schema": schema},
+        )
+        raw_text = interaction.output_text
+        data = json.loads(raw_text)
 
-        resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        lines = [line.lstrip("-•*0123456789. ").strip() for line in (resp.text or "").splitlines() if line.strip()]
-        if len(lines) >= 3:
-            return lines[:3], "Gemini AI"
+        meta_map = {item["id"]: item for item in data.get("articles", [])}
+        clusters: dict[int, list[dict]] = {}
+        unclustered: list[dict] = []
+
+        for idx, a in enumerate(articles):
+            m = meta_map.get(idx)
+            if m:
+                a["sentiment"] = m.get("sentiment", a["sentiment"])
+                a["impact_score"] = max(1, min(5, int(m.get("impact_score", 2))))
+                a["event_type"] = m.get("event_type", a["category"])
+                a["why_it_matters"] = m.get("why_it_matters", "")
+                a["policy_flag"] = bool(m.get("policy_flag", False))
+                a["policy_note"] = m.get("policy_note", "")
+                cid = m.get("cluster_id")
+                if cid is not None:
+                    clusters.setdefault(cid, []).append(a)
+                else:
+                    unclustered.append(a)
+            else:
+                unclustered.append(a)
+
+        # Collapse clustered stories into a single lead card with related_sources
+        final_articles = []
+        for group in clusters.values():
+            group.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
+            lead = group[0]
+            if len(group) > 1:
+                lead["related_sources"] = [
+                    {"source": g["source"], "title": g["title"], "link": g["link"]}
+                    for g in group[1:]
+                ]
+            final_articles.append(lead)
+        final_articles.extend(unclustered)
+        final_articles.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
+
+        brief = data.get("executive_brief") or fallback_brief(india_data, global_data, articles, ticker_counts)
+        watch = data.get("what_to_watch") or default_watch
+
+        # Optional Morning Audio Brief via Gemini 3.8 Flash-Lite TTS
+        audio_ready = False
+        try:
+            script = "Good morning from AA Advisory. Here is your daily Markets brief. " + " ".join(brief[:3])
+            tts = client.interactions.create(
+                model="gemini-3.8-flash-lite-tts",
+                input=script,
+                response_format={"type": "audio"},
+            )
+            audio_bytes = None
+            for step in getattr(tts, "steps", []):
+                for part in getattr(step, "content", []):
+                    b64 = getattr(part, "data", None) or (part.get("data") if isinstance(part, dict) else None)
+                    if b64:
+                        audio_bytes = base64.b64decode(b64) if isinstance(b64, str) else b64
+                        break
+                if audio_bytes:
+                    break
+            if audio_bytes:
+                os.makedirs("data", exist_ok=True)
+                with open("data/brief.wav", "wb") as af:
+                    af.write(audio_bytes)
+                audio_ready = True
+        except Exception as te:
+            print(f"TTS audio brief skipped: {te}")
+
+        return final_articles, brief[:3], watch, "Gemini AI", audio_ready
+
     except Exception as e:
-        print(f"AI brief skipped ({e}); using fallback.")
-
-    return fallback_brief(india_data, global_data, articles, ticker_counts), "Rule-based"
+        print(f"AI enrichment skipped ({e}); using fallback.")
+        apply_policy_heuristics(articles)
+        return articles, fallback_brief(india_data, global_data, articles, ticker_counts), default_watch, "Rule-based", False
 
 
 def main():
@@ -322,17 +428,9 @@ def main():
 
     india_data = [india_quotes[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_quotes]
     global_data = [global_quotes[i["symbol"]] for i in INDICES_GLOBAL if i["symbol"] in global_quotes]
-    sectors_data = sorted(
-        [sector_quotes[s["symbol"]] for s in SECTORS if s["symbol"] in sector_quotes],
-        key=lambda x: x["change_pct"],
-        reverse=True,
-    )
+    sectors_data = sorted([sector_quotes[s["symbol"]] for s in SECTORS if s["symbol"] in sector_quotes], key=lambda x: x["change_pct"], reverse=True)
 
-    articles = []
-    seen_titles = set()
-    needed_symbols = {}
-    ticker_counts = Counter()
-
+    articles, seen_titles, needed_symbols, ticker_counts = [], set(), {}, Counter()
     for feed_info in RSS_FEEDS:
         parsed = feedparser.parse(feed_info["url"])
         for entry in parsed.entries[:18]:
@@ -342,7 +440,7 @@ def main():
             seen_titles.add(title.lower())
 
             raw_summary = strip_html(entry.get("summary", ""))
-            summary = clean_truncate(raw_summary, 180)
+            summary = clean_truncate(raw_summary, 185)
             text_lower = f"{title} {raw_summary}".lower()
 
             matched_tags = []
@@ -358,41 +456,41 @@ def main():
             elif any(w in text_lower for w in ["q1", "q2", "q3", "q4", "earnings", "net profit", "results", "revenue"]):
                 category = "Results"
 
-            published_iso = parse_iso_date(entry.get("published", ""))
-            sentiment = detect_sentiment(f"{title} {raw_summary}")
-
             articles.append({
                 "title": title,
                 "summary": summary,
                 "link": entry.get("link", "#"),
                 "source": feed_info["name"],
                 "category": category,
-                "sentiment": sentiment,
-                "published_iso": published_iso,
+                "sentiment": detect_sentiment(f"{title} {raw_summary}"),
+                "impact_score": 2,
+                "event_type": category,
+                "why_it_matters": "",
+                "policy_flag": False,
+                "policy_note": "",
+                "related_sources": [],
+                "published_iso": parse_iso_date(entry.get("published", "")),
                 "tickers": matched_tags[:4],
             })
 
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
-    articles = articles[:45]
+    articles = articles[:40]
 
     stock_quotes = fetch_quotes([(label, sym) for sym, label in needed_symbols.items()], include_stats=True)
     for article in articles:
         for tag in article["tickers"]:
             q = stock_quotes.get(tag["symbol"])
             if q:
-                tag["price"] = q["price"]
-                tag["change_pct"] = q["change_pct"]
+                tag["price"], tag["change_pct"] = q["price"], q["change_pct"]
+
+    articles, brief_bullets, what_to_watch, brief_source, audio_ready = run_ai_enrichment(
+        articles, india_data, global_data, sectors_data, ticker_counts
+    )
 
     advances = sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0)
     declines = sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)
-
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
-    top_gainers = [m for m in movers if m["change_pct"] > 0][:5]
-    top_losers = sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5]
-
-    weekly_movers = sorted(stock_quotes.values(), key=lambda x: x.get("week_pct", 0), reverse=True)
     signals = build_signals(stock_quotes)
-    brief_bullets, brief_source = build_ai_brief(india_data, global_data, sectors_data, articles, ticker_counts)
 
     payload = {
         "date": today_str,
@@ -404,12 +502,12 @@ def main():
         "breadth": {"advances": advances, "declines": declines},
         "signals": signals,
         "daily_brief": brief_bullets,
+        "what_to_watch": what_to_watch,
         "brief_source": brief_source,
+        "audio_available": audio_ready,
         "stock_quotes": stock_quotes,
-        "top_gainers": top_gainers,
-        "top_losers": top_losers,
-        "weekly_gainers": weekly_movers[:5],
-        "weekly_losers": sorted(weekly_movers, key=lambda x: x.get("week_pct", 0))[:5],
+        "top_gainers": [m for m in movers if m["change_pct"] > 0][:5],
+        "top_losers": sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5],
         "count": len(articles),
         "articles": articles,
     }
@@ -417,19 +515,14 @@ def main():
     os.makedirs("data/archive", exist_ok=True)
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-
-    archive_path = f"data/archive/{today_str}.json"
-    with open(archive_path, "w", encoding="utf-8") as f:
+    with open(f"data/archive/{today_str}.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
-    archive_files = sorted(
-        [fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")],
-        reverse=True,
-    )[:30]
+    archive_files = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
         json.dump({"dates": archive_files}, f, indent=2)
 
-    print(f"Saved {today_str} ({len(articles)} articles, {len(signals)} signals, breadth {advances}/{declines}).")
+    print(f"Saved {today_str}: {len(articles)} clustered stories, brief={brief_source}, audio={audio_ready}.")
 
 
 if __name__ == "__main__":
