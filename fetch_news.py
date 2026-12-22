@@ -137,6 +137,22 @@ def detect_sentiment(text: str) -> str:
     return "Neutral"
 
 
+def compute_rsi(closes: list[float], period: int = 14) -> float | None:
+    if len(closes) <= period:
+        return None
+    gains, losses = [], []
+    for i in range(1, len(closes)):
+        diff = closes[i] - closes[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_gain = sum(gains[-period:]) / period
+    avg_loss = sum(losses[-period:]) / period
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
+
+
 def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False) -> dict[str, dict]:
     out = {}
     for label, sym in symbol_list:
@@ -151,6 +167,7 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
             last_close = closes[-1]
             diff = last_close - prev_close
             pct = (diff / prev_close) * 100
+            week_pct = ((last_close - closes[-6]) / closes[-6]) * 100 if len(closes) >= 6 else pct
 
             entry = {
                 "label": label,
@@ -158,12 +175,23 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 "price": round(last_close, 2),
                 "change": round(diff, 2),
                 "change_pct": round(pct, 2),
+                "week_pct": round(week_pct, 2),
                 "spark_1w": closes[-7:],
                 "spark_1m": closes[-22:],
                 "spark_3m": closes[-66:],
             }
 
             if include_stats:
+                # 50-DMA & RSI
+                if len(closes) >= 50:
+                    dma50 = sum(closes[-50:]) / 50
+                    entry["dma_50"] = round(dma50, 2)
+                    entry["above_50dma"] = last_close >= dma50
+                rsi = compute_rsi(closes, 14)
+                if rsi is not None:
+                    entry["rsi_14"] = rsi
+
+                # 52-Week High / Low
                 try:
                     info = ticker.fast_info
                     w52_high = getattr(info, "year_high", None)
@@ -174,6 +202,7 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                 except Exception:
                     pass
 
+                # Volume Ratio
                 vols = hist["Volume"].dropna().tolist()
                 if len(vols) >= 10:
                     last_vol = float(vols[-1])
@@ -185,6 +214,43 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
         except Exception as e:
             print(f"Skipping {sym}: {e}")
     return out
+
+
+def build_signals(stock_quotes: dict[str, dict]) -> list[dict]:
+    signals = []
+    for sym, q in stock_quotes.items():
+        tags = []
+        rsi = q.get("rsi_14")
+        if rsi is not None and rsi >= 70:
+            tags.append({"name": "Overbought", "tone": "bear"})
+        elif rsi is not None and rsi <= 30:
+            tags.append({"name": "Oversold", "tone": "bull"})
+
+        if q.get("vol_ratio") and q["vol_ratio"] >= 1.5:
+            tags.append({"name": f"{q['vol_ratio']}x Vol", "tone": "amber"})
+
+        h52, l52, price = q.get("high_52w"), q.get("low_52w"), q["price"]
+        if h52 and price >= h52 * 0.97:
+            tags.append({"name": "Near 52W High", "tone": "bull"})
+        elif l52 and price <= l52 * 1.03:
+            tags.append({"name": "Near 52W Low", "tone": "bear"})
+
+        if q.get("above_50dma") is True:
+            tags.append({"name": "Above 50-DMA", "tone": "neutral"})
+        elif q.get("above_50dma") is False:
+            tags.append({"name": "Below 50-DMA", "tone": "neutral"})
+
+        if tags:
+            signals.append({
+                "label": q["label"],
+                "symbol": sym,
+                "price": q["price"],
+                "change_pct": q["change_pct"],
+                "rsi_14": rsi,
+                "vol_ratio": q.get("vol_ratio"),
+                "tags": tags,
+            })
+    return sorted(signals, key=lambda x: len(x["tags"]), reverse=True)[:18]
 
 
 def fallback_brief(india_data, global_data, articles, ticker_counts):
@@ -249,6 +315,10 @@ Return ONLY the 3 bullets, one per line, without leading dashes or numbers."""
 
 
 def main():
+    now_utc = datetime.now(timezone.utc)
+    today_str = now_utc.strftime("%Y-%m-%d")
+    is_weekend = now_utc.weekday() >= 5
+
     india_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
     global_quotes = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
     sector_quotes = fetch_quotes([(s["label"], s["symbol"]) for s in SECTORS])
@@ -316,30 +386,56 @@ def main():
                 tag["price"] = q["price"]
                 tag["change_pct"] = q["change_pct"]
 
+    # Market Breadth across tracked stocks
+    advances = sum(1 for q in stock_quotes.values() if q["change_pct"] >= 0)
+    declines = sum(1 for q in stock_quotes.values() if q["change_pct"] < 0)
+
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
     top_gainers = [m for m in movers if m["change_pct"] > 0][:5]
     top_losers = sorted([m for m in movers if m["change_pct"] < 0], key=lambda x: x["change_pct"])[:5]
 
+    weekly_movers = sorted(stock_quotes.values(), key=lambda x: x.get("week_pct", 0), reverse=True)
+    signals = build_signals(stock_quotes)
     brief_bullets, brief_source = build_ai_brief(india_data, global_data, sectors_data, articles, ticker_counts)
 
     payload = {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "date": today_str,
+        "updated_at": now_utc.isoformat(),
+        "is_weekend": is_weekend,
         "indices": india_data,
         "indices_global": global_data,
         "sectors": sectors_data,
+        "breadth": {"advances": advances, "declines": declines},
+        "signals": signals,
         "daily_brief": brief_bullets,
         "brief_source": brief_source,
         "stock_quotes": stock_quotes,
         "top_gainers": top_gainers,
         "top_losers": top_losers,
+        "weekly_gainers": weekly_movers[:5],
+        "weekly_losers": sorted(weekly_movers, key=lambda x: x.get("week_pct", 0))[:5],
         "count": len(articles),
         "articles": articles,
     }
 
-    os.makedirs("data", exist_ok=True)
+    os.makedirs("data/archive", exist_ok=True)
     with open("data/news.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(articles)} articles, {len(sectors_data)} sectors, brief={brief_source}.")
+
+    # Save dated archive snapshot
+    archive_path = f"data/archive/{today_str}.json"
+    with open(archive_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+    # Update data/index.json with list of available dates (newest first, up to 30)
+    archive_files = sorted(
+        [fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")],
+        reverse=True,
+    )[:30]
+    with open("data/index.json", "w", encoding="utf-8") as f:
+        json.dump({"dates": archive_files}, f, indent=2)
+
+    print(f"Saved {today_str} ({len(articles)} articles, {len(signals)} signals, breadth {advances}/{declines}).")
 
 
 if __name__ == "__main__":
