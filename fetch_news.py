@@ -205,7 +205,6 @@ def fetch_quotes(symbol_list: list[tuple[str, str]], include_stats: bool = False
                         entry["high_52w"], entry["low_52w"] = round(float(h), 2), round(float(l), 2)
                 except Exception:
                     pass
-                # Lightweight valuation snapshot (best-effort)
                 try:
                     info = ticker.info or {}
                     entry["pe"] = round(info["trailingPE"], 1) if isinstance(info.get("trailingPE"), (int, float)) else None
@@ -321,7 +320,6 @@ def compute_conviction_and_signals(stock_quotes: dict[str, dict], articles: list
         elif l52 and price <= l52 * 1.03:
             tags.append({"name": "Near 52W Low", "tone": "bear"})
 
-        # Price vs News Divergence
         rel_news = news_by_sym.get(sym, [])
         bull_n = sum(1 for a in rel_news if a.get("sentiment") == "Bullish")
         bear_n = sum(1 for a in rel_news if a.get("sentiment") == "Bearish")
@@ -369,6 +367,43 @@ def compute_follow_through(stock_quotes: dict[str, dict]) -> list[dict]:
                 diff_pct = round(((p_now - p_then) / p_then) * 100, 2)
                 out.append({"date": old_date, "label": stock_quotes[sym]["label"], "symbol": sym, "title": a["title"], "sentiment": a.get("sentiment", "Neutral"), "then": p_then, "now": p_now, "move_pct": diff_pct})
     return out[:6]
+
+
+def build_ipo_tracker(articles: list[dict]) -> dict:
+    # Seeded snapshot as of 22 Dec 2026 — update/extend as new IPOs open
+    ipos = [
+        # --- OPEN NOW ---
+        {"name": "Anjali Labtech", "board": "Mainboard", "status": "Open", "open": "18 Dec", "close": "22 Dec", "allotment": "23 Dec", "listing": "28 Dec", "price_band": "₹512 – ₹539", "lot_size": 27, "min_inv": "₹14,553", "subscription": "32.11x", "gmp": "+53%", "note": "Last day to apply"},
+        {"name": "NDR InvIT Trust", "board": "Mainboard", "status": "Open", "open": "18 Dec", "close": "22 Dec", "allotment": "24 Dec", "listing": "31 Dec", "price_band": "₹144 – ₹145", "lot_size": 100, "min_inv": "₹14,500", "subscription": "0.20x", "gmp": "—", "note": "Last day to apply"},
+        {"name": "Apar Advertisers", "board": "SME", "status": "Open", "open": "18 Dec", "close": "22 Dec", "allotment": "23 Dec", "listing": "28 Dec", "price_band": "₹71 – ₹75", "lot_size": 1600, "min_inv": "₹1,20,000", "subscription": "4.60x", "gmp": "—", "note": "Last day to apply"},
+        {"name": "Supreet Chemicals", "board": "Mainboard", "status": "Open", "open": "22 Dec", "close": "24 Dec", "allotment": "28 Dec", "listing": "30 Dec", "price_band": "₹134 – ₹142", "lot_size": 105, "min_inv": "₹14,910", "subscription": "0.60x", "gmp": "+9%", "note": "Bidding active"},
+        {"name": "Krishna Buildspace", "board": "Mainboard", "status": "Open", "open": "22 Dec", "close": "24 Dec", "allotment": "28 Dec", "listing": "30 Dec", "price_band": "₹129 – ₹136", "lot_size": 110, "min_inv": "₹14,960", "subscription": "0.24x", "gmp": "+5%", "note": "Bidding active"},
+        {"name": "Sagar Defence Engg.", "board": "Mainboard", "status": "Open", "open": "22 Dec", "close": "24 Dec", "allotment": "28 Dec", "listing": "30 Dec", "price_band": "₹93 – ₹98", "lot_size": 153, "min_inv": "₹14,994", "subscription": "0.08x", "gmp": "+1%", "note": "Bidding active"},
+        {"name": "Eco Fuel Systems", "board": "SME", "status": "Open", "open": "21 Dec", "close": "23 Dec", "allotment": "24 Dec", "listing": "29 Dec", "price_band": "₹102 – ₹108", "lot_size": 1200, "min_inv": "₹2,59,200", "subscription": "0.41x", "gmp": "—", "note": "Bidding active"},
+        {"name": "Neptune Holidays", "board": "SME", "status": "Open", "open": "21 Dec", "close": "23 Dec", "allotment": "24 Dec", "listing": "29 Dec", "price_band": "₹68 – ₹72", "lot_size": 1600, "min_inv": "₹2,30,400", "subscription": "0.03x", "gmp": "—", "note": "Bidding active"},
+        {"name": "Maharaja Polyfab", "board": "SME", "status": "Open", "open": "22 Dec", "close": "24 Dec", "allotment": "28 Dec", "listing": "30 Dec", "price_band": "₹84", "lot_size": 1600, "min_inv": "₹1,34,400", "subscription": "0.20x", "gmp": "0%", "note": "Fixed price issue"},
+        # --- UPCOMING ---
+        {"name": "Transline Technologies", "board": "Mainboard", "status": "Upcoming", "open": "28 Dec", "close": "30 Dec", "allotment": "31 Dec", "listing": "TBA", "price_band": "₹252 – ₹265", "lot_size": None, "min_inv": "—", "subscription": "—", "gmp": "+6.8%", "note": "₹429 Cr issue"},
+        {"name": "Shriram Food Industry", "board": "Mainboard", "status": "Upcoming", "open": "28 Dec", "close": "30 Dec", "allotment": "31 Dec", "listing": "TBA", "price_band": "₹52 – ₹57", "lot_size": None, "min_inv": "—", "subscription": "—", "gmp": "0%", "note": "₹150 Cr issue"},
+        {"name": "Oswal Cables", "board": "Mainboard", "status": "Upcoming", "open": "28 Dec", "close": "30 Dec", "allotment": "31 Dec", "listing": "TBA", "price_band": "₹100 – ₹106", "lot_size": None, "min_inv": "—", "subscription": "—", "gmp": "0%", "note": "₹435 Cr issue"},
+        # --- CLOSED / LISTING SOON ---
+        {"name": "Carlsberg India", "board": "Mainboard", "status": "Closed", "open": "17 Dec", "close": "21 Dec", "allotment": "22 Dec", "listing": "24 Dec", "price_band": "₹404 – ₹425", "lot_size": None, "min_inv": "—", "subscription": "64.68x", "gmp": "—", "note": "Listing 24 Dec"},
+        {"name": "Ujin Pharma", "board": "Mainboard", "status": "Closed", "open": "17 Dec", "close": "21 Dec", "allotment": "22 Dec", "listing": "24 Dec", "price_band": "₹145 – ₹153", "lot_size": None, "min_inv": "—", "subscription": "9.56x", "gmp": "—", "note": "Listing 24 Dec"},
+        {"name": "APPL Containers", "board": "Mainboard", "status": "Closed", "open": "17 Dec", "close": "21 Dec", "allotment": "22 Dec", "listing": "24 Dec", "price_band": "₹774 – ₹819", "lot_size": None, "min_inv": "—", "subscription": "8.48x", "gmp": "—", "note": "Listing 24 Dec"},
+        {"name": "Hotel Polo Towers", "board": "Mainboard", "status": "Closed", "open": "17 Dec", "close": "21 Dec", "allotment": "22 Dec", "listing": "24 Dec", "price_band": "₹255 – ₹268", "lot_size": None, "min_inv": "—", "subscription": "1.09x", "gmp": "—", "note": "Listing 24 Dec"},
+    ]
+
+    summary_2026 = {
+        "total_ipos": 357,
+        "mainboard": 142,
+        "sme": 215,
+        "funds_raised": "₹2,11,758 Cr",
+        "listed_in_profit_pct": "59%",
+        "avg_listing_gain": "+11.8%",
+        "avg_subscription": "58.85x",
+    }
+
+    return {"items": ipos, "summary_2026": summary_2026}
 
 
 def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts):
@@ -564,6 +599,7 @@ def main():
         "macro_regime": compute_macro_regime(india_data, global_data, breadth),
         "correlation": compute_correlation_matrix(india_data, global_data),
         "signals": signals, "events": events,
+        "ipo_tracker": build_ipo_tracker(articles),
         "follow_through": compute_follow_through(stock_quotes),
         "daily_brief": brief, "what_to_watch": watch, "brief_source": bsrc, "audio_available": audio_ok,
         "feed_health": feed_health,
@@ -581,7 +617,7 @@ def main():
     dates = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
         json.dump({"dates": dates}, f, indent=2)
-    print(f"Saved {today_str} | {len(articles)} stories | {len(signals)} signals | regime={payload['macro_regime']['label']}")
+    print(f"Saved {today_str} | {len(articles)} stories | {len(signals)} signals | {len(payload['ipo_tracker']['items'])} IPOs | regime={payload['macro_regime']['label']}")
 
 
 if __name__ == "__main__":
