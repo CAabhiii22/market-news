@@ -409,7 +409,7 @@
     }
     document.getElementById("theme-toggle").addEventListener("click", () => { const dark = !document.documentElement.classList.contains("dark"); setMarketTheme(dark); try { localStorage.setItem("mp_theme", dark ? "dark" : "light"); } catch {} });
     const audioEl = document.getElementById("brief-audio");
-    function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => b.textContent = "❚❚ Pause").catch(() => {}); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
+    function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => { b.textContent = "❚❚ Pause"; }).catch(() => { b.textContent = "Audio unavailable · retry"; }); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
     function htmlText(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
     function fmt(v, l = "") { return ((l === "GOLD" || l === "BRENT CRUDE") ? "$" : "") + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function getSeries(o, tf) { return (o && o[tf] && o[tf].length >= 2) ? o[tf] : ((o && o.spark_1w) || []); }
@@ -455,7 +455,9 @@
 
     function copyClientDigest(btn) {
       const text = `AA Advisory — Markets Digest (${snapshot.date || ""})\n\n` + (snapshot.daily_brief || []).map((b) => `• ${b}`).join("\n") + `\n\nNIFTY 50: ${indiaIndices[0]?.price ?? "—"} (${indiaIndices[0]?.change_pct >= 0 ? "+" : ""}${indiaIndices[0]?.change_pct?.toFixed(2) ?? "0"}%)\nRegime: ${snapshot.macro_regime?.label || "Neutral"}\n\nhttps://caabhiii22.github.io/market-news/`;
-      navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = o, 1400); });
+      const fallback = () => { openDrawer({eyebrow:"Client digest",title:"Copy market digest",bodyHTML:'<p>Automatic clipboard access is unavailable. Select and copy the text below.</p><textarea id="market-digest-copy" class="v2-field" style="width:100%;min-height:220px" readonly aria-label="Market digest">'+htmlText(text)+'</textarea>'});const field=document.getElementById("market-digest-copy");field.focus();field.select(); };
+      if(!navigator.clipboard?.writeText){fallback();return;}
+      navigator.clipboard.writeText(text).then(() => { const o = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = o, 1400); }).catch(fallback);
     }
 
     async function replayArchives() {
@@ -575,9 +577,9 @@
         eyebrow: type === "stock" ? "Equity" : type === "sector" ? `Sector · ${item.quadrant || ""}` : "Index",
         title: item.label, subtitle: `${fmt(item.price, item.label)} <span class="${up ? "text-emerald-500" : "text-rose-500"} ml-2">${up ? "+" : ""}${item.change_pct.toFixed(2)}%</span>`,
         actionLabel: type === "stock" ? (watchlist.includes(symbol) ? "Watching" : "Watch") : null,
-        onAction: type === "stock" ? () => { watchlist = watchlist.includes(symbol) ? watchlist.filter((s) => s !== symbol) : [...watchlist, symbol]; localStorage.setItem("mp_watchlist", JSON.stringify(watchlist)); document.getElementById("drawer-action-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch"; renderWatchlist(); } : null,
+        onAction: type === "stock" ? () => { watchlist = watchlist.includes(symbol) ? watchlist.filter((s) => s !== symbol) : [...watchlist, symbol]; window.marketsV2?.savePreference("mp_watchlist",watchlist); document.getElementById("drawer-action-btn").textContent = watchlist.includes(symbol) ? "Watching" : "Watch"; renderWatchlist(); } : null,
         action2Label: type === "stock" ? (compareList.includes(symbol) ? "In Compare" : "+ Compare") : null,
-        onAction2: type === "stock" ? () => { compareList = compareList.includes(symbol) ? compareList.filter((s) => s !== symbol) : [...compareList.slice(-3), symbol]; localStorage.setItem("mp_compare", JSON.stringify(compareList)); document.getElementById("compare-count").textContent = compareList.length; document.getElementById("drawer-action2-btn").textContent = compareList.includes(symbol) ? "In Compare" : "+ Compare"; } : null,
+        onAction2: type === "stock" ? () => { compareList = compareList.includes(symbol) ? compareList.filter((s) => s !== symbol) : [...compareList.slice(-3), symbol]; window.marketsV2?.savePreference("mp_compare",compareList); document.getElementById("compare-count").textContent = compareList.length; document.getElementById("drawer-action2-btn").textContent = compareList.includes(symbol) ? "In Compare" : "+ Compare"; } : null,
         bodyHTML: `<div class="h-24">${makeSpark(getSeries(item, activeTimeframe), up, 90)}</div>${fundHTML}`
       });
     }
@@ -723,10 +725,10 @@
       send("ready");
     })();
   </script>
-  <script src="markets-v2.js" defer></script>
+  <script src="markets-v2.js?v=6.1.1" defer></script>
   <script src="markets-v3.js?v=6.0.1" defer></script>
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>
-  <script src="markets-v6.js?v=6.1.0" defer></script>
+  <script src="markets-v6.js?v=6.1.1" defer></script>
 </body>
 </html>

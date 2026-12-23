@@ -10,8 +10,10 @@
   const pct = (v) => num(v) ? (v > 0 ? "+" : "") + fix(v) + "%" : "—";
   const tone = (v) => !num(v) || v === 0 ? "v2-muted" : v > 0 ? "v2-up" : "v2-down";
   const arr = v => Array.isArray(v) ? v : [];
-  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
-  const write = (key, value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { notify("Storage is unavailable; changes are temporary."); return false; } };
+  let storageAvailable = true;
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { storageAvailable=false; return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { storageAvailable=false; notify("Browser storage is unavailable; changes are temporary. Export Setup to keep a backup."); return false; } };
+  const storageNote = () => storageAvailable ? "" : '<p class="v2-note" role="status">Browser storage is blocked; changes are temporary. Export Setup (JSON) from search to keep a backup.</p>';
   const safeUrl = v => { try { const u = new URL(v); return ["http:","https:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
   const opt = (v,l,cur) => '<option value="'+esc(v)+'"'+(v===cur?" selected":"")+'>'+esc(l)+'</option>';
   const select = (id, label, options, current) => '<label>'+esc(label)+'<select class="v2-field" id="'+id+'">'+options.map(([v,l])=>opt(v,l,current)).join("")+'</select></label>';
@@ -21,6 +23,16 @@
   const link = (s,txt) => '<button type="button" class="v2-link" data-entity="'+esc(s)+'">'+esc(txt)+'</button>';
   const title = (text) => '<h3 class="v2-section-title">'+esc(text)+'</h3>';
   const panel = $("v2-panel");
+  try { const key="mp_v2_storage_probe"; localStorage.setItem(key,"1");localStorage.removeItem(key); } catch { storageAvailable=false; }
+  function cleanScreen(raw={}){
+    const f=raw&&typeof raw==="object"?raw:{};
+    const allowed=(k,values,def)=>values.includes(f[k])?f[k]:def;
+    return {q:typeof f.q==="string"?f.q.slice(0,250):"",min:num(f.min)?Math.max(0,Math.min(100,f.min)):0,
+      beta:allowed("beta",["all","low","high"],"all"),trend:allowed("trend",["all","above","below"],"all"),
+      sentiment:allowed("sentiment",["all","Bullish","Bearish","Neutral","No coverage"],"all"),
+      signal:allowed("signal",["all","Divergence","Overbought","Oversold","Vol"],"all"),sector:typeof f.sector==="string"?f.sector:"all",
+      sort:allowed("sort",["label","change_pct","week_pct","month_pct","conviction","beta","rsi_14","pe","vol_30d"],"conviction"),desc:typeof f.desc==="boolean"?f.desc:true};
+  }
   const state = {
     view:"chart", symbol:"^NSEI", overlay:"", timeframe:"spark_3m", chartMode:"price", ma:"none", zoom:100, offset:100, chartCursor:null,
     heatMetric:"change_pct", heatSort:"desc", corrWindow:"3m", corrPair:null, rotationTrails:true,
@@ -29,7 +41,7 @@
     holdingRows:arr(read("mp_v2_holdings",[])).filter(h=>h && typeof h.symbol==="string" && num(h.qty) && h.qty>0 && num(h.cost) && h.cost>=0),
     alerts:arr(read("mp_v2_alerts",[])).filter(a=>a && typeof a.symbol==="string" && num(a.threshold) && ["above","below","move","score"].includes(a.rule)),
     presets:arr(read("mp_v2_presets",[])).filter(p=>p && typeof p.name==="string" && p.filter && typeof p.filter==="object"),
-    shock:-5, archiveFrom:"", archiveTo:"", replay:false, speed:1200, selected:"latest", loading:false, error:"", latestStamp:"", liveSnapshot:null, history:[], historyLoading:false, historyFailed:0,
+    shock:-5, archiveFrom:"", archiveTo:"", replay:false, speed:1200, selected:"latest", displayedSelection:"latest", loading:false, error:"", latestStamp:"", liveSnapshot:null, history:[], historyLoading:false, historyFailed:0,
     layout:arr(read("mp_v2_layout",[]))
   };
   // Shared helpers preserve the original data and controls.
@@ -55,12 +67,26 @@
   }
   function download(name,data,mime="application/json") {
     const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement("a");
-    a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   let toastTimer;
   function notify(msg){let n=$("v2-toast");if(!n){n=document.createElement("div");n.id="v2-toast";n.className="v2-toast";n.setAttribute("role","status");document.body.append(n);}n.textContent=msg;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,3800);}
   function go(view,scroll=true){if(!["chart","screener","heatmap","rotation","correlation","portfolio","history","alerts"].includes(view))return;window.marketsV3Navigate?.("research",{scroll:false});state.view=view;document.querySelectorAll("#v2-nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===view)));renderPanel();if(scroll)$("research-workspace").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion)").matches?"auto":"smooth"});}
-  function renderPanel(){if(!snapshot.date){panel.innerHTML=empty(state.error||"Loading market snapshot…");return;}const f={chart:renderChart,screener:renderScreener,heatmap:renderHeatmap,rotation:renderRotation,correlation:renderCorrelation,portfolio:renderPortfolio,history:renderHistory,alerts:renderAlerts}[state.view];f(panel);}
+  function renderPanel(preserveDraft=false){
+    if(!snapshot.date){panel.innerHTML=empty(state.error||"Loading market snapshot…");return;}
+    const f={chart:renderChart,screener:renderScreener,heatmap:renderHeatmap,rotation:renderRotation,correlation:renderCorrelation,portfolio:renderPortfolio,history:renderHistory,alerts:renderAlerts}[state.view];
+    // An automatic snapshot refresh must not discard an in-progress holding or alert.
+    const draft=preserveDraft?[...panel.querySelectorAll("#v2-holding-form input,#v2-holding-form select,#v2-alert-form input,#v2-alert-form select")].map(el=>[el.id||el.name,el.value,el===document.activeElement]):[];
+    try{
+      const fullscreen=$("v2-dialog");
+      if(state.view==="chart"&&fullscreen?.open&&fullscreen.getAttribute("aria-label")==="Chart explorer"){renderChart(fullscreen.querySelector(".v2-dialog-host"),true);return;}
+      f(panel);
+      for(const [key,value,focused] of draft){
+        const el=panel.querySelector("#"+CSS.escape(key))||panel.querySelector('[name="'+CSS.escape(key)+'"]');
+        if(el&&(el.tagName!=="SELECT"||[...el.options].some(o=>o.value===value))){el.value=value;if(focused)el.focus({preventScroll:true});}
+      }
+    }catch(error){console.error("Markets research view failed",state.view,error);panel.innerHTML=empty("This research view could not be displayed. Try switching views or refreshing the snapshot.")+button("Retry view","retry-view");panel.querySelector('[data-act="retry-view"]').onclick=()=>renderPanel();}
+  }
 
   // Daily observations have actual session dates in v2. V1 data is never assigned invented dates.
   const windowCount={"spark_1w":7,"spark_1m":22,"spark_3m":66,"6m":132};
@@ -163,13 +189,13 @@
   // Screen all priced tracked equities, not just signal cards.
   const screenColumns=[["label","Security"],["change_pct","1D"],["week_pct","1W"],["month_pct","1M"],["conviction","Score"],["beta","Beta"],["rsi_14","RSI"],["pe","P/E"],["vol_30d","Vol."]];
   function filteredStocks(){
-    const f=state.screen,q=f.q.toLowerCase().trim();
+    const f=state.screen,q=String(f.q||"").toLowerCase().trim();
     let list=Object.values(stockQuotes).filter(x=>(!q||(x.label+" "+x.symbol+" "+(x.company_name||"")).toLowerCase().includes(q))&&(!f.min||(num(x.conviction)&&x.conviction>=f.min))&&(f.beta==="all"||num(x.beta)&&(f.beta==="low"?x.beta<1:x.beta>=1))&&(f.trend==="all"||(f.trend==="above"?x.above_50dma===true:x.above_50dma===false))&&(f.sentiment==="all"||sentiment(x.symbol)===f.sentiment)&&(f.signal==="all"||tags(x.symbol).some(t=>t.includes(f.signal)))&&(f.sector==="all"||(x.sector||"Unclassified")===f.sector));
     const key=f.sort;return list.sort((a,b)=>{const av=a[key],bv=b[key];if(av==null)return bv==null?0:1;if(bv==null)return -1;return (typeof av==="string"?av.localeCompare(bv):av-bv)*(f.desc?-1:1);});
   }
   function renderScreener(root){
     const f=state.screen,sectorOptions=[...new Set(Object.values(stockQuotes).map(x=>x.sector||"Unclassified"))].sort();
-    root.innerHTML='<div class="v2-toolbar"><label>Search<input id="v2-sq" type="search" class="v2-field" placeholder="Name or symbol" value="'+esc(f.q)+'"></label><label>Min. score <span id="v2-min-label">'+f.min+'</span><input id="v2-min" class="v2-field" type="range" min="0" max="100" step="5" value="'+f.min+'"></label>'+select("v2-beta","Beta",[["all","Any"],["low","Below 1"],["high","1 or higher"]],f.beta)+select("v2-trend","Trend",[["all","Any"],["above","Above 50-DMA"],["below","Below 50-DMA"]],f.trend)+select("v2-sentiment","News",[["all","Any"],["Bullish","Bullish"],["Bearish","Bearish"],["Neutral","Neutral"],["No coverage","No coverage"]],f.sentiment)+select("v2-signal","Signal",[["all","Any"],["Divergence","Divergence"],["Overbought","Overbought"],["Oversold","Oversold"],["Vol","Volume"]],f.signal)+select("v2-sector","Sector",[["all","Any"],...sectorOptions.map(x=>[x,x])],f.sector)+'</div><div class="v2-toolbar">'+button("Reset","screen-reset")+button("Save preset","screen-save")+select("v2-preset","Saved filters",[["","Select preset"],...state.presets.map((p,i)=>[String(i),p.name])],"")+button("Delete preset","screen-delete")+button("Export CSV","screen-csv")+'</div><div id="v2-screen-results"></div>';
+    root.innerHTML=storageNote()+'<div class="v2-toolbar"><label>Search<input id="v2-sq" type="search" class="v2-field" placeholder="Name or symbol" value="'+esc(f.q)+'"></label><label>Min. score <span id="v2-min-label">'+f.min+'</span><input id="v2-min" class="v2-field" type="range" min="0" max="100" step="5" value="'+f.min+'"></label>'+select("v2-beta","Beta",[["all","Any"],["low","Below 1"],["high","1 or higher"]],f.beta)+select("v2-trend","Trend",[["all","Any"],["above","Above 50-DMA"],["below","Below 50-DMA"]],f.trend)+select("v2-sentiment","News",[["all","Any"],["Bullish","Bullish"],["Bearish","Bearish"],["Neutral","Neutral"],["No coverage","No coverage"]],f.sentiment)+select("v2-signal","Signal",[["all","Any"],["Divergence","Divergence"],["Overbought","Overbought"],["Oversold","Oversold"],["Vol","Volume"]],f.signal)+select("v2-sector","Sector",[["all","Any"],...sectorOptions.map(x=>[x,x])],f.sector)+'</div><div class="v2-toolbar">'+button("Reset","screen-reset")+button("Save preset","screen-save")+select("v2-preset","Saved filters",[["","Select preset"],...state.presets.map((p,i)=>[String(i),p.name])],"")+button("Delete preset","screen-delete")+button("Export CSV","screen-csv")+'</div><div id="v2-screen-results"></div>';
     const results=root.querySelector("#v2-screen-results");
     function update(){
       const rows=filteredStocks();results.innerHTML='<p class="v2-note">'+rows.length+' of '+Object.keys(stockQuotes).length+' tracked equities · click a heading to sort</p><div class="v2-scroll"><table class="v2-table"><thead><tr>'+screenColumns.map(([k,l])=>'<th scope="col" aria-sort="'+(f.sort===k?(f.desc?"descending":"ascending"):"none")+'"><button type="button" data-sort="'+k+'">'+l+(f.sort===k?(f.desc?" ↓":" ↑"):"")+'</button></th>').join("")+'<th>News / Signals</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+link(x.symbol,x.label)+'</td>'+screenColumns.slice(1).map(([k])=>'<td class="'+(k.endsWith("_pct")?tone(x[k]):"")+'">'+esc(k.endsWith("_pct")?pct(x[k]):fix(x[k],["conviction","rsi_14","vol_30d"].includes(k)?1:2))+'</td>').join("")+'<td title="'+esc(tags(x.symbol).join(" · "))+'">'+esc(sentiment(x.symbol)+(tags(x.symbol).some(t=>t.includes("Divergence"))?" · Divergence":""))+'</td></tr>').join("")+(rows.length?"":'<tr><td colspan="10">'+empty("No equities match these filters.")+'</td></tr>')+'</tbody></table></div>';
@@ -180,9 +206,9 @@
     root.querySelector('[data-act="screen-reset"]').onclick=()=>{Object.assign(f,{q:"",min:0,beta:"all",trend:"all",sentiment:"all",signal:"all",sector:"all",sort:"conviction",desc:true});renderScreener(root);};
     root.querySelector('[data-act="screen-save"]').onclick=()=>showDialog("Save screener preset",host=>{
       host.innerHTML='<form><label class="v2-label">Preset name<input class="v2-field" maxlength="40" required id="v2-preset-name"></label><button class="v2-button primary" style="margin-top:12px">Save</button></form>';
-      host.querySelector("form").onsubmit=e=>{e.preventDefault();const name=host.querySelector("input").value.trim();if(!name)return;state.presets=[...state.presets.filter(p=>p.name!==name),{name,filter:{...f}}].slice(-20);write("mp_v2_presets",state.presets);$("v2-dialog").close();renderScreener(root);notify("Preset saved.");};
+      host.querySelector("form").onsubmit=e=>{e.preventDefault();const name=host.querySelector("input").value.trim();if(!name)return;state.presets=[...state.presets.filter(p=>p.name!==name),{name,filter:{...f}}].slice(-20);const saved=write("mp_v2_presets",state.presets);$("v2-dialog").close();renderScreener(root);if(saved)notify("Preset saved.");};
     });
-    root.querySelector("#v2-preset").onchange=e=>{const p=state.presets[Number(e.target.value)];if(e.target.value!==""&&p){Object.assign(f,p.filter);renderScreener(root);root.querySelector("#v2-preset").value=String(state.presets.indexOf(p));}};
+    root.querySelector("#v2-preset").onchange=e=>{const p=state.presets[Number(e.target.value)];if(e.target.value!==""&&p){Object.assign(f,cleanScreen(p.filter));renderScreener(root);root.querySelector("#v2-preset").value=String(state.presets.indexOf(p));}};
     root.querySelector('[data-act="screen-delete"]').onclick=()=>{const v=root.querySelector("#v2-preset").value;if(v==="")return notify("Select a preset first.");state.presets.splice(Number(v),1);write("mp_v2_presets",state.presets);renderScreener(root);};
     root.querySelector('[data-act="screen-csv"]').onclick=()=>csv("markets-screener-"+snapshot.date+".csv",[screenColumns.map(x=>x[1]).concat("News","Signals"),...filteredStocks().map(x=>screenColumns.map(([k])=>x[k]).concat(sentiment(x.symbol),tags(x.symbol).join("; ")))]);
   }
@@ -240,10 +266,10 @@
 
   function portfolioStats(){
     let valid=[],missing=[],cost=0;
-    state.holdingRows.forEach((h,i)=>{const q=stockQuotes[h.symbol];const row={...h,i,q,value:q&&num(q.price)?q.price*h.qty:null,basis:h.qty*h.cost};cost+=row.basis;(num(row.value)?valid:missing).push(row);});
+    state.holdingRows.forEach((h,i)=>{const q=stockQuotes[h.symbol];const row={...h,i,q,value:q&&num(q.price)&&q.price>0?q.price*h.qty:null,basis:h.qty*h.cost};cost+=row.basis;(num(row.value)?valid:missing).push(row);});
     let value=valid.reduce((s,h)=>s+h.value,0),knownCost=valid.reduce((s,h)=>s+h.basis,0),pnl=value-knownCost,allValued=missing.length===0&&valid.length>0;
     let betaRows=valid.filter(h=>num(h.q.beta)),betaValue=betaRows.reduce((s,h)=>s+h.value,0),beta=betaValue?betaRows.reduce((s,h)=>s+h.value*h.q.beta,0)/betaValue:null;
-    const bySector={};valid.forEach(h=>{const sector=h.q.sector||"Unclassified";bySector[sector]=(bySector[sector]||0)+h.value;});
+    const bySector=Object.create(null);valid.forEach(h=>{const sector=h.q.sector||"Unclassified";bySector[sector]=(bySector[sector]||0)+h.value;});
     let series=[];if(allValued&&valid.every(h=>fullSeries(h.q).length>=11)){
       // Current weights, rebalanced daily for a hypothetical historical risk estimate.
       const maps=valid.map(h=>new Map(fullSeries(h.q).map(x=>[x.date,x.v]))),dates=[...maps[0].keys()].filter(d=>maps.every(m=>m.has(d))).sort().slice(-66);
@@ -254,10 +280,10 @@
   }
   function renderPortfolio(root){
     const st=portfolioStats(),holdings=state.holdingRows,opts=assetOptions(true);
-    root.innerHTML='<p class="v2-note">Holdings are stored only in this browser. Values use the selected snapshot; this is an analytical mark-to-market tool, not order execution.</p><div class="v2-grid">'+metric("Priced market value",st.valid.length?"₹"+fix(st.value):"—")+metric("Recorded investment",holdings.length?"₹"+fix(st.cost):"—")+metric("Priced unrealized P/L",st.valid.length?"₹"+fix(st.pnl):"—",tone(st.pnl))+metric("Priced return",pct(st.returnPct),tone(st.returnPct))+metric("Top position weight",st.value?fix(Math.max(...st.valid.map(h=>h.value))/st.value*100,1)+"%":"—")+metric("Beta (covered)",fix(st.beta))+metric("Est. annualized vol.",num(st.vol)?fix(st.vol,1)+"%":"—")+'</div><form id="v2-holding-form" class="v2-toolbar">'+select("v2-holding-symbol","Security",opts,opts[0]?.[0]||"")+'<label>Quantity<input class="v2-field" name="qty" type="number" min="0.000001" step="any" required placeholder="Shares"></label><label>Avg. cost ₹<input class="v2-field" name="cost" type="number" min="0" step="any" required placeholder="Per share"></label><button class="v2-button primary" type="submit">Add / update holding</button></form><div id="v2-holding-error" class="v2-formerror" role="status"></div><div class="v2-scroll"><table class="v2-table"><thead><tr><th>Security</th><th>Qty</th><th>Avg cost ₹</th><th>Value ₹</th><th>P/L ₹</th><th>Weight</th><th></th></tr></thead><tbody>'+holdings.map((h,i)=>{let q=stockQuotes[h.symbol],val=q&&num(q.price)?q.price*h.qty:null,pl=num(val)?val-h.qty*h.cost:null;return '<tr><td>'+link(h.symbol,q?.label||h.symbol)+'</td><td>'+fix(h.qty,2)+'</td><td>'+fix(h.cost)+'</td><td>'+fix(val)+'</td><td class="'+tone(pl)+'">'+fix(pl)+'</td><td>'+((num(val)&&st.value)?fix(val/st.value*100,1)+"%":"—")+'</td><td><button class="v2-button" data-edit-holding="'+i+'">Edit</button> <button class="v2-button" data-remove-holding="'+i+'">Remove</button></td></tr>';}).join("")+(holdings.length?"":'<tr><td colspan="7">'+empty("Add a holding to analyze exposure and risk.")+'</td></tr>')+'</tbody></table></div><div class="v2-split"><div>'+title("Sector exposure")+Object.entries(st.bySector).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="v2-row"><span>'+esc(k)+'</span><strong>'+fix(100*v/st.value,1)+'%</strong></div><div class="v2-progress"><i style="width:'+100*v/st.value+'%"></i></div>').join("")+(!st.valid.length?empty("No priced exposure."):"")+'</div><div>'+title("Benchmark shock scenario")+'<label class="v2-label">Nifty 50 shock <strong id="v2-shock-value">'+pct(state.shock)+'</strong><input type="range" id="v2-shock" class="v2-field" min="-20" max="20" step=".5" value="'+state.shock+'"></label><div id="v2-scenario" class="v2-grid"></div><p class="v2-note">Linear beta sensitivity on covered positions only; not a forecast or full stress test.</p></div></div><p class="v2-note">'+st.missing.length+' holdings unpriced; '+(st.value?fix(st.betaValue/st.value*100,1):"0")+'% of priced value has beta coverage. Cost return excludes dividends, fees and taxes. Historical volatility uses current weights and aligned dated returns; missing coverage is not filled.</p>'+button("Export holdings CSV","portfolio-csv");
+    root.innerHTML=storageNote()+'<p class="v2-note">Holdings are stored only in this browser. Values use the selected snapshot; this is an analytical mark-to-market tool, not order execution.</p><div class="v2-grid">'+metric("Priced market value",st.valid.length?"₹"+fix(st.value):"—")+metric("Recorded investment",holdings.length?"₹"+fix(st.cost):"—")+metric("Priced unrealized P/L",st.valid.length?"₹"+fix(st.pnl):"—",tone(st.pnl))+metric("Priced return",pct(st.returnPct),tone(st.returnPct))+metric("Top position weight",st.value?fix(Math.max(...st.valid.map(h=>h.value))/st.value*100,1)+"%":"—")+metric("Beta (covered)",fix(st.beta))+metric("Est. annualized vol.",num(st.vol)?fix(st.vol,1)+"%":"—")+'</div><form id="v2-holding-form" class="v2-toolbar">'+select("v2-holding-symbol","Security",opts,opts[0]?.[0]||"")+'<label>Quantity<input class="v2-field" name="qty" type="number" min="0.000001" step="any" required placeholder="Shares"></label><label>Avg. cost ₹<input class="v2-field" name="cost" type="number" min="0" step="any" required placeholder="Per share"></label><button class="v2-button primary" type="submit">Add / update holding</button></form><div id="v2-holding-error" class="v2-formerror" role="status"></div><div class="v2-scroll"><table class="v2-table"><thead><tr><th>Security</th><th>Qty</th><th>Avg cost ₹</th><th>Value ₹</th><th>P/L ₹</th><th>Weight</th><th></th></tr></thead><tbody>'+holdings.map((h,i)=>{let q=stockQuotes[h.symbol],val=q&&num(q.price)&&q.price>0?q.price*h.qty:null,pl=num(val)?val-h.qty*h.cost:null;return '<tr><td>'+link(h.symbol,q?.label||h.symbol)+'</td><td>'+fix(h.qty,2)+'</td><td>'+fix(h.cost)+'</td><td>'+fix(val)+'</td><td class="'+tone(pl)+'">'+fix(pl)+'</td><td>'+((num(val)&&st.value)?fix(val/st.value*100,1)+"%":"—")+'</td><td><button class="v2-button" data-edit-holding="'+i+'">Edit</button> <button class="v2-button" data-remove-holding="'+i+'">Remove</button></td></tr>';}).join("")+(holdings.length?"":'<tr><td colspan="7">'+empty("Add a holding to analyze exposure and risk.")+'</td></tr>')+'</tbody></table></div><div class="v2-split"><div>'+title("Sector exposure")+Object.entries(st.bySector).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="v2-row"><span>'+esc(k)+'</span><strong>'+fix(100*v/st.value,1)+'%</strong></div><div class="v2-progress"><i style="width:'+100*v/st.value+'%"></i></div>').join("")+(!st.valid.length?empty("No priced exposure."):"")+'</div><div>'+title("Benchmark shock scenario")+'<label class="v2-label">Nifty 50 shock <strong id="v2-shock-value">'+pct(state.shock)+'</strong><input type="range" id="v2-shock" class="v2-field" min="-20" max="20" step=".5" value="'+state.shock+'"></label><div id="v2-scenario" class="v2-grid"></div><p class="v2-note">Linear beta sensitivity on covered positions only; not a forecast or full stress test.</p></div></div><p class="v2-note">'+st.missing.length+' holdings unpriced; '+(st.value?fix(st.betaValue/st.value*100,1):"0")+'% of priced value has beta coverage. Cost return excludes dividends, fees and taxes. Historical volatility uses current weights and aligned dated returns; missing coverage is not filled.</p>'+button("Export holdings CSV","portfolio-csv");
     const form=root.querySelector("form"),err=root.querySelector("#v2-holding-error"),symbol=form.querySelector("select");
-    form.onsubmit=e=>{e.preventDefault();const q=Number(form.elements.qty.value),c=Number(form.elements.cost.value),s=symbol.value;if(!stockQuotes[s]||!num(q)||q<=0||!num(c)||c<0){err.textContent="Enter a tracked security, positive quantity and non-negative cost.";return;}
-      state.holdingRows=[...holdings.filter(h=>h.symbol!==s),{symbol:s,qty:q,cost:c}];write("mp_v2_holdings",state.holdingRows);renderPortfolio(root);};
+    form.onsubmit=e=>{e.preventDefault();const q=form.elements.qty.valueAsNumber,c=form.elements.cost.valueAsNumber,s=symbol.value;if(!stockQuotes[s]||!num(q)||q<=0||!num(c)||c<0||!num(q*c)||!num(q*stockQuotes[s].price)){err.textContent="Enter a tracked security, positive quantity and non-negative cost.";return;}
+      state.holdingRows=[...holdings.filter(h=>h.symbol!==s),{symbol:s,qty:q,cost:c}];const saved=write("mp_v2_holdings",state.holdingRows);renderPortfolio(root);if(saved)notify("Holding saved.");};
     root.querySelectorAll("[data-remove-holding]").forEach(b=>b.onclick=()=>{state.holdingRows.splice(Number(b.dataset.removeHolding),1);write("mp_v2_holdings",state.holdingRows);renderPortfolio(root);});
     root.querySelectorAll("[data-edit-holding]").forEach(b=>b.onclick=()=>{const h=holdings[Number(b.dataset.editHolding)];if(!stockQuotes[h.symbol])return notify("Security is unavailable in this snapshot; edit when priced.");symbol.value=h.symbol;form.elements.qty.value=h.qty;form.elements.cost.value=h.cost;form.elements.qty.focus();});
     function scenario(){root.querySelector("#v2-shock-value").textContent=pct(state.shock);const est=num(st.beta)?st.beta*state.shock/100*st.betaValue:null;root.querySelector("#v2-scenario").innerHTML=metric("Estimated P/L",num(est)?"₹"+fix(est):"—",tone(est))+metric("Covered value","₹"+fix(st.betaValue));}
@@ -274,14 +300,14 @@
   }
   function renderAlerts(root){
     const opts=assetOptions(),a=state.alerts;
-    root.innerHTML='<p class="v2-note">Alerts evaluate new latest snapshots while this page is open. They do not run in the background or use push notifications. Historical replay never triggers alerts.</p><form class="v2-toolbar" id="v2-alert-form">'+select("v2-alert-symbol","Instrument",opts,opts[0]?.[0]||"")+select("v2-alert-rule","Condition",[["above","Price ≥"],["below","Price ≤"],["move","Absolute 1D move ≥ %"],["score","Conviction ≥"]],"above")+'<label>Threshold<input class="v2-field" type="number" name="threshold" min="0" step="any" required></label><button class="v2-button primary">Create alert</button></form><div class="v2-formerror" id="v2-alert-error" role="status"></div><div class="v2-scroll"><table class="v2-table"><thead><tr><th>Instrument</th><th>Condition</th><th>State</th><th>Last triggered</th><th></th></tr></thead><tbody>'+a.map((x,i)=>'<tr><td>'+link(x.symbol,asset(x.symbol)?.label||x.symbol)+'</td><td>'+esc({above:"Price ≥",below:"Price ≤",move:"|1D| ≥",score:"Score ≥"}[x.rule])+' '+fix(x.threshold)+(x.rule==="move"?"%":"")+'</td><td>'+esc(x.active===false?"Paused":x.met?"Met":"Armed")+'</td><td>'+esc(x.last?new Date(x.last).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}):"—")+'</td><td><button class="v2-button" data-toggle-alert="'+i+'">'+(x.active===false?"Resume":"Pause")+'</button> <button class="v2-button" data-remove-alert="'+i+'">Remove</button></td></tr>').join("")+(a.length?"":'<tr><td colspan="5">'+empty("No price or signal alerts configured.")+'</td></tr>')+'</tbody></table></div>';
-    const form=root.querySelector("form");form.onsubmit=e=>{e.preventDefault();const symbol=root.querySelector("#v2-alert-symbol").value,rule=root.querySelector("#v2-alert-rule").value,t=Number(form.elements.threshold.value);if(!asset(symbol)||!num(t)||t<0||(rule==="score"&&(!stockQuotes[symbol]||t>100))){root.querySelector("#v2-alert-error").textContent="Enter a valid threshold; score alerts require an equity and a score up to 100.";return;} state.alerts.push({symbol,rule,threshold:t,active:true,met:false});write("mp_v2_alerts",state.alerts);renderAlerts(root);};
+    root.innerHTML=storageNote()+'<p class="v2-note">Alerts evaluate new latest snapshots while this page is open. They do not run in the background or use push notifications. Historical replay never triggers alerts.</p><form class="v2-toolbar" id="v2-alert-form">'+select("v2-alert-symbol","Instrument",opts,opts[0]?.[0]||"")+select("v2-alert-rule","Condition",[["above","Price ≥"],["below","Price ≤"],["move","Absolute 1D move ≥ %"],["score","Conviction ≥"]],"above")+'<label>Threshold<input class="v2-field" type="number" name="threshold" min="0" step="any" required></label><button class="v2-button primary">Create alert</button></form><div class="v2-formerror" id="v2-alert-error" role="status"></div><div class="v2-scroll"><table class="v2-table"><thead><tr><th>Instrument</th><th>Condition</th><th>State</th><th>Last triggered</th><th></th></tr></thead><tbody>'+a.map((x,i)=>'<tr><td>'+link(x.symbol,asset(x.symbol)?.label||x.symbol)+'</td><td>'+esc({above:"Price ≥",below:"Price ≤",move:"|1D| ≥",score:"Score ≥"}[x.rule])+' '+fix(x.threshold)+(x.rule==="move"?"%":"")+'</td><td>'+esc(x.active===false?"Paused":x.met?"Met":"Armed")+'</td><td>'+esc(x.last?new Date(x.last).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}):"—")+'</td><td><button class="v2-button" data-toggle-alert="'+i+'">'+(x.active===false?"Resume":"Pause")+'</button> <button class="v2-button" data-remove-alert="'+i+'">Remove</button></td></tr>').join("")+(a.length?"":'<tr><td colspan="5">'+empty("No price or signal alerts configured.")+'</td></tr>')+'</tbody></table></div>';
+    const form=root.querySelector("form");form.onsubmit=e=>{e.preventDefault();const symbol=root.querySelector("#v2-alert-symbol").value,rule=root.querySelector("#v2-alert-rule").value,t=form.elements.threshold.valueAsNumber;if(!asset(symbol)||!num(t)||t<0||(rule==="score"&&(!stockQuotes[symbol]||t>100))){root.querySelector("#v2-alert-error").textContent="Enter a valid threshold; score alerts require an equity and a score up to 100.";return;} state.alerts.push({symbol,rule,threshold:t,active:true,met:false});write("mp_v2_alerts",state.alerts);renderAlerts(root);};
     root.querySelectorAll("[data-toggle-alert]").forEach(b=>b.onclick=()=>{const v=a[Number(b.dataset.toggleAlert)];v.active=v.active===false;v.met=false;write("mp_v2_alerts",a);renderAlerts(root);});
     root.querySelectorAll("[data-remove-alert]").forEach(b=>b.onclick=()=>{a.splice(Number(b.dataset.removeAlert),1);write("mp_v2_alerts",a);renderAlerts(root);});
   }
   function evaluateAlerts(data){
     let triggered=[],changed=false;
-    state.alerts.forEach(a=>{if(a.active===false)return;const q=asset(a.symbol,data);if(!q)return;const value=a.rule==="move"?Math.abs(q.change_pct):a.rule==="score"?q.conviction:q.price;if(!num(value))return;const met=a.rule==="below"?value<=a.threshold:value>=a.threshold;if(met&&!a.met){a.last=data.updated_at;triggered.push(q.label+" "+a.rule+" "+a.threshold);}if(met!==a.met){a.met=met;changed=true;}});
+    state.alerts.forEach(a=>{if(a.active===false)return;const q=asset(a.symbol,data);if(!q)return;const value=a.rule==="move"?(num(q.change_pct)?Math.abs(q.change_pct):null):a.rule==="score"?q.conviction:q.price;if(!num(value))return;const met=a.rule==="below"?value<=a.threshold:value>=a.threshold;if(met&&!a.met){a.last=data.updated_at;triggered.push(q.label+" "+a.rule+" "+a.threshold);}if(met!==a.met){a.met=met;changed=true;}});
     if(changed)write("mp_v2_alerts",state.alerts);
     if(triggered.length)notify("Market alerts: "+triggered.join(" · "));
   }
@@ -294,19 +320,23 @@
   async function getArchive(date){
     if(!validDate(date))throw Error("Invalid archive date");
     if(historyCache.has(date))return historyCache.get(date);
-    const d=await fetchJSON("data/archive/"+date+".json");if(!validSnapshot(d))throw Error("Invalid archive");historyCache.set(date,d);return d;
+    const d=await fetchJSON("data/archive/"+date+".json");if(!validSnapshot(d)||d.date!==date)throw Error("Invalid archive");historyCache.set(date,d);return d;
   }
   async function loadIndex(){
     try{const idx=await fetchJSON("data/index.json");archiveDates=[...new Set(arr(idx.dates).filter(validDate))].sort().reverse().slice(0,30);const p=$("archive-picker");p.replaceChildren(new Option("Latest","latest"),...archiveDates.map(d=>new Option(d,d)));p.value=state.selected==="latest"?"latest":state.selected;document.dispatchEvent(new CustomEvent("markets:archives"));}catch{ /* latest can still load independently */ }
   }
-  async function loadHistory(){
-    if(state.historyLoading)return;
+  let historyTask=null;
+  function loadHistory(){
+    if(historyTask)return historyTask;
+    historyTask=(async()=>{
     state.historyLoading=true;state.historyFailed=0;
     if(state.view==="history")renderHistory(panel);
     if(!archiveDates.length)await loadIndex();
     for(let i=0;i<archiveDates.length;i+=4){const results=await Promise.allSettled(archiveDates.slice(i,i+4).map(getArchive));state.historyFailed+=results.filter(r=>r.status==="rejected").length;}
     const merged=new Map(historyCache);if(state.liveSnapshot)merged.set(state.liveSnapshot.date,state.liveSnapshot);
     state.history=[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);state.historyLoading=false;
+    })().finally(()=>{state.historyLoading=false;historyTask=null;if(state.view==="history")renderHistory(panel);});
+    return historyTask;
   }
   function historyData(){const m=new Map(state.history.map(x=>[x.date,x]));if(state.liveSnapshot)m.set(state.liveSnapshot.date,state.liveSnapshot);return [...m.values()].sort((a,b)=>a.date.localeCompare(b.date));}
   function renderHistory(root){
@@ -421,7 +451,7 @@
 
   // Augment existing setup backup with v2 local preferences; validate imported values.
   exportSettings=function(){download("aa-markets-setup.json",JSON.stringify({version:2,watchlist,savedLinks,compareList,holdings:state.holdingRows,alerts:state.alerts,presets:state.presets,layout:currentLayout(),savedStories},null,2));};
-  importSettings=function(ev){const file=ev.target.files?.[0];if(!file)return;if(file.size>2e6)return notify("Settings file is too large.");const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||typeof d!=="object"||Array.isArray(d))throw Error();const strings=v=>arr(v).filter(x=>typeof x==="string").slice(0,500);if(Array.isArray(d.watchlist))watchlist=strings(d.watchlist);if(Array.isArray(d.savedLinks))savedLinks=strings(d.savedLinks);if(Array.isArray(d.compareList))compareList=strings(d.compareList).slice(0,4);for(const [k,v] of [["mp_watchlist",watchlist],["mp_saved_links",savedLinks],["mp_compare",compareList]])write(k,v);if(Array.isArray(d.holdings))state.holdingRows=d.holdings.filter(h=>h&&typeof h.symbol==="string"&&num(h.qty)&&h.qty>0&&num(h.cost)&&h.cost>=0).slice(0,500);if(Array.isArray(d.alerts))state.alerts=d.alerts.filter(a=>a&&typeof a.symbol==="string"&&num(a.threshold)&&["above","below","move","score"].includes(a.rule)).slice(0,500);if(Array.isArray(d.presets))state.presets=d.presets.filter(p=>p&&typeof p.name==="string"&&p.filter&&typeof p.filter==="object").slice(0,20);if(Array.isArray(d.layout))state.layout=strings(d.layout);if(Array.isArray(d.savedStories))savedStories=d.savedStories.filter(a=>a&&typeof a.link==="string"&&typeof a.title==="string").slice(0,200);for(const [k,v] of [["mp_v2_holdings",state.holdingRows],["mp_v2_alerts",state.alerts],["mp_v2_presets",state.presets],["mp_v2_layout",state.layout],["mp_v2_saved_stories",savedStories]])write(k,v);$("saved-count").textContent=savedLinks.length;$("compare-count").textContent=compareList.length;renderWatchlist();renderView();applyLayout();renderPanel();closeSpotlight();notify("Settings imported.");}catch{notify("Invalid settings JSON.");}};reader.readAsText(file);ev.target.value="";};
+  importSettings=function(ev){const file=ev.target.files?.[0];if(!file)return;if(file.size>2e6)return notify("Settings file is too large.");const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||typeof d!=="object"||Array.isArray(d))throw Error();const strings=v=>arr(v).filter(x=>typeof x==="string").slice(0,500);if(Array.isArray(d.watchlist))watchlist=strings(d.watchlist);if(Array.isArray(d.savedLinks))savedLinks=strings(d.savedLinks);if(Array.isArray(d.compareList))compareList=strings(d.compareList).slice(0,4);for(const [k,v] of [["mp_watchlist",watchlist],["mp_saved_links",savedLinks],["mp_compare",compareList]])write(k,v);if(Array.isArray(d.holdings))state.holdingRows=d.holdings.filter(h=>h&&typeof h.symbol==="string"&&num(h.qty)&&h.qty>0&&num(h.cost)&&h.cost>=0).slice(0,500);if(Array.isArray(d.alerts))state.alerts=d.alerts.filter(a=>a&&typeof a.symbol==="string"&&num(a.threshold)&&["above","below","move","score"].includes(a.rule)).slice(0,500);if(Array.isArray(d.presets))state.presets=d.presets.filter(p=>p&&typeof p.name==="string"&&p.filter&&typeof p.filter==="object").slice(0,20).map(p=>({name:p.name.slice(0,40),filter:cleanScreen(p.filter)}));if(Array.isArray(d.layout))state.layout=strings(d.layout);if(Array.isArray(d.savedStories))savedStories=d.savedStories.filter(a=>a&&typeof a.link==="string"&&typeof a.title==="string").slice(0,200);for(const [k,v] of [["mp_v2_holdings",state.holdingRows],["mp_v2_alerts",state.alerts],["mp_v2_presets",state.presets],["mp_v2_layout",state.layout],["mp_v2_saved_stories",savedStories]])write(k,v);$("saved-count").textContent=savedLinks.length;$("compare-count").textContent=compareList.length;renderWatchlist();renderView();applyLayout();renderPanel();closeSpotlight();notify(storageAvailable?"Settings imported.":"Settings imported for this session only; browser storage is unavailable.");}catch{notify("Invalid settings JSON.");}};reader.readAsText(file);ev.target.value="";};
 
   // IST is UTC+05:30 year round. Match the published workflow schedule.
   function snapshotSchedule(nowMs=Date.now()){
@@ -481,7 +511,7 @@
     $("breadth-legend").textContent=adv+" up · "+dec+" down · "+flat+" flat (tracked)";
     $("last-updated").textContent="Snapshot "+data.date+" · "+new Date(data.updated_at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})+" IST";
     if(state.selected!=="latest")$("market-status").textContent="Archive";
-    status();renderPanel();commandResults();
+    status();renderPanel(true);commandResults();
     document.dispatchEvent(new CustomEvent("markets:snapshot", {detail:{data:snapshot, selection:state.selected}}));
   };
   let req=0,replayToken=0;
@@ -489,14 +519,14 @@
     state.replay=false;replayToken++;let id=++req;state.selected=selection;state.loading=true;state.error="";$("archive-picker").value=selection;status();
     try{let data=selection==="latest"?await fetchJSON("data/news.json"):await getArchive(selection);if(!validSnapshot(data))throw Error("Invalid snapshot");if(id!==req)return false;
       if(selection==="latest"){state.liveSnapshot=data;if(state.latestStamp!==data.updated_at){state.latestStamp=data.updated_at;evaluateAlerts(data);}historyCache.delete(data.date);}
-      state.loading=false;applySnapshot(data);return true;
-    }catch(e){if(id!==req)return false;state.loading=false;state.error="Unable to load "+(selection==="latest"?"latest snapshot":selection)+". Showing last available data";status();renderPanel();return false;}
+      state.loading=false;state.displayedSelection=selection;applySnapshot(data);return true;
+    }catch(e){if(id!==req)return false;state.loading=false;state.selected=state.displayedSelection;$("archive-picker").value=state.selected;state.error="Unable to load "+(selection==="latest"?"latest snapshot":selection)+". Showing last available data";status();renderPanel();return false;}
   }
   replayArchives=async function(){
     if(state.replay){state.replay=false;replayToken++;status();if(state.view==="history")renderPanel();return;}
     if(!archiveDates.length){notify("No archived sessions available.");return;}
     ++req;state.loading=false;state.replay=true;const token=++replayToken;status();
-    for(const d of [...archiveDates].reverse().slice(-7)){if(token!==replayToken)break;try{const data=await getArchive(d);if(token!==replayToken)break;state.selected=d;$("archive-picker").value=d;state.error="";applySnapshot(data);}catch{state.error="Skipped unavailable archive "+d;status();}await new Promise(r=>setTimeout(r,state.speed));}
+    for(const d of [...archiveDates].reverse().slice(-7)){if(token!==replayToken)break;try{const data=await getArchive(d);if(token!==replayToken)break;state.selected=d;state.displayedSelection=d;$("archive-picker").value=d;state.error="";applySnapshot(data);}catch{state.error="Skipped unavailable archive "+d;status();}await new Promise(r=>setTimeout(r,state.speed));}
     if(token===replayToken){state.replay=false;status();if(state.view==="history")renderPanel();}
   };
   let polling=false;
@@ -523,10 +553,10 @@
   document.addEventListener("click",e=>{const b=e.target.closest("[data-entity]");if(b){e.preventDefault();openSecurity(b.dataset.entity);}});
   document.addEventListener("keydown",e=>{if(["Enter"," "].includes(e.key)&&e.target.tagName?.toLowerCase()==="g"&&e.target.dataset.entity){e.preventDefault();openSecurity(e.target.dataset.entity);}});
   // Make old card surfaces keyboard reachable.
-  const observe=new MutationObserver(()=>{document.querySelectorAll("div[onclick]").forEach(d=>{if(!d.hasAttribute("tabindex")){d.tabIndex=0;d.setAttribute("role","button");d.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();d.click();}});}});});
+  const observe=new MutationObserver(()=>{document.querySelectorAll("div[onclick]").forEach(d=>{if(!d.hasAttribute("tabindex")){d.tabIndex=0;d.setAttribute("role","button");d.addEventListener("keydown",e=>{if(e.target===d&&(e.key==="Enter"||e.key===" ")){e.preventDefault();d.click();}});}});});
   observe.observe(document.body,{childList:true,subtree:true});
   audioEl.addEventListener("ended",()=>$("play-audio-btn").textContent="▶ Listen");
-  window.marketsV2 = { research: view => go(view), news: () => renderView(), selection: () => state.selected, load: selection => loadSnapshot(selection) };
+  window.marketsV2 = { research: view => go(view), news: () => renderView(), selection: () => state.selected, load: selection => loadSnapshot(selection), savePreference:write };
   applyLayout();status();renderPanel();
   loadIndex();loadSnapshot("latest");setInterval(poll,120000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});

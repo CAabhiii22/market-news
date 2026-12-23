@@ -78,7 +78,7 @@
   }
   function download(title,body){
     const blob=new Blob([title+"\nAA Advisory\n\n"+body],{type:"text/plain;charset=utf-8"});const u=URL.createObjectURL(blob);
-    const a=document.createElement("a");a.href=u;a.download=title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    const a=document.createElement("a");a.href=u;a.download=title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   }
   function pill(label,mode,key,active){return '<button type="button" class="v6-pill" data-v6-'+mode+'="'+esc(key)+'" aria-pressed="'+String(active===key)+'">'+esc(label)+'</button>';}
   function narrative(d){

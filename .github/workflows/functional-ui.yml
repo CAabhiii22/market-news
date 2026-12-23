@@ -1,0 +1,46 @@
+name: Functional UI regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'markets-*.css'
+      - 'markets-*.js'
+      - 'tests/functional-smoke.cjs'
+      - 'tests/fixtures/aa-markets-wrapper.html'
+      - '.github/workflows/functional-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: markets-functional-ui
+  cancel-in-progress: true
+jobs:
+  functional:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Test interactive market views
+        run: |
+          curl -fLsS --retry 3 --max-time 45 https://cdn.tailwindcss.com -o /tmp/markets-tailwind.js
+          python3 -m http.server 8765 > /tmp/markets-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ > /dev/null && break; sleep 1; done
+          MARKETS_TAILWIND_PATH=/tmp/markets-tailwind.js node tests/functional-smoke.cjs
+      - name: Retain failure screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: markets-functional-failure
+          path: /tmp/markets-functional-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
