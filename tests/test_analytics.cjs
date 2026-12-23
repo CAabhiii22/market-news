@@ -37,7 +37,8 @@ let now=Date.parse('2026-12-23T04:53:00Z'); // Wed 10:23 IST
 let schedule=snapshotSchedule(now);
 assert.equal(new Date(schedule.due).toISOString(),'2026-12-23T04:12:00.000Z');
 assert.equal(new Date(schedule.next).toISOString(),'2026-12-23T06:12:00.000Z');
-assert.ok(freshness('2026-12-22T17:39:40Z',now).pending);
+assert.ok(freshness('2026-12-22T17:39:40Z',now).overdue);
+assert.ok(freshness('2026-12-23T02:53:00Z',now).pending);
 assert.ok(freshness('2026-12-22T17:39:40Z',now+5*60000).overdue);
 assert.ok(!freshness('2026-12-23T04:13:00Z',now).overdue);
 schedule=snapshotSchedule(Date.parse('2026-12-26T04:53:00Z'));

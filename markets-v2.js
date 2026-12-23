@@ -437,8 +437,8 @@
   }
   function freshness(stamp,nowMs=Date.now()){
     const {due,next}=snapshotSchedule(nowMs),t=Date.parse(stamp||"");
-    return {next,overdue:Number.isFinite(t)&&t<due&&nowMs-due>=45*60000,
-      pending:Number.isFinite(t)&&t<due&&nowMs-due<45*60000};
+    const overdue=Number.isFinite(t)&&t<snapshotSchedule(nowMs-45*60000).due;
+    return {next,overdue,pending:Number.isFinite(t)&&t<due&&!overdue};
   }
   function istStamp(ms){
     return new Date(ms).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})+" IST";
