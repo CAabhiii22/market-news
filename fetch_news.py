@@ -934,6 +934,8 @@ def main():
     dates = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
         json.dump({"dates": dates}, f, indent=2)
+    from editorial_data import publish_editorial
+    publish_editorial(payload, now_ist, datetime.now(ZoneInfo("Asia/Kolkata")))
     print(f"Saved {today_str} | {len(articles)} stories | {len(signals)} signals | {len(payload['ipo_tracker']['items'])} IPOs | regime={payload['macro_regime']['label']}")
 
 

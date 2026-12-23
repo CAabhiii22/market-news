@@ -1,0 +1,10 @@
+{
+  "reviewed_at":"2026-12-23",
+  "method":"Dated official release reference; maintained separately from live prices and annual World Bank indicators.",
+  "indicators":[
+    {"id":"repo","label":"RBI policy repo rate","value":"6.00%","comparison":"5.50% at the October 2026 policy decision","period":"December 2026 policy decision","released":"2026-12-04","source":"Reserve Bank of India","url":"https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64116","meaning":"The policy rate influences borrowing costs, savings rates and liquidity. Rate changes are not passed through immediately.","review_days":75},
+    {"id":"gdp","label":"Real GDP growth","value":"7.9%","comparison":"8.1% in the comparable quarter a year earlier","period":"July–September 2026 · Q2 FY2026–27 · year-on-year","released":"2026-11-30","source":"MoSPI","url":"https://mospi.gov.in/uploads/release_calendar/1796035887893_Press_Note_on_GDP_Estimates_for_Q2_2026-27.pdf#page=3","meaning":"Real GDP measures economic output after adjusting for prices. Growth in output can support earnings, but individual businesses differ.","review_days":100},
+    {"id":"cpi","label":"Consumer inflation","value":"6.17%","comparison":"6.09% in October 2026","period":"November 2026 · year-on-year · provisional · 2024 base","released":"2026-12-14","source":"MoSPI","url":"https://mospi.gov.in/uploads/latestreleasesfiles/1797245162241-Press%20Release%20of%20CPI%20for%20November%202026.pdf#page=1","meaning":"Consumer prices are rising at this annual rate. Inflation affects purchasing power, input costs and monetary policy.","review_days":40},
+    {"id":"gst","label":"Gross GST collections","value":"₹2.16 lakh cr","comparison":"+27.2% year-on-year","period":"November 2026 · rounded · provisional","released":"2026-12-01","source":"Government of India / DD News","url":"https://ddnews.gov.in/en/indias-gross-gst-collections-rise-27-2-to-rs-2-16-lakh-crore-in-november-net-revenue-up-16-8/","meaning":"Gross GST receipts reflect taxable transactions and compliance, not a standalone measure of consumption or real growth.","review_days":40}
+  ]
+}

@@ -16,9 +16,9 @@
   const action=(label,page)=>'<button class="v3-link" type="button" data-page-link="'+page+'">'+esc(label)+' →</button>';
   const entity=(q,label)=>q?'<button type="button" class="v3-market-metric" data-entity="'+esc(q.symbol)+'"><span>'+esc(label||q.label)+'</span><strong class="'+tone(q.change_pct)+'">'+pct(q.change_pct)+'</strong><span>'+fmt(q.price)+'</span></button>':"";
   const row=(label,value,cl="")=>'<div class="v3-context-row"><span>'+esc(label)+'</span><strong class="'+cl+'">'+esc(value)+'</strong></div>';
-  const pages=["today","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard"];
+  const pages=["today","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard","economy","library"];
   let current="today", recentSnapshot=null, historyCache=new Map(), weeklyGeneration=0;
-  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard"};
+  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard",economy:"Economy",library:"Library"};
   const terms={
     "Nifty 50":"An index tracking 50 large Indian companies listed on the NSE. Its percentage change is often used as a broad measure of Indian equity market performance.",
     "Sensex":"An index of 30 major companies listed on the BSE, used as another benchmark for Indian equities.",
