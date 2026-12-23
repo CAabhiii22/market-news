@@ -7,6 +7,17 @@
   <meta property="og:title" content="Markets — AA Advisory" />
   <meta property="og:description" content="Understand the markets, not just follow them. Daily Indian and global market intelligence, explained in minutes." />
   <meta property="og:type" content="website" />
+  <script id="aa-embed-init">
+    (() => {
+      const allowed = new Set(["https://aaandadvisory.works","https://www.aaandadvisory.works"]);
+      let origin = ""; try { origin = new URL(document.referrer).origin; } catch {}
+      const q = new URLSearchParams(location.search);
+      if (window.parent === window || q.get("embed") !== "aaadvisory" || !allowed.has(origin)) return;
+      document.documentElement.classList.add("aa-embedded");
+      const theme = q.get("theme");
+      if (theme === "dark" || theme === "light") document.documentElement.classList.toggle("dark", theme === "dark");
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','sans-serif'], display: ['-apple-system','BlinkMacSystemFont','SF Pro Display','Inter','sans-serif'] } } } }</script>
   <link rel="stylesheet" href="markets-v2.css">
@@ -131,6 +142,34 @@
   <link rel="stylesheet" href="markets-v3.css">
   <link rel="stylesheet" href="markets-v4.css">
   <link rel="stylesheet" href="markets-v5.css">
+<style id="aa-integrated-markets-style">
+    /* Only the first-party embedded dashboard changes; the public standalone page is unchanged. */
+    #aa-site-footer{display:none}
+    html.aa-embedded{color-scheme:light}
+    html.aa-embedded.dark{color-scheme:dark}
+    html.aa-embedded:not(.dark) body{background:#fff}
+    html.aa-embedded:not(.dark) body>header{background:rgba(255,255,255,.94)}
+    html.aa-embedded.dark body>header{background:rgba(0,0,0,.9)}
+    html.aa-embedded #market-main{max-width:1240px;padding-inline:22px}
+    html.aa-embedded #market-brand>span:nth-child(-n+3),html.aa-embedded #theme-toggle{display:none!important}
+    html.aa-embedded .aa-market-nav-row{display:flex;align-items:center;gap:14px;width:min(1240px,100%);margin:auto;padding:4px 22px;min-width:0}
+    html.aa-embedded .aa-market-nav-row #v3-nav{flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:4px 0;overflow-x:auto}
+    html.aa-embedded .aa-market-nav-row #market-header-row{flex:0 0 auto;min-height:0!important;padding:0!important;margin:0;gap:8px;flex-wrap:nowrap}
+    html.aa-embedded #market-brand{flex:0 0 auto;gap:7px}
+    html.aa-embedded #market-header-actions{flex:0 0 auto;gap:0}
+    html.aa-embedded #market-main .v3-page-heading{margin-top:0}
+    html.aa-embedded body>footer{display:block;max-width:none;width:100%;margin:32px 0 0;padding:0;border-top:1px solid var(--v3-line);font-size:12px;color:var(--v3-secondary)}
+    html.aa-embedded body>footer>#feed-health-dot{width:min(1200px,calc(100% - 44px));margin:auto;padding:12px 0}
+    html.aa-embedded body>footer>span:last-of-type{display:none}
+    html.aa-embedded #aa-site-footer{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px;flex-wrap:wrap;width:min(1080px,calc(100% - 44px));margin:auto;padding:28px 0 36px;line-height:1.5}
+    html.aa-embedded #aa-site-footer>div{display:flex;flex-wrap:wrap;gap:8px 18px}
+    html.aa-embedded #aa-site-footer a{color:inherit;text-decoration:none}
+    html.aa-embedded #aa-site-footer a:hover,html.aa-embedded #aa-site-footer a[aria-current]{color:var(--v3-ink)}
+    html.aa-embedded #aa-site-footer a:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
+    @media(max-width:1000px){html.aa-embedded #market-brand{display:none!important}}
+    @media(max-width:650px){html.aa-embedded .aa-market-nav-row{padding:3px 14px;gap:8px}html.aa-embedded #market-main{padding-inline:14px}html.aa-embedded #aa-site-footer{padding:22px 0 26px;width:calc(100% - 28px)}html.aa-embedded body>footer>#feed-health-dot{width:calc(100% - 28px)}}
+    @media print{html.aa-embedded body>footer{display:none!important}}
+  </style>
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -322,6 +361,18 @@
   <footer class="max-w-6xl mx-auto px-5 py-8 mt-8 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between text-[12px] text-neutral-500">
     <span id="feed-health-dot" class="flex items-center gap-2">Feed Health: Checking…</span>
     <span class="font-medium text-neutral-700 dark:text-neutral-300">AA Advisory</span>
+      <div id="aa-site-footer">
+      <span>© <span id="aa-footer-year">2026</span> AA Advisory. All rights reserved.</span>
+      <div aria-label="Website links">
+        <a href="https://www.aaandadvisory.works/" data-aa-path="/">Home</a>
+        <a href="https://www.aaandadvisory.works/newsletter/" data-aa-path="/newsletter/">Newsletter</a>
+        <a href="https://www.aaandadvisory.works/markets/" data-aa-path="/markets/" aria-current="page">Markets</a>
+        <a href="https://www.aaandadvisory.works/tax-calculator/" data-aa-path="/tax-calculator/">Income Tax Calculator</a>
+        <a href="https://www.aaandadvisory.works/gstr-utility/" data-aa-path="/gstr-utility/">GSTR Utility</a>
+        <a href="https://www.aaandadvisory.works/#contact" data-aa-path="/#contact">Contact</a>
+        <a href="https://www.aaandadvisory.works/portal/" data-aa-path="/portal/">Client login</a>
+      </div>
+    </div>
   </footer>
 
   <script>
@@ -333,7 +384,7 @@
     let watchlist = storedArray("mp_watchlist");
     let compareList = storedArray("mp_compare").slice(0,4);
 
-    try { document.documentElement.classList.toggle("dark", localStorage.getItem("mp_theme") !== "light"); } catch {}
+    if (!document.documentElement.classList.contains("aa-embedded")) { try { document.documentElement.classList.toggle("dark", localStorage.getItem("mp_theme") !== "light"); } catch {} }
     document.getElementById("theme-toggle").addEventListener("click", () => { const dark = document.documentElement.classList.toggle("dark"); try { localStorage.setItem("mp_theme", dark ? "dark" : "light"); } catch {} });
     const audioEl = document.getElementById("brief-audio");
     function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => b.textContent = "❚❚ Pause").catch(() => {}); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
@@ -626,6 +677,28 @@
       updateHeaderHeight();
       window.addEventListener("resize", updateHeaderHeight, { passive: true });
       if ("ResizeObserver" in window) new ResizeObserver(updateHeaderHeight).observe(header);
+    })();
+  </script>
+  <script id="aa-embed-bridge">
+    (() => {
+      if (!document.documentElement.classList.contains("aa-embedded")) return;
+      const origin = new URL(document.referrer).origin;
+      const header = document.querySelector("body > header"), nav = document.getElementById("v3-nav"), controls = document.getElementById("market-header-row");
+      const row = document.createElement("div"); row.className = "aa-market-nav-row";
+      header.append(row); row.append(nav, controls);
+      document.getElementById("aa-footer-year").textContent = new Date().getFullYear();
+      const send = (type, extra = {}) => window.parent.postMessage({source:"aa-markets", type, ...extra}, origin);
+      window.addEventListener("message", e => {
+        if(e.source !== window.parent || e.origin !== origin || e.data?.source !== "aa-site" || e.data?.type !== "theme") return;
+        const theme = e.data.theme;
+        if(theme === "light" || theme === "dark") document.documentElement.classList.toggle("dark", theme === "dark");
+      });
+      document.getElementById("aa-site-footer").addEventListener("click", e => {
+        const a = e.target.closest("a[data-aa-path]");
+        if(!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault(); send("navigate", {path:a.dataset.aaPath});
+      });
+      send("ready");
     })();
   </script>
   <script src="markets-v2.js" defer></script>
