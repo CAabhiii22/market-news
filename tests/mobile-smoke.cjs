@@ -28,6 +28,14 @@ async function bounds(frame,label,expectedWidth,expectedHeight){
   for(const s of state.visible)assert.ok(s.bounds.left>=-1&&s.bounds.right<=state.width+1,label+" section crosses viewport: "+s.id);
   if(expectedHeight)assert.equal(state.height,expectedHeight,label+" viewport height");
 }
+async function readableTheme(f,dark){
+  const colors=await f.locator("body").evaluate(b=>({dark:document.documentElement.classList.contains("dark"),bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color}));
+  assert.equal(colors.dark,dark,"theme state");
+  function luminance(css){const rgb=css.match(/[\d.]+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];}
+  const bg=luminance(colors.bg),fg=luminance(colors.fg);
+  assert.ok((Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)>=4.5,"theme text contrast "+JSON.stringify(colors));
+  assert.ok(dark?bg<fg:bg>fg,"theme palette polarity "+JSON.stringify(colors));
+}
 async function go(f,route){
   if(primary.includes(route)){await f.locator('#v6-mobile>[data-page-link="'+route+'"]').click();}
   else{await f.locator("#v6-more").click();await f.locator("#v6-more-panel[open]").waitFor();await f.locator('#v6-more-panel [data-page-link="'+route+'"]').click();}
@@ -85,8 +93,11 @@ async function assets(page,embed=false){
       await p.locator("[data-v6-close]").click();
       await p.locator("#spotlight-btn").click();await p.locator("#search").fill("nifty");await p.locator("#spotlight-close").click();
       await p.locator("#v6-more").click();await p.locator("#v6-more-close").click();
-      await go(p,"today");await p.locator("#theme-toggle").click();await bounds(p,label+" light",viewport.width,viewport.height);
-      await p.screenshot({path:path.join(out,safeName(label)+"-today.png")});
+      await go(p,"today");await p.waitForTimeout(750);await readableTheme(p,true);
+      await p.screenshot({path:path.join(out,safeName(label)+"-dark.png")});
+      await p.locator("#theme-toggle").click();await readableTheme(p,false);await bounds(p,label+" light",viewport.width,viewport.height);
+      await p.waitForTimeout(750);
+      await p.screenshot({path:path.join(out,safeName(label)+"-light.png")});
       assert.deepEqual(errors,[],label+" page errors");
       console.log("PASS",label,"all routes, touch navigation, dialogs, theme");
     }catch(e){await p.screenshot({path:path.join(out,safeName(label)+"-failure.png")}).catch(()=>{});throw e;}finally{await c.close();}
@@ -99,7 +110,7 @@ async function assets(page,embed=false){
   assert.ok(await f.locator("html.aa-embedded").count(),"first-party embed mode missing");
   assert.ok(await f.locator("#v6-mobile-heading").isVisible());assert.ok(!(await f.locator("#v3-nav").isVisible()));
   for(const route of ["economy","library","ipo","today"]){await go(f,route);await bounds(f,"embedded "+route,390,790);}
-  await p.screenshot({path:path.join(out,"embedded-390.png")});
+  await p.waitForTimeout(750);await readableTheme(f,false);await p.screenshot({path:path.join(out,"embedded-390.png")});
   assert.deepEqual(errors,[],"embedded page errors");await c.close();
   const tablet=await browser.newPage({viewport:{width:768,height:1024},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   await assets(tablet);await tablet.goto(base,{waitUntil:"domcontentloaded"});await tablet.locator("#v6-editions .v6-five").waitFor();
@@ -108,7 +119,7 @@ async function assets(page,embed=false){
     await tablet.locator('#v3-nav [data-page="'+route+'"]').click();
     assert.ok(await tablet.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet overflow "+route);
   }
-  await tablet.screenshot({path:path.join(out,"tablet-768.png")});await tablet.close();
+  await tablet.waitForTimeout(750);await tablet.screenshot({path:path.join(out,"tablet-768.png")});await tablet.close();
   const d=await browser.newPage({viewport:{width:1440,height:900}});await assets(d);
   await d.goto(base,{waitUntil:"domcontentloaded"});await d.locator("#v6-editions .v6-five").waitFor();
   assert.ok(await d.locator("#v3-nav").isVisible());assert.ok(!(await d.locator("#v6-mobile").isVisible()));

@@ -23,6 +23,8 @@
   <link rel="stylesheet" href="markets-v2.css">
   <style>
     body { -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" on, "lnum" on; }
+    /* Keep the palette atomic: independently timed colour transitions briefly reduce contrast. */
+    html.market-theme-switching, html.market-theme-switching *, html.market-theme-switching *::before, html.market-theme-switching *::after { transition: none !important; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     @keyframes ticker-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
     .ticker-track { display: flex; width: max-content; animation: ticker-scroll 40s linear infinite; }
@@ -396,7 +398,16 @@
     let compareList = storedArray("mp_compare").slice(0,4);
 
     if (!document.documentElement.classList.contains("aa-embedded")) { try { document.documentElement.classList.toggle("dark", localStorage.getItem("mp_theme") !== "light"); } catch {} }
-    document.getElementById("theme-toggle").addEventListener("click", () => { const dark = document.documentElement.classList.toggle("dark"); try { localStorage.setItem("mp_theme", dark ? "dark" : "light"); } catch {} });
+    function setMarketTheme(dark) {
+      const root = document.documentElement;
+      if (root.classList.contains("dark") === dark) return;
+      root.classList.add("market-theme-switching");
+      root.classList.toggle("dark", dark);
+      // Commit new computed colors before re-enabling normal hover and drawer effects.
+      void root.offsetHeight;
+      root.classList.remove("market-theme-switching");
+    }
+    document.getElementById("theme-toggle").addEventListener("click", () => { const dark = !document.documentElement.classList.contains("dark"); setMarketTheme(dark); try { localStorage.setItem("mp_theme", dark ? "dark" : "light"); } catch {} });
     const audioEl = document.getElementById("brief-audio");
     function toggleAudioBrief() { const b = document.getElementById("play-audio-btn"); if (audioEl.paused) { audioEl.play().then(() => b.textContent = "❚❚ Pause").catch(() => {}); } else { audioEl.pause(); b.textContent = "▶ Listen"; } }
     function htmlText(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -702,7 +713,7 @@
       window.addEventListener("message", e => {
         if(e.source !== window.parent || e.origin !== origin || e.data?.source !== "aa-site" || e.data?.type !== "theme") return;
         const theme = e.data.theme;
-        if(theme === "light" || theme === "dark") document.documentElement.classList.toggle("dark", theme === "dark");
+        if(theme === "light" || theme === "dark") setMarketTheme(theme === "dark");
       });
       document.getElementById("aa-site-footer").addEventListener("click", e => {
         const a = e.target.closest("a[data-aa-path]");
