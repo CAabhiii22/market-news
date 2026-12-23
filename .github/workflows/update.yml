@@ -6,7 +6,16 @@ on:
     - cron: "12 4,6,8 * * 1-5" # 09:42, 11:42, 13:42 IST; lightweight
     - cron: "22 10 * * 1-5"    # 15:52 IST; full AI closing briefing
     - cron: "52 12 * * 1-5"    # 18:22 IST; lightweight evening refresh
+    # Redundant triggers 25 minutes later; run only when a primary slot was missed.
+    - cron: "17 3 * * *"       # 08:47 IST backup (morning)
+    - cron: "37 4,6,8 * * 1-5" # 10:07, 12:07, 14:07 IST backups
+    - cron: "47 10 * * 1-5"    # 16:17 IST backup (closing)
+    - cron: "17 13 * * 1-5"    # 18:47 IST backup (evening)
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update.yml"
 
 permissions:
   contents: write
@@ -22,16 +31,56 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - name: Skip redundant backup refresh if data is already current
+        id: guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timedelta, timezone
+          backups = {
+              "17 3 * * *": (17, (3,), False),
+              "37 4,6,8 * * 1-5": (37, (4, 6, 8), True),
+              "47 10 * * 1-5": (47, (10,), True),
+              "17 13 * * 1-5": (17, (13,), True),
+          }
+          rule = backups.get(os.environ.get("EVENT_SCHEDULE", ""))
+          refresh = True
+          if os.environ.get("EVENT_NAME") == "schedule" and rule:
+              minute, hours, weekdays = rule
+              now = datetime.now(timezone.utc)
+              slots = [
+                  (now - timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+                  for day in range(8) for hour in hours
+                  if not weekdays or (now - timedelta(days=day)).weekday() < 5
+              ]
+              due = max(slot for slot in slots if slot <= now) - timedelta(minutes=25)
+              try:
+                  with open("data/status.json", encoding="utf-8") as f:
+                      stamp = datetime.fromisoformat(json.load(f)["updated_at"].replace("Z", "+00:00"))
+                  if stamp.tzinfo is not None and due <= stamp <= now:
+                      refresh = False
+              except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                  pass  # Missing or invalid status must not suppress recovery.
+              print(f"Backup primary due {due.isoformat()}; refresh={refresh}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write("refresh=" + str(refresh).lower() + "\n")
+          PY
       - name: Set up Python
+        if: steps.guard.outputs.refresh == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install dependencies
+        if: steps.guard.outputs.refresh == 'true'
         run: pip install -U feedparser yfinance google-genai
       - name: Fetch and validate market snapshot (retry on failure)
+        if: steps.guard.outputs.refresh == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          MARKETS_AI_MODE: ${{ (github.event_name != 'schedule' || github.event.schedule == '52 2 * * *' || github.event.schedule == '22 10 * * 1-5') && 'full' || 'light' }}
+          MARKETS_AI_MODE: ${{ (github.event_name != 'schedule' || github.event.schedule == '52 2 * * *' || github.event.schedule == '22 10 * * 1-5' || github.event.schedule == '17 3 * * *' || github.event.schedule == '47 10 * * 1-5') && 'full' || 'light' }}
         run: |
           for attempt in 1 2 3; do
             if python fetch_news.py && python -m json.tool data/news.json > /dev/null; then
@@ -45,6 +94,7 @@ jobs:
           echo "::error::Market refresh failed after three attempts; previous published snapshot retained."
           exit 1
       - name: Commit updated data & audio
+        if: steps.guard.outputs.refresh == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
