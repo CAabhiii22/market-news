@@ -104,7 +104,7 @@
   let activeEdition=null;
   async function renderEditions(){
     if(!data)return;const token=++generation,d=data,mode=editionMode;
-    $("v6-editions").innerHTML=section("The market in 60 seconds","Choose an edition from the selected snapshot date.")+'<div class="v6-pills">'+pill("Latest snapshot","edition","latest",mode)+pill("Opening Bell","edition","opening",mode)+pill("Closing Bell","edition","closing",mode)+'</div><div id="v6-edition-body" aria-live="polite">'+(mode==="latest"?editionHTML(d,mode):card("<p>Checking recorded edition…</p>"))+'</div><div class="v6-outlook">'+section("Next-session watch","What could support or pressure markets?")+'<div id="v6-outlook-body">'+(mode==="latest"?playbook(d):"")+'</div></div>'+card('<div class="v6-edition-top"><div><h3>Review the prior outlook</h3><p>Compare the recorded closing watchpoints with the following session.</p></div><button class="v6-button" data-v6-review>Review outlook</button></div><div id="v6-review-body"></div>');
+    $("v6-editions").innerHTML=section("The market in 60 seconds","Choose an edition from the selected snapshot date.")+'<div class="v6-pills">'+pill("Latest snapshot","edition","latest",mode)+pill("Opening Bell","edition","opening",mode)+pill("Closing Bell","edition","closing",mode)+'</div><div id="v6-edition-body" aria-live="polite">'+(mode==="latest"?editionHTML(d,mode):card("<p>Checking recorded edition…</p>"))+'</div><div class="v6-outlook">'+section("Next-session watch","What could support or pressure markets?")+'<div id="v6-outlook-body">'+(mode==="latest"?playbook(d):"")+'</div></div>'+card('<div class="v6-edition-top"><div><h3>Review the prior outlook</h3><p>Compare the recorded closing watchpoints with the following session.</p></div><button class="v6-button" data-v6-review>Review outlook</button></div><div id="v6-review-body"></div>')+card('<div class="v6-edition-top"><div><h3>Weekly and monthly market review</h3><p>See period returns, recorded stories and conditional outlook.</p></div>'+action("Open market review","library")+'</div>');
     activeEdition=mode==="latest"?d:null;
     if(mode!=="latest"){const e=await edition(d.date,mode);if(token!==generation||d!==data)return;activeEdition=e;$("v6-edition-body").innerHTML=editionHTML(e,mode);$("v6-outlook-body").innerHTML=e?playbook(e):'<p class="v6-note">No outlook for this edition.</p>';}
   }
@@ -163,6 +163,27 @@
     $("v6-library").innerHTML=heading("Research library.","Read and download market reports, practical explainers and historical briefings.")+section("Market outlook and review")+'<div class="v6-pills">'+pill("Weekly","period","week",periodMode)+pill("Monthly","period","month",periodMode)+'</div>'+card('<div class="v6-edition-top"><h3>'+esc(report.title)+'</h3><button class="v6-button" data-v6-report>Read / download</button></div>'+report.html)+section("Explore explainers")+'<div class="v6-edition-top"><input id="v6-library-query" class="v6-input" type="search" placeholder="Search topics" aria-label="Search research library" value="'+esc(libraryQuery)+'"><div class="v6-pills">'+["All","Markets","Economy","Policy","Research"].map(c=>pill(c,"library",c,libraryCategory)).join("")+'</div></div><div id="v6-library-results" class="v6-grid2">'+lessonCards(filtered)+'</div>'+section("Historical briefings","Read original archived snapshots and the separately recorded opening/closing editions.")+card('<div class="v6-pills">'+archiveDays.slice(0,14).map(day=>'<button type="button" class="v6-button" data-archive-date="'+esc(day)+'">'+esc(date(day))+'</button>').join("")+'</div>'+action("Browse all archives","archive"));
   }
   function lessonCards(items){return items.map(x=>card('<p class="v6-muted">'+esc(x.cat)+'</p><h3>'+esc(x.title)+'</h3><button type="button" class="v6-button" data-v6-lesson="'+esc(x.id)+'">Read explainer →</button>')).join("")||card("<p>No matching explainers.</p>");}
+  async function openPeriodReport(){
+    if(!data)return;
+    const d=data,mode=periodMode,r=periodReport(d,mode);
+    const {title,lines,html}=r;
+    dialog(title,html+'<p id="v6-period-stories" class="v6-note">Reading available recorded closing editions…</p>',lines.join("\n\n"));
+    const target=$("v6-period-stories"), reader=$("v6-reader");
+    const dow=new Date(d.date+"T12:00:00Z").getUTCDay(), start=mode==="month"?d.date.slice(0,7)+"-01":moveDay(d.date,-((dow+6)%7));
+    const dates=history(nifty(d),d.date).filter(x=>x.date>=start).map(x=>x.date);
+    const editions=await Promise.all(dates.map(day=>edition(day,"closing")));
+    if(!target?.isConnected||!reader.open)return;
+    const available=editions.filter(Boolean), seen=new Set(), stories=[];
+    for(const e of available)for(const a of latestStories(e).slice(0,3)){
+      const key=a.link||a.title;if(!seen.has(key)){seen.add(key);stories.push({...a,editionDate:e.date});}
+    }
+    stories.sort((a,b)=>(b.impact_score||0)-(a.impact_score||0)||String(b.editionDate).localeCompare(String(a.editionDate)));
+    const coverage=available.length+" of "+dates.length+" observed trading dates have recorded closing editions. Only those editions contribute to the story recap.";
+    const selected=stories.slice(0,8);
+    target.className="";target.innerHTML='<h3>Recorded period news</h3><p class="v6-note">'+esc(coverage)+'</p>'+selected.map(a=>'<div class="v6-story"><strong>'+esc(a.title)+'</strong><p class="v6-muted">'+esc(date(a.editionDate))+' · '+esc(a.source||"Source unavailable")+'</p>'+source(a)+'</div>').join("")+(!selected.length?'<p>No recorded closing news for this period yet.</p>':"");
+    const btn=reader.querySelector("[data-v6-reader-download]");
+    if(btn)btn.onclick=()=>download(title,lines.join("\n\n")+"\n\nRecorded period news\n"+coverage+"\n"+selected.map(a=>date(a.editionDate)+" · "+a.title+"\n"+(safe(a.link)||"")).join("\n\n"));
+  }
   async function review(){
     const d=data, target=$("v6-review-body");if(!d||!target)return;target.innerHTML='<p class="v6-note">Looking for the previous recorded closing edition…</p>';
     const h=history(nifty(d),d.date), actual=h.at(-1), prev=h.at(-2);
@@ -191,7 +212,7 @@
     if(k.v6Library){libraryCategory=k.v6Library;renderLibrary();}
     if(k.v6Term&&glossary[k.v6Term])dialog(k.v6Term,'<p>'+esc(glossary[k.v6Term])+'</p>');
     if(k.v6Lesson){const x=lessons.find(x=>x.id===k.v6Lesson);if(x)dialog(x.title,x.parts.map(([h,p])=>'<h3>'+esc(h)+'</h3><p>'+esc(p)+'</p>').join(""),x.parts.map(x=>x.join("\n")).join("\n\n"));}
-    if("v6Report" in k&&data){const r=periodReport(data,periodMode);dialog(r.title,r.html,r.lines.join("\n\n"));}
+    if("v6Report" in k&&data)openPeriodReport();
     if("v6Review" in k)review();
     if("v6Digest" in k&&activeEdition){const d=activeEdition, items=narrative(d),t=(d.kind==="opening"?"Opening Bell":d.kind==="closing"?"Closing Bell":"Latest snapshot")+" · "+date(d.date);dialog(t,'<p class="v6-muted">Captured '+esc(timestamp(d.captured_at||d.updated_at))+'</p>'+items.map(([h,p,a])=>'<h3>'+esc(h)+'</h3><p>'+esc(p)+'</p>'+(a?source(a):"")).join("")+playbook(d),items.map(([h,p,a])=>h+"\n"+p+(a?"\n"+(safe(a.link)||""):"")).join("\n\n")+"\n\nConditional outlook: "+Object.values(d.what_to_watch||{}).join(" | "));}
   });
