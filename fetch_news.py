@@ -7,7 +7,7 @@ import math
 import os
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 import feedparser
@@ -452,7 +452,38 @@ def compute_follow_through(stock_quotes: dict[str, dict]) -> list[dict]:
     return out[:6]
 
 
-def build_ipo_tracker(articles: list[dict]) -> dict:
+def scheduled_ipo_date(value, year):
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        try:
+            return datetime.strptime(f"{value} {year}", "%d %b %Y").date()
+        except (TypeError, ValueError):
+            return None
+
+
+def apply_ipo_schedule(item, as_of, seed_year=2026):
+    """Date-only schedule status; not verification that bidding is actually accepting applications."""
+    item = dict(item)
+    for field in ("open", "close", "allotment", "listing"):
+        parsed = scheduled_ipo_date(item.get(field+"_date") or item.get(field), seed_year)
+        item[field+"_date"] = parsed.isoformat() if parsed else None
+    opened = scheduled_ipo_date(item.get("open_date"), seed_year)
+    closed = scheduled_ipo_date(item.get("close_date"), seed_year)
+    if not opened or not closed or closed < opened:
+        item.update(status="Unknown", note="Schedule unavailable; verify with issuer")
+    elif as_of < opened:
+        item.update(status="Upcoming", note="Scheduled to open; verify official dates")
+    elif as_of > closed:
+        item.update(status="Closed", note="Scheduled bidding period ended")
+    elif as_of == closed:
+        item.update(status="Open", note="Scheduled to close today; verify bidding cutoff")
+    else:
+        item.update(status="Open", note="Within scheduled bidding dates; verify with issuer")
+    return item
+
+
+def build_ipo_tracker(articles: list[dict], as_of=None) -> dict:
     # Seeded snapshot as of 22 Dec 2026 — update/extend as new IPOs open
     ipos = [
         # --- OPEN NOW ---
@@ -486,7 +517,9 @@ def build_ipo_tracker(articles: list[dict]) -> dict:
         "avg_subscription": "58.85x",
     }
 
-    return {"items": ipos, "summary_2026": summary_2026, "as_of": "2026-12-22", "source_type": "seeded", "is_live": False}
+    status_date = date.fromisoformat(as_of) if isinstance(as_of,str) else as_of or datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    return {"items": [apply_ipo_schedule(x,status_date) for x in ipos], "summary_2026": summary_2026,
+            "as_of": "2026-12-22", "status_as_of": status_date.isoformat(), "source_type": "seeded", "is_live": False}
 
 
 # Direct regulator feeds, separate from publisher coverage and AI enrichment.
@@ -818,13 +851,19 @@ def main():
     requested = len(members)
     universe_meta.update({"requested": requested, "available": len(stock_quotes), "stale_excluded": stale,
                           "index_available": sum(q.get("index_member", False) for q in stock_quotes.values()),
+                          "reference_available": sum(q.get("reference_member", False) for q in stock_quotes.values()),
                           "quote_session": quote_session,
                           "missing": requested - len(stock_quotes)})
-    if len(stock_quotes) < max(1, int(requested * 0.40)):
+    prior = previous.get("universe") or {}
+    # Permit a visibly partial first expansion instead of trapping the site at 51 forever if Yahoo throttles.
+    # Once broad coverage is established, retain the existing material-drop safeguard.
+    minimum = max(1, int(requested * 0.40))
+    if requested>=495:
+        minimum = min(minimum, max(50, int(prior.get("available",0) or 0)))
+    if len(stock_quotes) < minimum:
         raise RuntimeError(f"Only {len(stock_quotes)} of {requested} prices available; retaining last published snapshot")
     # A sudden major loss of coverage should not replace an established broad snapshot.
-    prior = previous.get("universe") or {}
-    if prior.get("verified_members")==500 and universe_meta["verified_members"]==500 and len(stock_quotes)<int(prior.get("available",0)*0.60):
+    if prior.get("requested",0)>=495 and requested>=495 and len(stock_quotes)<int(prior.get("available",0)*0.60):
         raise RuntimeError("Material coverage decline; retaining last published snapshot")
     universe_meta["fundamentals_available"] = rotate_fundamentals(yf, stock_quotes, previous, now_utc)
     universe_meta["groups"] = breadth_groups(members, stock_quotes)
@@ -867,7 +906,7 @@ def main():
         "macro_regime": compute_macro_regime(india_data, global_data, breadth),
         "correlation": compute_correlation_matrix(india_data, global_data),
         "signals": signals, "events": events,
-        "ipo_tracker": build_ipo_tracker(articles),
+        "ipo_tracker": build_ipo_tracker(articles,today_str),
         "follow_through": compute_follow_through(stock_quotes),
         "daily_brief": brief, "what_to_watch": watch, "brief_source": bsrc, "audio_available": audio_ok,
         "advisory_updates": advisory_updates,

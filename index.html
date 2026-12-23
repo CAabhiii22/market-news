@@ -399,9 +399,44 @@
       renderView();
     }
 
+    // ISO dates take precedence; short seed dates always use the source year, not the viewer's current year.
+    function ipoDate(value,year) {
+      const v=String(value||"").trim(),iso=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
+      let result=iso;
+      if(!result){
+        const m=/^(\d{1,2})\s+([A-Za-z]{3})$/.exec(v);
+        const months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+        if(!m||!/^\d{4}$/.test(String(year)))return null;
+        const month=months.indexOf(m[2].toLowerCase())+1;
+        if(!month)return null;
+        result=year+"-"+String(month).padStart(2,"0")+"-"+m[1].padStart(2,"0");
+      }
+      const d=new Date(result+"T00:00:00Z");
+      return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===result?result:null;
+    }
+    function ipoStatusDate(data) {
+      if(window.marketsV2?.selection?.()&&window.marketsV2.selection()!=="latest")return data.date;
+      const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+      const part=t=>parts.find(p=>p.type===t)?.value;
+      return [part("year"),part("month"),part("day")].join("-");
+    }
+    function scheduledIpo(item,tracker,asOf) {
+      const year=String(tracker.as_of||"").slice(0,4);
+      const open=ipoDate(item.open_date||item.open,year),close=ipoDate(item.close_date||item.close,year);
+      let status="Unknown",note="Schedule unavailable; verify with issuer";
+      if(open&&close&&close>=open&&ipoDate(asOf,year)){
+        if(asOf<open){status="Upcoming";note="Scheduled to open";}
+        else if(asOf>close){status="Closed";note="Scheduled bidding period ended";}
+        else if(asOf===close){status="Open";note="Scheduled to close today; verify bidding cutoff";}
+        else{status="Open";note="Within scheduled bidding period";}
+      }
+      return {...item,status,note};
+    }
+
     function openIpoDrawer(idx) {
-      const ipo = (snapshot.ipo_tracker?.items || [])[idx];
-      if (!ipo) return;
+      const tracker=snapshot.ipo_tracker||{},raw=(tracker.items||[])[idx];
+      if(!raw)return;
+      const ipo=scheduledIpo(raw,tracker,ipoStatusDate(snapshot));
       const gmpColor = ipo.gmp && ipo.gmp.startsWith("+") ? "text-emerald-500" : "text-neutral-500";
       openDrawer({
         eyebrow: `${ipo.board} IPO · ${ipo.status}`,
@@ -424,14 +459,15 @@
             <div class="flex justify-between"><span>Lot Size</span><span class="font-medium">${ipo.lot_size ? ipo.lot_size + " shares" : "TBA"}</span></div>
             <div class="flex justify-between"><span>Min. Investment</span><span class="font-medium">${ipo.min_inv || "—"}</span></div>
           </div>
-          <p class="text-[11px] text-neutral-400">Note: Grey market premium (GMP) values are unofficial, rumoured market indications and not exchange data.</p>`
+          <p class="text-[11px] text-neutral-400">${ipo.note}. Seeded IPO terms, subscription and GMP are not live; verify official issuer notices.</p>`
       });
     }
 
     function renderIpoView(container) {
       const tracker = snapshot.ipo_tracker || { items: [], summary_2026: {} };
       const s = tracker.summary_2026 || {};
-      const all = tracker.items || [];
+      const statusDate=ipoStatusDate(snapshot);
+      const all = (tracker.items || []).map(i=>scheduledIpo(i,tracker,statusDate));
       const filtered = all.filter((i) => (ipoStatusFilter === "All" || i.status === ipoStatusFilter) && (ipoBoardFilter === "All" || i.board === ipoBoardFilter));
       const summaryHTML = s.total_ipos ? `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
@@ -454,7 +490,7 @@
           <td class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
         </tr>`;
       }).join("");
-      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="overflow-x-auto px-5 py-2"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase tracking-wider text-neutral-400"><th class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">*GMP reflects unofficial, rumoured grey-market indications only and is not exchange-verified.</p>`;
+      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="overflow-x-auto px-5 py-2"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase tracking-wider text-neutral-400"><th class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and GMP are seeded values, not live data.</p>`;
     }
 
     function openEntityDrawer(type, symbol) {

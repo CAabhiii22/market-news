@@ -17,8 +17,11 @@ FILES = {
     "Mid cap": ("ind_niftymidcap150list.csv", 150),
     "Small cap": ("ind_niftysmallcap250list.csv", 250),
 }
-BASES = ("https://nsearchives.nseindia.com/content/indices/", "https://www.niftyindices.com/IndexConstituent/", "https://www.nseindia.com/content/indices/")
+BASES = ("https://nsearchives.nseindia.com/content/indices/", "https://archives.nseindia.com/content/indices/", "https://www.niftyindices.com/IndexConstituent/", "https://www.nseindia.com/content/indices/")
 CACHE = Path("data/universe.json")
+REFERENCE = Path(__file__).resolve().parent / "nifty500_reference.csv"
+REFERENCE_SOURCE = "https://github.com/Sksamarth/STOCKSCAN/blob/17a5fe49dd1e69e95c82f9061ac46ef867a8856d/ind_nifty500list.csv"
+REFERENCE_FILE_DATE = "2026-07-24"  # Last commit date, not a certified membership effective date.
 FUNDAMENTALS = Path("data/fundamentals.json")
 FUNDAMENTAL_KEYS = ("pe", "fwd_pe", "pb", "roe", "div_yield", "dividend_rate", "fundamentals_as_of")
 
@@ -42,7 +45,7 @@ def atomic_json(path, value):
     tmp.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
 
-def parse_constituents(raw, expected):
+def parse_constituents(raw, expected, tolerance=0):
     """Accept only a complete expected-size CSV with recognizable headers."""
     reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw))
     cols = {h.strip().lower(): h for h in (reader.fieldnames or [])}
@@ -50,17 +53,18 @@ def parse_constituents(raw, expected):
         raise ValueError("Constituent CSV headers invalid")
     result = {}
     for row in reader:
+        if not any(str(x or "").strip() for x in row.values()): continue
         ticker = (row.get(cols["symbol"]) or "").strip().upper()
         name = (row.get(cols["company name"]) or "").strip()
         industry = (row.get(cols["industry"]) or "").strip()
         if not re.fullmatch(r"[A-Z0-9][A-Z0-9&._-]{0,24}", ticker) or not name or ticker in result:
             raise ValueError("Malformed or duplicate constituent")
         series = (row.get(cols.get("series", "")) or "EQ").strip()
-        if series != "EQ":
+        if series.upper() not in ("EQ","BE","BZ"):
             raise ValueError("Unexpected security series")
         result[ticker] = {"symbol": ticker + ".NS", "label": ticker, "company_name": name, "sector": industry or "Unclassified"}
-    if len(result) != expected:
-        raise ValueError(f"Expected {expected} constituents, got {len(result)}")
+    if not expected-tolerance <= len(result) <= expected+tolerance:
+        raise ValueError(f"Expected {expected} ± {tolerance} constituents, got {len(result)}")
     return result
 
 def fetch_csv(filename, expected):
@@ -70,23 +74,23 @@ def fetch_csv(filename, expected):
             req = Request(addr, headers={"User-Agent": "AA-Advisory-Markets/5.0", "Accept": "text/csv,application/octet-stream,*/*"})
             with urlopen(req, timeout=12) as response:
                 target = urlparse(response.geturl())
-                if target.scheme != "https" or target.hostname not in ("www.niftyindices.com","niftyindices.com","www.nseindia.com","nseindia.com","nsearchives.nseindia.com"):
+                if target.scheme != "https" or target.hostname not in ("www.niftyindices.com","niftyindices.com","www.nseindia.com","nseindia.com","nsearchives.nseindia.com","archives.nseindia.com"):
                     raise ValueError("Unexpected redirect")
                 raw = response.read(2_000_001)
                 if len(raw) > 2_000_000:
                     raise ValueError("CSV too large")
-            return parse_constituents(raw, expected), addr
+            return parse_constituents(raw, expected, tolerance=5 if expected==500 else 2), addr
         except Exception as exc:
-            print(f"Constituent source {filename}: {type(exc).__name__}")
+            print(f"Constituent source {addr}: {type(exc).__name__}: {str(exc)[:180]}")
     raise RuntimeError(f"{filename} unavailable")
 
 def valid_membership(cache):
     rows=cache.get("members",{})
-    return isinstance(rows,dict) and len(rows)==500 and all(
+    return isinstance(rows,dict) and 495<=len(rows)<=505 and all(
         isinstance(v,dict) and v.get("symbol")==k+".NS" and v.get("company_name") for k,v in rows.items()
     )
 
-def build_membership(now, legacy, cache_path=CACHE):
+def build_membership(now, legacy, cache_path=CACHE, reference_path=REFERENCE):
     """Refresh once per IST date, cache only validated full official membership."""
     from zoneinfo import ZoneInfo
     day=now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat()
@@ -129,12 +133,27 @@ def build_membership(now, legacy, cache_path=CACHE):
                 cached["checked_date"]=day
                 atomic_json(cache_path,cached)
                 status="cached (source unavailable)"
-    members={v["symbol"]:{**v,"index_member":True} for v in cached.get("members",{}).values()} if full else {}
+    official = cached.get("members", {}) if full else {}
+    reference = {}
+    if not full:
+        try:
+            reference = parse_constituents(reference_path.read_bytes(), 500)
+            status = "Dated reference list (official download unavailable)"
+        except (OSError, ValueError) as exc:
+            print(f"Reference file unavailable: {exc}")
+    members = {v["symbol"]:{**v,"index_member":True} for v in official.values()}
+    if reference:
+        members = {v["symbol"]:{**v,"index_member":False,"reference_member":True,
+                                "cap_group":"Unclassified"} for v in reference.values()}
     for label,symbol in legacy:
-        members.setdefault(symbol,{"symbol":symbol,"label":label,"company_name":label,"sector":"Unclassified","cap_group":"Other tracked","index_member":False})
-    meta={"kind":"Nifty 500 + legacy coverage" if full else "Legacy coverage (Nifty 500 source unavailable)",
-          "target":500,"verified_members":500 if full else 0,"membership_status":status,
-          "membership_as_of":cached.get("as_of") if full else None,"membership_source":cached.get("source") if full else None,
+        members.setdefault(symbol,{"symbol":symbol,"label":label,"company_name":label,"sector":"Unclassified",
+                                    "cap_group":"Other tracked","index_member":False,"reference_member":False})
+    meta={"kind":"Nifty 500 + legacy coverage" if full else
+                 "500-name dated reference + legacy coverage" if reference else "Legacy coverage (Nifty 500 source unavailable)",
+          "target":500,"verified_members":len(official),"reference_members":len(reference),"membership_status":status,
+          "membership_as_of":cached.get("as_of") if full else None,
+          "reference_file_date":REFERENCE_FILE_DATE if reference else None,
+          "membership_source":cached.get("source") if full else REFERENCE_SOURCE if reference else None,
           "groups_as_of":cached.get("groups_as_of") if full else None,"group_sources":cached.get("group_sources",{}) if full else {}}
     return members,meta
 

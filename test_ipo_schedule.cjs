@@ -1,0 +1,14 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const start=html.indexOf("    function ipoDate("),end=html.indexOf("    function openIpoDrawer(",start);
+assert.ok(start>=0&&end>start);
+const c=vm.createContext({window:{marketsV2:{selection:()=>"2026-12-22"}},Intl,Date});
+vm.runInContext(html.slice(start,end)+"\nglobalThis.api={ipoDate,ipoStatusDate,scheduledIpo}",c);
+const a=c.api,tracker={as_of:"2026-12-22"},row={status:"Open",open:"18 Dec",close:"22 Dec"};
+assert.equal(a.scheduledIpo(row,tracker,"2026-12-23").status,"Closed");
+assert.equal(a.scheduledIpo(row,tracker,"2026-12-22").status,"Open");
+assert.equal(a.scheduledIpo(row,tracker,"2026-12-17").status,"Upcoming");
+assert.equal(a.scheduledIpo(row,tracker,"2027-01-01").status,"Closed");
+assert.equal(a.scheduledIpo({...row,close:"31 Feb"},tracker,"2026-12-23").status,"Unknown");
+assert.equal(a.ipoStatusDate({date:"2026-12-22"}),"2026-12-22");
+console.log("IPO schedule and archive date tests passed.");
