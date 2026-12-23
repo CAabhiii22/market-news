@@ -121,7 +121,7 @@
     if(!symbols.some(x=>x.symbol===symbol))symbol=symbols[0]?.symbol||"";
     $("v4-explore").innerHTML=heading("Understand the markets.","Explore how economic changes can influence businesses, and trace company stories beyond a single headline.")+
       '<article class="v3-card v4-explainer">'+section("Cause & effect explorer")+'<div class="v4-pills" role="group" aria-label="Economic factor">'+Object.entries(pathways).map(([id,item])=>'<button type="button" data-v4-factor="'+id+'" aria-pressed="'+String(factor===id)+'">'+esc(item.title)+'</button>').join("")+'</div><div class="v4-factor-head"><div><h3>'+esc(q.title)+'</h3><p>'+esc(q.intro)+'</p><button type="button" data-term="'+esc(q.term)+'" class="v4-term">'+esc(q.term)+' ⓘ</button></div>'+(observed?'<div class="v4-observation"><span>Latest reported move</span><strong class="'+tone(observed.change_pct)+'">'+signed(observed.change_pct)+'</strong><small>'+esc(price(observed.price))+' · '+esc(observed.quote_date||"Quote date unavailable")+'</small></div>':"")+'</div><div class="v4-pills" role="group" aria-label="Hypothetical direction"><button type="button" data-v4-direction="up" aria-pressed="'+String(direction==="up")+'">If it rises ↑</button><button type="button" data-v4-direction="down" aria-pressed="'+String(direction==="down")+'">If it falls ↓</button></div><div class="v4-path">'+q[direction].map((x,i)=>'<div><span>'+esc(x)+'</span>'+(i<3?'<i aria-hidden="true">→</i>':"")+'</div>').join("")+'</div><p class="v4-meta">Industries to understand: '+esc(q.affected.join(" · "))+'</p>'+note("Hypothetical economic channels, not a prediction or causal explanation of today’s move.")+'</article>'+
-      '<article class="v3-card">'+section("Company stories")+'<label class="v4-company-field">Choose a tracked company <select id="v4-company">'+symbols.map(x=>'<option value="'+esc(x.symbol)+'"'+(x.symbol===symbol?" selected":"")+'>'+esc(x.label)+'</option>').join("")+'</select></label><div id="v4-company-result" aria-live="polite"></div></article>'+
+      '<article class="v3-card">'+section("Company stories")+'<label class="v4-company-field">Search companies<input id="v5-company-search" type="search" placeholder="Company name or symbol" autocomplete="off"></label><label class="v4-company-field">Choose a tracked company <select id="v4-company">'+symbols.map(x=>'<option value="'+esc(x.symbol)+'"'+(x.symbol===symbol?" selected":"")+'>'+esc(x.company_name&&x.company_name!==x.label?x.label+" — "+x.company_name:x.label)+'</option>').join("")+'</select></label><div id="v4-company-result" aria-live="polite"></div></article>'+
       '<article class="v3-card">'+section("Weekly market review")+'<p class="v3-muted">Rolling seven-calendar-day edition ending on the selected snapshot date.</p><div id="v4-weekly" aria-live="polite">'+note("Loading available briefings…")+'</div></article>';
     renderCompany(d,[d],false);
   }
@@ -189,6 +189,18 @@
     if(f&&pathways[f.dataset.v4Factor]){factor=f.dataset.v4Factor;renderExplorer(current);hydrateExplorer(current);$("v4-explore").querySelector('[data-v4-factor="'+factor+'"]')?.focus({preventScroll:true});}
     else if(r&&["up","down"].includes(r.dataset.v4Direction)){direction=r.dataset.v4Direction;renderExplorer(current);hydrateExplorer(current);$("v4-explore").querySelector('[data-v4-direction="'+direction+'"]')?.focus({preventScroll:true});}
     else if(l&&lenses.some(v=>v.id===l.dataset.v4Lens)){chosenLens=l.dataset.v4Lens;renderAdvisory(current);$("v4-advisory").querySelector('[data-v4-lens="'+chosenLens+'"]')?.focus({preventScroll:true});}
+  });
+  document.addEventListener("input",e=>{
+    if(e.target.id!=="v5-company-search"||!current)return;
+    const sel=$("v4-company"),query=e.target.value.trim().toLowerCase();
+    if(!sel)return;
+    const quotes=Object.values(current.stock_quotes||{}).filter(q=>q?.symbol&&q?.label);
+    const matches=quotes.filter(q=>[q.label,q.symbol,q.company_name].filter(Boolean).join(" ").toLowerCase().includes(query)).sort((a,b)=>a.label.localeCompare(b.label));
+    const currentQuote=quotes.find(q=>q.symbol===symbol);
+    if(currentQuote&&!matches.some(q=>q.symbol===symbol))matches.unshift(currentQuote);
+    sel.replaceChildren(...matches.map(q=>new Option(q.label+(q.company_name&&q.company_name!==q.label?" — "+q.company_name:""),q.symbol)));
+    sel.value=symbol;
+    sel.setAttribute("aria-label",matches.length+" available company options");
   });
   document.addEventListener("change",e=>{if(e.target.id==="v4-company"&&current){symbol=e.target.value;renderCompany(current,[current],false);hydrateExplorer(current);}});
   document.addEventListener("markets:snapshot",e=>onSnapshot(e.detail.data));

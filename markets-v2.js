@@ -39,7 +39,7 @@
   function asset(symbol, data=snapshot) { return assets(data).find(x=>x.symbol===symbol); }
   function category(symbol) { return stockQuotes[symbol]?"stock":sectorsData.some(s=>s.symbol===symbol)?"sector":"index"; }
   function openSecurity(symbol) { if(asset(symbol)) openEntityDrawer(category(symbol),symbol); else notify("This security is unavailable in the selected snapshot."); }
-  function assetOptions(onlyStocks=false) { return (onlyStocks?Object.values(stockQuotes):assets()).map(a=>[a.symbol,a.label+" · "+a.symbol]); }
+  function assetOptions(onlyStocks=false) { return (onlyStocks?Object.values(stockQuotes):assets()).map(a=>[a.symbol,(a.company_name&&a.company_name!==a.label?a.label+" · "+a.company_name:a.label)+" · "+a.symbol]); }
   function securityFor(a) { return arr(a.tickers).map(t=>t.symbol); }
   function matchingNews(symbol,data=snapshot){return arr(data.articles).filter(a=>securityFor(a).includes(symbol));}
   function sentiment(symbol) {
@@ -164,7 +164,7 @@
   const screenColumns=[["label","Security"],["change_pct","1D"],["week_pct","1W"],["month_pct","1M"],["conviction","Score"],["beta","Beta"],["rsi_14","RSI"],["pe","P/E"],["vol_30d","Vol."]];
   function filteredStocks(){
     const f=state.screen,q=f.q.toLowerCase().trim();
-    let list=Object.values(stockQuotes).filter(x=>(!q||(x.label+" "+x.symbol).toLowerCase().includes(q))&&(!f.min||(num(x.conviction)&&x.conviction>=f.min))&&(f.beta==="all"||num(x.beta)&&(f.beta==="low"?x.beta<1:x.beta>=1))&&(f.trend==="all"||(f.trend==="above"?x.above_50dma===true:x.above_50dma===false))&&(f.sentiment==="all"||sentiment(x.symbol)===f.sentiment)&&(f.signal==="all"||tags(x.symbol).some(t=>t.includes(f.signal)))&&(f.sector==="all"||(x.sector||"Unclassified")===f.sector));
+    let list=Object.values(stockQuotes).filter(x=>(!q||(x.label+" "+x.symbol+" "+(x.company_name||"")).toLowerCase().includes(q))&&(!f.min||(num(x.conviction)&&x.conviction>=f.min))&&(f.beta==="all"||num(x.beta)&&(f.beta==="low"?x.beta<1:x.beta>=1))&&(f.trend==="all"||(f.trend==="above"?x.above_50dma===true:x.above_50dma===false))&&(f.sentiment==="all"||sentiment(x.symbol)===f.sentiment)&&(f.signal==="all"||tags(x.symbol).some(t=>t.includes(f.signal)))&&(f.sector==="all"||(x.sector||"Unclassified")===f.sector));
     const key=f.sort;return list.sort((a,b)=>{const av=a[key],bv=b[key];if(av==null)return bv==null?0:1;if(bv==null)return -1;return (typeof av==="string"?av.localeCompare(bv):av-bv)*(f.desc?-1:1);});
   }
   function renderScreener(root){
@@ -374,7 +374,7 @@
     const body=$("drawer-body"),drawSeries=series(q,"spark_3m"),news=matchingNews(symbol),factors=q.conviction_factors;
     const section=document.createElement("div");
     section.innerHTML='<div class="v2-toolbar">'+button("Explore chart","drawer-chart")+(type==="stock"?button("Portfolio","drawer-portfolio")+button("Set alert","drawer-alert"):"")+'</div><div class="v2-grid">'+metric("1W",pct(q.week_pct),tone(q.week_pct))+metric("1M",pct(q.month_pct),tone(q.month_pct))+metric("RSI (14)",fix(q.rsi_14,1))+metric("50-DMA",fix(q.dma_50))+metric("Volume ratio",num(q.vol_ratio)?fix(q.vol_ratio)+"×":"—")+metric("Max drawdown",drawSeries.length>1?pct(Math.min(...drawdown(drawSeries))):"—")+'</div>'+
-      (type==="stock"?title("Fundamentals & risk")+'<div class="v2-grid">'+metric("Trailing P/E",fix(q.pe))+metric("Forward P/E",fix(q.fwd_pe))+metric("P/B",fix(q.pb))+metric("ROE",num(q.roe)?fix(q.roe)+"%":"—")+metric("Beta",fix(q.beta))+metric("30-day vol.",num(q.vol_30d)?fix(q.vol_30d,1)+"%":"—")+metric("Dividend yield",num(q.div_yield)&&snapshot.schema_version>=2?fix(q.div_yield)+"%":"—")+metric("52W low / high",fix(q.low_52w,0)+" / "+fix(q.high_52w,0))+'</div>':"")+
+      (type==="stock"?title("Fundamentals & risk")+'<div class="v2-grid">'+metric("Trailing P/E",fix(q.pe))+metric("Forward P/E",fix(q.fwd_pe))+metric("P/B",fix(q.pb))+metric("ROE",num(q.roe)?fix(q.roe)+"%":"—")+metric("Beta",fix(q.beta))+metric("30-day vol.",num(q.vol_30d)?fix(q.vol_30d,1)+"%":"—")+metric("Dividend yield",num(q.div_yield)&&snapshot.schema_version>=2?fix(q.div_yield)+"%":"—")+metric("52W low / high",fix(q.low_52w,0)+" / "+fix(q.high_52w,0))+'</div><p class="v2-note">'+esc(q.fundamentals_as_of?"Fundamentals as of "+new Date(q.fundamentals_as_of).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}):"Fundamental refresh date not available.")+'</p>':"")+
       (num(q.conviction)?title("Conviction score")+'<div class="v2-row"><strong>'+fix(q.conviction,0)+' / 100</strong><span class="v2-muted">Rule-based composite</span></div><div class="v2-progress"><i style="width:'+Math.max(0,Math.min(100,q.conviction))+'%"></i></div>'+(factors?Object.entries(factors).map(([k,v])=>'<div class="v2-row"><span>'+esc(k[0].toUpperCase()+k.slice(1))+'</span><strong class="'+(k==="base"?"":tone(v))+'">'+(v>0&&k!=="base"?"+":"")+fix(v,0)+'</strong></div>').join(""):'<p class="v2-note">Factor contributions appear in newly generated v2 snapshots. Existing score is preserved.</p>'):'')+
       (type==="stock"?title("Linked news")+'<p class="v2-note">'+news.length+' related stories · '+esc(sentiment(symbol))+'</p>'+news.slice(0,8).map(a=>'<div class="v2-row"><div><strong>'+esc(a.title)+'</strong><div class="v2-note">'+esc(a.source+" · "+a.sentiment)+'</div></div>'+(safeUrl(a.link)?'<a class="v2-link" target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(a.link))+'">Read</a>':"")+'</div>').join(""):'');
     body.append(section);
@@ -401,7 +401,7 @@
   function commandResults(){
     const query=$("search").value.trim().toLowerCase(),host=$("v2-command-results");
     const commands=[["Charts","chart"],["Screener","screener"],["Heatmap","heatmap"],["Sector rotation","rotation"],["Correlation","correlation"],["Portfolio","portfolio"],["History / Replay","history"],["Alerts","alerts"]].filter(([n])=>!query||n.toLowerCase().includes(query)).map(([n,v])=>({label:n,kind:"Workspace",action:()=>go(v)}));
-    const securities=query?assets().filter(a=>(a.label+" "+a.symbol).toLowerCase().includes(query)).slice(0,10).map(a=>({label:a.label,kind:a.symbol,action:()=>openSecurity(a.symbol)})):[];
+    const securities=query?assets().filter(a=>(a.label+" "+a.symbol+" "+(a.company_name||"")).toLowerCase().includes(query)).slice(0,10).map(a=>({label:a.company_name&&a.company_name!==a.label?a.label+" · "+a.company_name:a.label,kind:a.symbol,action:()=>openSecurity(a.symbol)})):[];
     const articles=query?allArticles.filter(a=>String(a.title).toLowerCase().includes(query)&&safeUrl(a.link)).slice(0,5).map(a=>({label:a.title,kind:a.source,action:()=>window.open(safeUrl(a.link),"_blank","noopener,noreferrer")})):[];
     const list=[...commands,...securities,...articles];host.innerHTML=list.map((c,i)=>'<button type="button" data-command="'+i+'"><span>'+esc(c.label)+'</span><small>'+esc(c.kind)+'</small></button>').join("")||empty("No matches.");
     host.querySelectorAll("button").forEach(b=>b.onclick=()=>{closeSpotlight();list[Number(b.dataset.command)].action();});
@@ -504,6 +504,11 @@
     if(document.hidden||state.selected!=="latest"||state.replay||state.loading||polling)return;
     polling=true;const request=req;
     try{
+      // New snapshots publish a small change manifest. Legacy deployments fall back to the full data file.
+      let manifest=null;
+      try{manifest=await fetchJSON("data/status.json");}catch{}
+      if(request!==req||state.selected!=="latest"||state.replay||state.loading)return;
+      if(manifest?.updated_at&&manifest.updated_at===state.latestStamp){state.error="";status();return;}
       const data=await fetchJSON("data/news.json");
       if(request!==req||state.selected!=="latest"||state.replay||state.loading)return;
       if(!validSnapshot(data))throw Error("Invalid snapshot");

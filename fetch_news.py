@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 import feedparser
 import yfinance as yf
+from market_universe import (build_membership, company_matcher, batched_histories, quote_from_frame,
+                             rotate_fundamentals, breadth_groups)
 
 RSS_FEEDS = [
     {"name": "Economic Times", "category": "Stocks", "url": "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"},
@@ -752,7 +754,6 @@ def main():
 
     india_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
     global_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
-    nifty_closes = india_q.get("^NSEI", {}).get("spark_3m")
     sector_q = fetch_quotes([(s["label"], s["symbol"]) for s in SECTORS])
 
     india_data = [india_q[i["symbol"]] for i in INDICES_INDIA if i["symbol"] in india_q]
@@ -762,7 +763,9 @@ def main():
         india_q.get("^NSEI"),
     )
 
-    articles, seen, needed, tcounts, feed_health = [], set(), {}, Counter(), []
+    members, universe_meta = build_membership(now_utc, sorted(set(TICKER_MAP.values())))
+    match_company = company_matcher(members, TICKER_MAP)
+    articles, seen, tcounts, feed_health = [], set(), Counter(), []
     for f_info in RSS_FEEDS:
         try:
             parsed = feedparser.parse(f_info["url"])
@@ -774,12 +777,9 @@ def main():
                 seen.add(title.lower())
                 raw_s = strip_html(e.get("summary", ""))
                 tl = f"{title} {raw_s}".lower()
-                tags = []
-                for kw, (lbl, sym) in TICKER_MAP.items():
-                    if kw in tl and all(t["symbol"] != sym for t in tags):
-                        tags.append({"label": lbl, "symbol": sym})
-                        needed[sym] = lbl
-                        tcounts[lbl] += 1
+                tags = match_company(f"{title} {raw_s}")
+                for tag in tags:
+                    tcounts[tag["label"]] += 1
                 cat = "IPO" if "ipo" in tl else "Results" if any(w in tl for w in ["q1", "q2", "q3", "q4", "earnings", "net profit", "results"]) else f_info["category"]
                 articles.append({
                     "title": title, "summary": clean_truncate(raw_s), "link": e.get("link", "#"),
@@ -798,12 +798,36 @@ def main():
 
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:40]
-    # A small standing universe ensures portfolios/watchlists don't vanish when news coverage rotates.
-    standing = sorted(set(TICKER_MAP.values()))
-    for lbl, sym in standing:
-        needed.setdefault(sym, lbl)
-    stock_quotes = fetch_quotes([(lbl, sym) for sym, lbl in needed.items()], include_stats=True,
-                                bench_closes=nifty_closes, bench_history=india_q.get("^NSEI", {}).get("history"))
+    # Fetch the verified constituent universe plus the legacy watchlist, without per-stock fundamentals calls.
+    # Preserve existing watchlist stock identifiers; failed or stale quotes are explicitly absent.
+    stock_quotes = {}
+    benchmark = india_q.get("^NSEI", {}).get("history")
+    quote_session = (india_q.get("^NSEI") or india_q.get("^BSESN") or {}).get("quote_date")
+    stale = 0
+    for sym, hist in batched_histories(yf, members, previous):
+        try:
+            q = quote_from_frame(members[sym], hist, benchmark, compute_rsi, history_risk)
+            if not q:
+                continue
+            if quote_session and q["quote_date"] < quote_session:
+                stale += 1
+                continue
+            stock_quotes[sym] = q
+        except Exception as exc:
+            print(f"Quote calculation skipped for {sym}: {type(exc).__name__}")
+    requested = len(members)
+    universe_meta.update({"requested": requested, "available": len(stock_quotes), "stale_excluded": stale,
+                          "index_available": sum(q.get("index_member", False) for q in stock_quotes.values()),
+                          "quote_session": quote_session,
+                          "missing": requested - len(stock_quotes)})
+    if len(stock_quotes) < max(1, int(requested * 0.40)):
+        raise RuntimeError(f"Only {len(stock_quotes)} of {requested} prices available; retaining last published snapshot")
+    # A sudden major loss of coverage should not replace an established broad snapshot.
+    prior = previous.get("universe") or {}
+    if prior.get("verified_members")==500 and universe_meta["verified_members"]==500 and len(stock_quotes)<int(prior.get("available",0)*0.60):
+        raise RuntimeError("Material coverage decline; retaining last published snapshot")
+    universe_meta["fundamentals_available"] = rotate_fundamentals(yf, stock_quotes, previous, now_utc)
+    universe_meta["groups"] = breadth_groups(members, stock_quotes)
     for a in articles:
         for t in a["tickers"]:
             if t["symbol"] in stock_quotes:
@@ -837,7 +861,7 @@ def main():
     payload = {
         "date": today_str, "updated_at": now_utc.isoformat(),
         "is_weekend": now_ist.weekday() >= 5, "holiday": holiday_name,
-        "schema_version": 2, "universe": {"kind": "tracked equities", "requested": len(needed), "available": len(stock_quotes)},
+        "schema_version": 3, "universe": universe_meta,
         "indices": india_data, "indices_global": global_data,
         "sectors": sectors_data, "breadth": breadth,
         "macro_regime": compute_macro_regime(india_data, global_data, breadth),
@@ -857,12 +881,17 @@ def main():
 
     os.makedirs("data/archive", exist_ok=True)
     # Serialize fully before replacing the published snapshots.
-    serialized = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False)
+    serialized = json.dumps(payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
     for path in ("data/news.json", f"data/archive/{today_str}.json"):
         temp = path + ".tmp"
         with open(temp, "w", encoding="utf-8") as f:
             f.write(serialized)
         os.replace(temp, path)
+    # A lightweight manifest lets the browser detect changes without fetching the expanded snapshot every two minutes.
+    status_tmp = "data/status.json.tmp"
+    with open(status_tmp, "w", encoding="utf-8") as f:
+        json.dump({"updated_at": payload["updated_at"], "date": payload["date"]}, f)
+    os.replace(status_tmp, "data/status.json")
     dates = sorted([fn.replace(".json", "") for fn in os.listdir("data/archive") if fn.endswith(".json")], reverse=True)[:30]
     with open("data/index.json", "w", encoding="utf-8") as f:
         json.dump({"dates": dates}, f, indent=2)
