@@ -16,9 +16,9 @@
   const action=(label,page)=>'<button class="v3-link" type="button" data-page-link="'+page+'">'+esc(label)+' →</button>';
   const entity=(q,label)=>q?'<button type="button" class="v3-market-metric" data-entity="'+esc(q.symbol)+'"><span>'+esc(label||q.label)+'</span><strong class="'+tone(q.change_pct)+'">'+pct(q.change_pct)+'</strong><span>'+fmt(q.price)+'</span></button>':"";
   const row=(label,value,cl="")=>'<div class="v3-context-row"><span>'+esc(label)+'</span><strong class="'+cl+'">'+esc(value)+'</strong></div>';
-  const pages=["today","markets","intelligence","ipo","calendar","archive","research","dashboard"];
+  const pages=["today","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard"];
   let current="today", recentSnapshot=null, historyCache=new Map(), weeklyGeneration=0;
-  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard"};
+  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard"};
   const terms={
     "Nifty 50":"An index tracking 50 large Indian companies listed on the NSE. Its percentage change is often used as a broad measure of Indian equity market performance.",
     "Sensex":"An index of 30 major companies listed on the BSE, used as another benchmark for Indian equities.",
@@ -34,9 +34,13 @@
     "Market sentiment":"An interpretation of investor attitudes or news direction. AA Advisory's news labels and composite score are heuristics, not trade recommendations.",
     "Earnings":"A company's reported financial results, often including revenue and profit. Compare results with prior periods and expectations before drawing conclusions.",
     "Basis points":"One basis point equals 0.01 percentage point. A change of 25 basis points is a change of 0.25 percentage points.",
+    "Ind AS":"Indian Accounting Standards. Financial statements prepared under Ind AS follow prescribed recognition, measurement, presentation and disclosure requirements.",
+    "Cash flow":"Cash receipts and payments during a period; cash flow can differ from reported profit.",
+    "Yield":"Income or return relative to an asset’s price; bond yields and prices generally move inversely.",
+    "GDP":"Gross domestic product measures the value of goods and services produced in an economy during a period.",
     "Market capitalization":"Current share price multiplied by shares outstanding. It represents the market value of a company's equity."
   };
-  function termButtons(names){return '<div class="v3-glossary">'+names.filter(n=>terms[n]).map(n=>'<button type="button" class="v3-glossary-button" data-term="'+esc(n)+'">'+esc(n)+'</button>').join("")+'</div>';}
+  function termButtons(names){const known=names.filter(n=>terms[n]);return known.length?'<div class="v3-glossary">'+known.map(n=>'<button type="button" class="v3-glossary-button" data-term="'+esc(n)+'">'+esc(n)+'</button>').join("")+'</div>':"";}
   function showTerm(term){
     if(!terms[term])return;const dialog=document.createElement("dialog");dialog.className="v3-dialog";dialog.setAttribute("aria-label",term);
     dialog.innerHTML='<div class="v3-page-heading"><h2>'+esc(term)+'</h2><button type="button" class="v3-secondary">Close</button></div><p>'+esc(terms[term])+'</p>';
@@ -73,6 +77,7 @@
       (next?'<p><strong>What to watch:</strong> '+esc(next)+'</p>':"")+
       (rel.length?'<p><strong>Related coverage:</strong> '+rel.map(r=>{const u=safeUrl(r.link);return u?'<a class="v3-link" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.source)+'</a>':esc(r.source);}).join(" · ")+'</p>':"")+
       '<p class="v3-note">'+(a.editorial?"AI-assisted explanation; verify against the source.":why?"Publisher excerpt and existing interpretation.":"Publisher excerpt.")+'</p></details>'+
+      termButtons(Object.keys(terms).filter(n=>(a.title+" "+summary+" "+why).toLowerCase().includes(n.toLowerCase())).slice(0,3))+
       '<div class="v3-story-actions">'+(url?'<a class="v3-link" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Original report ↗</a>':"")+'<span class="v3-note">'+(num(a.impact_score)?"Impact "+a.impact_score+"/5":"")+'</span></div></article>';
   }
   function renderMood(d){
@@ -147,6 +152,7 @@
     if(opts.scroll!==false)window.scrollTo({top:0,behavior:"auto"});
     if(page==="archive")renderArchiveList();
     if(page==="today"&&recentSnapshot)renderToday(recentSnapshot);
+    document.dispatchEvent(new CustomEvent("markets:navigate",{detail:{page}}));
   }
   window.marketsV3Navigate=navigate;
   function onSnapshot(d){

@@ -1,4 +1,7 @@
 import base64
+import calendar
+from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 import json
 import math
 import os
@@ -484,6 +487,69 @@ def build_ipo_tracker(articles: list[dict]) -> dict:
     return {"items": ipos, "summary_2026": summary_2026, "as_of": "2026-12-22", "source_type": "seeded", "is_live": False}
 
 
+# Direct regulator feeds, separate from publisher coverage and AI enrichment.
+# Feed URLs are listed on the RBI and SEBI official RSS pages.
+OFFICIAL_FEEDS = (
+    ("SEBI", "Circulars / releases", "https://www.sebi.gov.in/sebirss.xml", "sebi.gov.in"),
+    ("RBI releases", "Press releases", "https://rbi.org.in/pressreleases_rss.xml", "rbi.org.in"),
+    ("RBI notifications", "Notifications", "https://rbi.org.in/notifications_rss.xml", "rbi.org.in"),
+)
+
+
+def trusted_official_url(url, domain):
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        return parsed.scheme == "https" and (host == domain or host.endswith("." + domain)) and not parsed.username
+    except (ValueError, TypeError):
+        return False
+
+
+def official_entries(parsed, source, category, domain):
+    items = []
+    seen = set()
+    for e in parsed.entries[:20]:
+        title = clean_truncate(strip_html(e.get("title", "")), 350)
+        link = e.get("link", "")
+        if not title or not trusted_official_url(link, domain) or link in seen:
+            continue
+        seen.add(link)
+        date = e.get("published_parsed") or e.get("updated_parsed")
+        published = datetime.fromtimestamp(calendar.timegm(date), timezone.utc).isoformat() if date else None
+        items.append({"title": title, "link": link, "source": source, "category": category,
+                      "published_iso": published, "source_kind": "official_feed"})
+    return items
+
+
+def fetch_official_updates(previous, now):
+    old = previous.get("advisory_updates") or {}
+    items, health = [], []
+    for name, category, url, domain in OFFICIAL_FEEDS:
+        try:
+            req = Request(url, headers={"User-Agent": "AA-Advisory-Markets/4.0 RSS reader", "Accept": "application/rss+xml, application/xml, text/xml"})
+            with urlopen(req, timeout=12) as response:
+                if not trusted_official_url(response.geturl(), domain):
+                    raise ValueError("Unexpected feed redirect")
+                raw = response.read(2_000_001)
+                if len(raw) > 2_000_000:
+                    raise ValueError("Feed exceeds size limit")
+            parsed = feedparser.parse(raw)
+            fresh = official_entries(parsed, name, category, domain)
+            if not fresh:
+                raise ValueError("No usable official entries")
+            items.extend(fresh)
+            health.append({"source": name, "ok": True, "count": len(fresh), "checked_at": now, "as_of": now})
+        except Exception as exc:
+            cached = [x for x in old.get("items", []) if x.get("source") == name and trusted_official_url(x.get("link"), domain)]
+            previous_health = next((x for x in old.get("feeds", []) if x.get("source") == name), {})
+            items.extend(cached)
+            health.append({"source": name, "ok": False, "count": len(cached), "checked_at": now,
+                           "as_of": previous_health.get("as_of")})
+            print(f"Official feed {name} unavailable ({type(exc).__name__}); using {len(cached)} cached entries")
+    return {"items": sorted(items, key=lambda x: x.get("published_iso") or "", reverse=True),
+            "feeds": health}
+
+
 def read_previous_snapshot():
     try:
         with open("data/news.json", encoding="utf-8") as f:
@@ -767,6 +833,7 @@ def main():
     signals = compute_conviction_and_signals(stock_quotes, articles)
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
 
+    advisory_updates = fetch_official_updates(previous, now_utc.isoformat())
     payload = {
         "date": today_str, "updated_at": now_utc.isoformat(),
         "is_weekend": now_ist.weekday() >= 5, "holiday": holiday_name,
@@ -779,6 +846,7 @@ def main():
         "ipo_tracker": build_ipo_tracker(articles),
         "follow_through": compute_follow_through(stock_quotes),
         "daily_brief": brief, "what_to_watch": watch, "brief_source": bsrc, "audio_available": audio_ok,
+        "advisory_updates": advisory_updates,
         "article_enrichment_as_of": ai_stamp, "events_as_of": events_stamp, "audio_brief_at": audio_stamp,
         "feed_health": feed_health,
         "stock_quotes": stock_quotes,
