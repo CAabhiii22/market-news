@@ -29,7 +29,7 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","news.
     await page.screenshot({path:"/tmp/markets-desktop.png"});
     for(const v of ["screener","heatmap","rotation","correlation","portfolio","history","alerts","chart"]){await view(v);assert.ok((await page.locator("#v2-panel").innerText()).length>0,v);}
     await page.locator("#v2-chart-render svg").focus();await page.keyboard.press("ArrowLeft");
-    await page.locator("[data-act=fullscreen]").click();await page.locator("dialog").waitFor();await page.locator('dialog button[aria-label="Close dialog"]').click();
+    await page.locator("[data-act=fullscreen]").click();await page.locator("dialog[open]").waitFor();await page.locator('dialog button[aria-label="Close dialog"]').click();
     await page.locator("#v2-chart-render svg").waitFor();
     if(snapshot.articles.length){
       await page.locator("#v3-nav [data-page=intelligence]").click();
@@ -48,12 +48,12 @@ const snapshot=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","news.
     await page.locator("#spotlight-btn").click();await page.locator("#search").fill("screen");assert.ok(await page.locator("#v2-command-results button").count());await page.keyboard.press("Escape");
     await view("chart");await page.locator("#theme-toggle").click();assert.ok(await page.locator("html").evaluate(e=>!e.classList.contains("dark")));await page.locator("#theme-toggle").click();
     await page.setViewportSize({width:390,height:844});
-    await page.locator("#v3-nav [data-page=today]").click();
+    await page.locator("#v6-mobile [data-page-link=today]").click();
     await page.locator("#v3-today-stories [data-term]").first().click();await page.locator("dialog.v3-dialog").waitFor();await page.locator("dialog.v3-dialog button").click();
     await page.screenshot({path:"/tmp/markets-editorial-mobile.png"});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"editorial mobile page overflows");
-    await page.locator("#v3-nav [data-page=archive]").click();await page.locator("#v3-load-week").click();await page.waitForFunction(()=>document.querySelector("#v3-week-content").innerText.includes("available snapshots"));
-    await page.locator("#v3-nav [data-page=research]").click();await page.locator("#research-workspace").scrollIntoViewIfNeeded();await page.screenshot({path:"/tmp/markets-mobile.png"});
+    await page.locator("#v6-more").click();await page.locator("#v6-more-panel [data-page-link=archive]").click();await page.locator("#v3-load-week").click();await page.waitForFunction(()=>document.querySelector("#v3-week-content").innerText.includes("available snapshots"));
+    await page.locator("#v6-more").click();await page.locator("#v6-more-panel [data-page-link=research]").click();await page.locator("#research-workspace").scrollIntoViewIfNeeded();await page.screenshot({path:"/tmp/markets-mobile.png"});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mobile page overflows");
     // Explicitly synthetic, date-aligned fixture for next-generation functionality.
     const v2=structuredClone(snapshot);v2.schema_version=2;v2.audio_available=false;

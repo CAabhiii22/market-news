@@ -171,6 +171,7 @@
     @media(max-width:650px){html.aa-embedded .aa-market-nav-row{padding:3px 14px;gap:8px}html.aa-embedded #market-main{padding-inline:14px}html.aa-embedded #aa-site-footer{padding:22px 0 26px;width:calc(100% - 28px)}html.aa-embedded body>footer>#feed-health-dot{width:calc(100% - 28px)}}
     @media print{html.aa-embedded body>footer{display:none!important}}
   </style>
+  <link rel="stylesheet" href="markets-mobile.css?v=6.1.0">
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -189,7 +190,7 @@
         <span id="regime-pill" class="hidden md:inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08]"></span>
       </div>
       <div id="market-header-actions" class="flex items-center gap-2">
-        <button id="spotlight-btn" class="px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07]">⌘K</button>
+        <button id="spotlight-btn" type="button" aria-label="Search markets and commands" class="px-3 py-1.5 rounded-full text-[12px] text-neutral-500 bg-black/[0.04] dark:bg-white/[0.07]"><span class="market-search-key">⌘K</span><svg class="market-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
         <button id="theme-toggle" aria-label="Toggle theme" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
       </div>
     </div>
@@ -343,7 +344,7 @@
     <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-[#161618] border border-black/[0.08] dark:border-white/[0.12] shadow-2xl overflow-hidden">
       <div class="flex items-center gap-3 px-5 py-4 border-b border-black/[0.06] dark:border-white/[0.08]">
         <input id="search" type="text" placeholder="Search stocks, news, or commands…" class="w-full bg-transparent text-[15px] focus:outline-none" />
-        <button id="spotlight-close" class="text-[11px] px-2 py-1 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500">ESC</button>
+        <button id="spotlight-close" type="button" aria-label="Close search" class="text-[11px] px-2 py-1 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500">ESC</button>
       </div>
       <div id="v2-command-results" class="v2-command-results"></div>
       <div class="p-4 flex flex-wrap gap-2 text-[12px]">
@@ -362,7 +363,7 @@
       <div class="flex items-center gap-2">
         <button id="drawer-action2-btn" class="hidden px-3 py-1.5 rounded-full text-[12px] bg-black/[0.06] dark:bg-white/[0.1]"></button>
         <button id="drawer-action-btn" class="hidden px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-black text-white dark:bg-white dark:text-black"></button>
-        <button id="drawer-close" class="w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
+        <button id="drawer-close" type="button" aria-label="Close details" class="w-8 h-8 rounded-full hover:bg-black/[0.06] dark:hover:bg-white/[0.08] text-neutral-400">✕</button>
       </div>
     </div>
     <div id="drawer-body" class="p-6 overflow-y-auto flex-1 space-y-5"></div>
@@ -537,21 +538,21 @@
           <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Listed in Profit</p><p class="font-display text-xl font-semibold text-emerald-500 mt-1">${s.listed_in_profit_pct}</p></div>
           <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Avg Listing Gain</p><p class="font-display text-xl font-semibold text-emerald-500 mt-1">${s.avg_listing_gain}</p></div>
         </div>` : "";
-      const pill = (k, v, act) => `<button onclick="setIpoFilter('${k}','${v}')" class="px-3 py-1 rounded-full text-[11px] font-medium ${act === v ? "bg-black text-white dark:bg-white dark:text-black" : "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"}">${v}</button>`;
+      const pill = (k, v, act) => `<button type="button" aria-pressed="${act === v}" onclick="setIpoFilter('${k}','${v}')" class="ipo-filter px-3 py-1 rounded-full text-[11px] font-medium ${act === v ? "bg-black text-white dark:bg-white dark:text-black" : "bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"}">${v}</button>`;
       const rows = filtered.map((i) => {
         const origIdx = all.indexOf(i);
         const badge = i.status === "Open" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : i.status === "Upcoming" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" : "bg-black/[0.06] dark:bg-white/[0.08] text-neutral-500";
         const gmpCol = (i.gmp || "").startsWith("+") ? "text-emerald-500 font-semibold" : "text-neutral-400";
-        return `<tr onclick="openIpoDrawer(${origIdx})" class="cursor-pointer border-t border-black/[0.05] dark:border-white/[0.06] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition text-[13px]">
-          <td class="py-3.5 pr-3"><div class="font-semibold">${i.name}</div><div class="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5"><span>${i.board}</span><span class="px-1.5 py-0.2 rounded ${badge} text-[10px] font-medium">${i.status}</span></div></td>
-          <td class="py-3.5 px-2 whitespace-nowrap text-[12px]">${i.open} – ${i.close}</td>
-          <td class="py-3.5 px-2 whitespace-nowrap">${i.price_band}</td>
-          <td class="py-3.5 px-2 text-right font-medium">${i.subscription || "—"}</td>
-          <td class="py-3.5 px-2 text-right ${gmpCol}">${i.gmp || "—"}</td>
-          <td class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
+        return `<tr role="row" onclick="openIpoDrawer(${origIdx})" class="ipo-card-row cursor-pointer border-t border-black/[0.05] dark:border-white/[0.06] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition text-[13px]">
+          <td class="py-3.5 pr-3" role="cell"><button class="ipo-company font-semibold text-left" type="button" onclick="event.stopPropagation();openIpoDrawer(${origIdx})">${i.name}</button><div class="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5"><span>${i.board}</span><span class="px-1.5 py-0.2 rounded ${badge} text-[10px] font-medium">${i.status}</span></div></td>
+          <td role="cell" data-label="Issue dates" class="py-3.5 px-2 whitespace-nowrap text-[12px]">${i.open} – ${i.close}</td>
+          <td role="cell" data-label="Price band" class="py-3.5 px-2 whitespace-nowrap">${i.price_band}</td>
+          <td role="cell" data-label="Subscription" class="py-3.5 px-2 text-right font-medium">${i.subscription || "—"}</td>
+          <td role="cell" data-label="GMP (unofficial)" class="py-3.5 px-2 text-right ${gmpCol}">${i.gmp || "—"}</td>
+          <td role="cell" data-label="Listing" class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
         </tr>`;
       }).join("");
-      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="overflow-x-auto px-5 py-2"><table class="w-full text-left border-collapse"><thead><tr class="text-[10px] uppercase tracking-wider text-neutral-400"><th class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and GMP are seeded values, not live data.</p>`;
+      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="ipo-table-shell rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="ipo-table-scroll overflow-x-auto px-5 py-2"><table class="ipo-table w-full text-left border-collapse" aria-label="IPO issues and key dates" role="table"><thead role="rowgroup"><tr role="row" class="text-[10px] uppercase tracking-wider text-neutral-400"><th scope="col" class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody role="rowgroup">${rows || `<tr role="row"><td role="cell" colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and GMP are seeded values, not live data.</p>`;
     }
 
     function openEntityDrawer(type, symbol) {
@@ -715,6 +716,6 @@
   <script src="markets-v3.js?v=6.0.1" defer></script>
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>
-  <script src="markets-v6.js?v=6.0.1" defer></script>
+  <script src="markets-v6.js?v=6.1.0" defer></script>
 </body>
 </html>

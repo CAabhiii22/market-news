@@ -167,7 +167,7 @@
     if(!data)return;
     const d=data,mode=periodMode,r=periodReport(d,mode);
     const {title,lines,html}=r;
-    dialog(title,html+'<p id="v6-period-stories" class="v6-note">Reading available recorded closing editions…</p>',lines.join("\n\n"));
+    dialog(title,html+'<div id="v6-period-stories" class="v6-note">Reading available recorded closing editions…</div>',lines.join("\n\n"));
     const target=$("v6-period-stories"), reader=$("v6-reader");
     const dow=new Date(d.date+"T12:00:00Z").getUTCDay(), start=mode==="month"?d.date.slice(0,7)+"-01":moveDay(d.date,-((dow+6)%7));
     const dates=history(nifty(d),d.date).filter(x=>x.date>=start).map(x=>x.date);
@@ -195,13 +195,37 @@
   function render(){
     if(!data)return;renderEditions();impactMap();sectorMonitor();renderPolicy();renderLearn();renderLibrary();if(page==="economy")renderEconomy();
   }
-  function route(p){page=p;document.querySelectorAll("#v6-mobile [data-page-link]").forEach(b=>{if(b.dataset.pageLink===p)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const mb=$("v6-more");if(mb)mb.setAttribute("aria-expanded","false");$("v6-more-panel")?.setAttribute("hidden","");if(data&&p==="economy")renderEconomy();if(data&&p==="library")renderLibrary();}
+  const mobileNames={today:"Today",markets:"Markets",intelligence:"Intelligence",economy:"Economy",library:"Research Library",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research workspace",dashboard:"Full dashboard"};
+  const primaryMobile=["today","markets","intelligence","economy","library"];
+  function route(p){
+    page=p;
+    document.querySelectorAll("#v6-mobile [data-page-link]").forEach(b=>{if(b.dataset.pageLink===p)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+    const mb=$("v6-more"),sheet=$("v6-more-panel"),heading=$("v6-mobile-heading");
+    if(mb){const secondary=!primaryMobile.includes(p);mb.toggleAttribute("data-current",secondary);mb.setAttribute("aria-label",secondary?"More market pages; current: "+(mobileNames[p]||p):"More market pages");}
+    if(sheet?.open)sheet.close();
+    if(mb)mb.setAttribute("aria-expanded","false");
+    if(heading)heading.textContent=mobileNames[p]||"Markets";
+    if(data&&p==="economy")renderEconomy();if(data&&p==="library")renderLibrary();
+  }
   function initMobile(){
     const n=document.createElement("nav");n.id="v6-mobile";n.setAttribute("aria-label","Mobile market navigation");
     const icons={today:"M3 11 12 3l9 8v10h-6v-6H9v6H3z",markets:"M3 20V4m0 16h18M6 14l4-5 4 3 6-7",intelligence:"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",economy:"M3 20h18M6 17v-5m6 5V7m6 10V3",library:"M4 4h6v16H4zm8 0h4v16h-4zm5 1 3-1 3 15-3 1z"};
-    n.innerHTML=[["today","Today"],["markets","Markets"],["intelligence","News"],["economy","Economy"],["library","Library"]].map(([p,l])=>'<button type="button" data-page-link="'+p+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[p]+'"/></svg>'+l+'</button>').join("")+'<button id="v6-more" type="button" aria-expanded="false" aria-controls="v6-more-panel"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</button><div id="v6-more-panel" hidden>'+[["explore","Explore"],["advisory","AA Lens"],["ipo","IPO Watch"],["calendar","Calendar"],["archive","Archive"],["research","Research workspace"],["dashboard","Full dashboard"]].map(([p,l])=>'<button type="button" data-page-link="'+p+'">'+l+'</button>').join("")+'</div>';
-    document.body.append(n);$("v6-more").onclick=()=>{const p=$("v6-more-panel"),isOpen=p.hidden;p.hidden=!isOpen;$("v6-more").setAttribute("aria-expanded",String(isOpen));};
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("v6-more-panel").hidden=true;$("v6-more").setAttribute("aria-expanded","false");}});
+    const labels={today:"Today",markets:"Markets",intelligence:"News",economy:"Economy",library:"Library"};
+    n.innerHTML=primaryMobile.map(p=>'<button type="button" data-page-link="'+p+'" aria-label="'+mobileNames[p]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[p]+'"/></svg><span>'+labels[p]+'</span></button>').join("")+'<button id="v6-more" type="button" aria-label="More market pages" aria-expanded="false" aria-haspopup="dialog" aria-controls="v6-more-panel"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button><dialog id="v6-more-panel" aria-labelledby="v6-more-title"><div class="v6-more-head"><h2 id="v6-more-title">More market pages</h2><button type="button" id="v6-more-close" aria-label="Close navigation">×</button></div><div class="v6-more-grid">'+Object.keys(mobileNames).filter(p=>!primaryMobile.includes(p)).map(p=>'<button type="button" data-page-link="'+p+'">'+mobileNames[p]+'</button>').join("")+'</div></dialog>';
+    document.body.append(n);
+    const heading=document.createElement("span");heading.id="v6-mobile-heading";heading.textContent="Markets";$("market-header-row").prepend(heading);
+    const more=$("v6-more"),sheet=$("v6-more-panel"),close=$("v6-more-close");
+    more.addEventListener("click",()=>{if(sheet.open)sheet.close();else{sheet.showModal();more.setAttribute("aria-expanded","true");close.focus({preventScroll:true});}});
+    close.addEventListener("click",()=>sheet.close());
+    sheet.addEventListener("click",e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();}});
+    sheet.addEventListener("close",()=>{more.setAttribute("aria-expanded","false");});
+    const breakpoint=matchMedia("(max-width:767px), (max-width:950px) and (max-height:520px) and (pointer:coarse)");
+    breakpoint.addEventListener("change",e=>{if(!e.matches&&sheet.open)sheet.close();});
+    // Hide the dock only while a touch keyboard reduces the visible viewport.
+    const vv=window.visualViewport;
+    const keyboard=()=>{const focused=document.activeElement;const editing=focused?.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]),textarea,[contenteditable=true]");document.documentElement.classList.toggle("v6-keyboard",!!(breakpoint.matches&&editing&&vv&&vv.scale<=1.05&&window.innerHeight-vv.height>120));};
+    vv?.addEventListener("resize",keyboard,{passive:true});document.addEventListener("focusin",keyboard);document.addEventListener("focusout",()=>requestAnimationFrame(keyboard));
+    document.documentElement.classList.add("v6-mobile-ready");
   }
   document.addEventListener("click",e=>{
     const b=e.target.closest("button");if(!b)return;const k=b.dataset;
