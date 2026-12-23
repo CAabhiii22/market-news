@@ -128,7 +128,7 @@ async function editorial(c,mobile){
  await route(f,"research",mobile);await click(f,'[onclick="openCompareDrawer()"]');await f.locator("#detail-drawer:not([inert])").waitFor();assert.ok(await f.locator("[data-remove-compare]").count());await click(f,"[data-remove-compare]");await click(f,"#drawer-close");
  await click(f,"#spotlight-btn");await f.locator("#search").fill("Portfolio");await f.locator("#v2-command-results button").first().click();await f.locator("#v2-holding-form").waitFor();
  await click(f,"#spotlight-btn");const setup=await download(p,f,'[onclick="exportSettings()"]',/\.json$/,'"holdings"');const prefs=JSON.parse(setup);assert.ok(prefs.watchlist.includes(a.symbol));
- await f.locator('#spotlight-modal input[type=file]').setInputFiles({name:"test-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...prefs,watchlist:[],presets:[{name:"Malformed",filter:{q:42,min:"unsafe"}}]}))});await f.locator("#spotlight-modal.hidden").waitFor();
+ await f.locator('#spotlight-modal input[type=file]').setInputFiles({name:"test-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...prefs,watchlist:[],presets:[{name:"Malformed",filter:{q:42,min:"unsafe"}}]}))});await f.locator("#spotlight-modal.hidden").waitFor({state:"attached"});
  await view(f,"screener");await f.locator("#v2-preset").selectOption("0");assert.equal(await f.locator("#v2-sq").inputValue(),"");await click(f,'[data-act="screen-delete"]');
  await route(f,"today",mobile);if(await f.locator("#brief-card").isVisible()){await click(f,'[onclick="copyClientDigest(this)"]');await f.locator("#market-digest-copy").waitFor();assert.match(await f.locator("#market-digest-copy").inputValue(),/Markets Digest/);await click(f,"#drawer-close");await click(f,'[onclick="openFullReport()"]');await f.locator("#detail-drawer:not([inert])").waitFor();await click(f,"#drawer-close");}
  assert.ok(await f.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"root page overflow");
@@ -137,14 +137,16 @@ async function editorial(c,mobile){
 (async()=>{
  const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
  try{
+  const failures=[];
   for(const config of [{mobile:false,embed:true},{mobile:true,embed:true},{mobile:false,embed:false},{mobile:true,embed:false}]){
    console.log("BEGIN",JSON.stringify(config));const c=await setup(browser,config);
    try{await portfolio(c,config.mobile,config.embed);await research(c);await alertsHistory(c);await editorial(c,config.mobile);
     assert.deepEqual(c.errors,[],"page errors");assert.deepEqual(c.sandboxErrors,[],"sandbox or render errors");
     console.log("PASS",JSON.stringify(config));
-   }catch(e){console.error("FAILED",JSON.stringify(config),c.errors,c.sandboxErrors);await c.p.screenshot({path:"/tmp/markets-functional-failure.png"});throw e;}finally{await c.ctx.close();}
+   }catch(e){console.error("FAILED",JSON.stringify(config),c.errors,c.sandboxErrors);console.error(e);await c.p.screenshot({path:"/tmp/markets-functional-failure.png"});failures.push(e);}finally{await c.ctx.close();}
   }
   const c=await setup(browser,{mobile:true,embed:true,blocked:true});
   try{await view(c.f,"portfolio");assert.match(await c.f.locator("#v2-panel").innerText(),/Browser storage is blocked/);await holding(c.f,a.symbol,2,100);assert.equal(await c.f.locator("[data-remove-holding]").count(),1);assert.match(await c.f.locator("#v2-panel").innerText(),/temporary/);await download(c.p,c.f,'[data-act="portfolio-csv"]',/\.csv$/,a.symbol);assert.deepEqual(c.errors,[]);console.log("PASS blocked storage: temporary holdings and export");}finally{await c.ctx.close();}
+  if(failures.length)throw new AggregateError(failures,"Functional checks failed in "+failures.length+" configuration(s)");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
