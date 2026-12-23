@@ -520,7 +520,7 @@
         bodyHTML: `
           <div class="grid grid-cols-2 gap-3 text-center">
             <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Subscription</p><p class="text-[16px] font-semibold mt-0.5">${ipo.subscription || "—"}</p></div>
-            <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">GMP (Rumoured)</p><p class="text-[16px] font-semibold mt-0.5 ${gmpColor}">${ipo.gmp || "—"}</p></div>
+            <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-3.5"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Rumoured</p><p class="text-[16px] font-semibold mt-0.5 ${gmpColor}">${ipo.gmp || "—"}</p></div>
           </div>
           <div class="rounded-2xl bg-[#F5F5F7] dark:bg-white/[0.04] p-4 space-y-2.5 text-[13px]">
             <p class="text-[10px] uppercase tracking-widest text-neutral-400 font-semibold">Schedule</p>
@@ -534,7 +534,7 @@
             <div class="flex justify-between"><span>Lot Size</span><span class="font-medium">${ipo.lot_size ? ipo.lot_size + " shares" : "TBA"}</span></div>
             <div class="flex justify-between"><span>Min. Investment</span><span class="font-medium">${ipo.min_inv || "—"}</span></div>
           </div>
-          <p class="text-[11px] text-neutral-400">${ipo.note}. Seeded IPO terms, subscription and GMP are not live; verify official issuer notices.</p>`
+          <p class="text-[11px] text-neutral-400">${ipo.note}. Seeded IPO terms, subscription and rumoured premiums are not live; verify official issuer notices.</p>`
       });
     }
 
@@ -561,11 +561,11 @@
           <td role="cell" data-label="Issue dates" class="py-3.5 px-2 whitespace-nowrap text-[12px]">${i.open} – ${i.close}</td>
           <td role="cell" data-label="Price band" class="py-3.5 px-2 whitespace-nowrap">${i.price_band}</td>
           <td role="cell" data-label="Subscription" class="py-3.5 px-2 text-right font-medium">${i.subscription || "—"}</td>
-          <td role="cell" data-label="GMP (unofficial)" class="py-3.5 px-2 text-right ${gmpCol}">${i.gmp || "—"}</td>
+          <td role="cell" data-label="Rumoured" class="py-3.5 px-2 text-right ${gmpCol}">${i.gmp || "—"}</td>
           <td role="cell" data-label="Listing" class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
         </tr>`;
       }).join("");
-      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="ipo-table-shell rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="ipo-table-scroll overflow-x-auto px-5 py-2"><table class="ipo-table w-full text-left border-collapse" aria-label="IPO issues and key dates" role="table"><thead role="rowgroup"><tr role="row" class="text-[10px] uppercase tracking-wider text-neutral-400"><th scope="col" class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">GMP*</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody role="rowgroup">${rows || `<tr role="row"><td role="cell" colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and GMP are seeded values, not live data.</p>`;
+      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="ipo-table-shell rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="ipo-table-scroll overflow-x-auto px-5 py-2"><table class="ipo-table w-full text-left border-collapse" aria-label="IPO issues and key dates" role="table"><thead role="rowgroup"><tr role="row" class="text-[10px] uppercase tracking-wider text-neutral-400"><th scope="col" class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">Rumoured</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody role="rowgroup">${rows || `<tr role="row"><td role="cell" colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and rumoured premiums are seeded values, not live data.</p>`;
     }
 
     function openEntityDrawer(type, symbol) {
@@ -725,7 +725,7 @@
       send("ready");
     })();
   </script>
-  <script src="markets-v2.js?v=6.1.1" defer></script>
+  <script src="markets-v2.js?v=6.1.2" defer></script>
   <script src="markets-v3.js?v=6.0.1" defer></script>
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>

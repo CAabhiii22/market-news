@@ -391,7 +391,7 @@
       }else if(activeCategory==="FollowThrough"){
         alt.innerHTML='<div class="v2-toolbar">'+button("Explore archive outcomes","follow-history")+'</div>'+ (arr(snapshot.follow_through).map(f=>'<button data-entity="'+esc(f.symbol)+'" class="w-full text-left rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5"><div class="v2-row"><strong>'+esc(f.label+" · "+f.date)+'</strong><strong class="'+tone(f.move_pct)+'">'+pct(f.move_pct)+'</strong></div><p class="v2-note">'+esc(f.title)+'</p></button>').join("")||empty("Follow-through builds as archived snapshots accumulate."));alt.querySelector('[data-act="follow-history"]').onclick=()=>go("history");
       }else{
-        oldRender();const note=document.createElement("p");note.className="v2-note";note.textContent="Seeded IPO reference snapshot as of "+(snapshot.ipo_tracker?.as_of||"22 Dec 2026")+". Subscription, dates and GMP are not live or independently verified.";alt.prepend(note);
+        oldRender();const note=document.createElement("p");note.className="v2-note";note.textContent="Seeded IPO reference snapshot as of "+(snapshot.ipo_tracker?.as_of||"22 Dec 2026")+". Subscription, dates and rumoured premiums are not live or independently verified.";alt.prepend(note);
       }
       return;
     }
