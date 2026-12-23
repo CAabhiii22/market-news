@@ -2,37 +2,54 @@ name: Daily Market News Update
 
 on:
   schedule:
-    - cron: "0 3 * * *"      # 08:30 AM IST (pre-market)
-    - cron: "30 10 * * 1-5"  # 04:00 PM IST Mon-Fri (post-close)
+    - cron: "52 2 * * *"       # 08:22 IST daily; full AI morning briefing
+    - cron: "12 4,6,8 * * 1-5" # 09:42, 11:42, 13:42 IST; lightweight
+    - cron: "22 10 * * 1-5"    # 15:52 IST; full AI closing briefing
+    - cron: "52 12 * * 1-5"    # 18:22 IST; lightweight evening refresh
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: market-news-update
+  cancel-in-progress: false
+
 jobs:
   update-news:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-
       - name: Install dependencies
         run: pip install -U feedparser yfinance google-genai
-
-      - name: Fetch latest market news, AI brief & audio
+      - name: Fetch and validate market snapshot (retry on failure)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python fetch_news.py
-
+          MARKETS_AI_MODE: ${{ (github.event_name != 'schedule' || github.event.schedule == '52 2 * * *' || github.event.schedule == '22 10 * * 1-5') && 'full' || 'light' }}
+        run: |
+          for attempt in 1 2 3; do
+            if python fetch_news.py && python -m json.tool data/news.json > /dev/null; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Attempt $attempt failed; retrying in $((attempt * 30)) seconds"
+              sleep "$((attempt * 30))"
+            fi
+          done
+          echo "::error::Market refresh failed after three attempts; previous published snapshot retained."
+          exit 1
       - name: Commit updated data & audio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "Update AI market intelligence snapshot"
-          git push
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update AI market intelligence snapshot"
+          git pull --rebase origin main
+          git push origin HEAD:main

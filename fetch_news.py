@@ -484,25 +484,65 @@ def build_ipo_tracker(articles: list[dict]) -> dict:
     return {"items": ipos, "summary_2026": summary_2026, "as_of": "2026-12-22", "source_type": "seeded", "is_live": False}
 
 
-def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts):
+def read_previous_snapshot():
+    try:
+        with open("data/news.json", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def reuse_story_annotations(articles, previous):
+    # Only reuse annotations when the publisher's story and excerpt match exactly.
+    cached = {(a.get("link"), a.get("title"), a.get("summary"), a.get("source")): a
+              for a in previous.get("articles", []) if a.get("link") not in (None, "#")}
+    fields = ("sentiment", "impact_score", "event_type", "why_it_matters",
+              "editorial", "policy_flag", "policy_note", "earnings")
+    for a in articles:
+        old = cached.get((a.get("link"), a.get("title"), a.get("summary"), a.get("source")))
+        if old:
+            a.update({k: old[k] for k in fields if k in old})
+        else:
+            txt = f"{a['title']} {a['summary']}".lower()
+            hits = [w.upper() if len(w) <= 4 else w.title() for w in POLICY_WORDS if w in txt]
+            if hits:
+                a["policy_flag"], a["policy_note"] = True, f"Mentions {', '.join(hits[:2])} — review regulatory impact."
+    # Reuse prior duplicate groupings only for coverage still present in this feed.
+    grouped = set()
+    by_identity = {(a.get("link"), a.get("title"), a.get("source")): a for a in articles}
+    for a in articles:
+        old = cached.get((a.get("link"), a.get("title"), a.get("summary"), a.get("source")), {})
+        related = []
+        for rel in old.get("related_sources", []):
+            identity = (rel.get("link"), rel.get("title"), rel.get("source"))
+            if identity in by_identity and identity != (a.get("link"), a.get("title"), a.get("source")):
+                related.append(rel)
+                grouped.add(identity)
+        if related:
+            a["related_sources"] = related
+    return [a for a in articles if (a.get("link"), a.get("title"), a.get("source")) not in grouped]
+
+
+def run_ai_enrichment(articles, india_data, global_data, sectors_data, ticker_counts, previous=None):
+    previous = previous or {}
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     default_watch = {
         "tailwind": "Check overnight global equity momentum and softening commodity prices.",
         "headwind": "Monitor USD/INR moves and index volatility ahead of key sessions.",
         "sectors_in_focus": ", ".join(s["label"] for s in sectors_data[:3]) or "IT, Banking, Energy",
     }
+    nifty = next((q for q in india_data if q.get("symbol") == "^NSEI"), None)
     fallback_b = [
         f"The news feed contains {len(articles)} curated stories. Review the original reports for context.",
-        f"NIFTY 50: {india_data[0]['price']:,.2f} ({india_data[0]['change_pct']:+.2f}%)." if india_data else "Indian index values were not available in this refresh.",
+        f"NIFTY 50: {nifty['price']:,.2f} ({nifty['change_pct']:+.2f}%)." if nifty else "Nifty 50 was not available in this refresh.",
         f"Most covered: {', '.join(n for n, _ in ticker_counts.most_common(3))}." if ticker_counts else "Broad market coverage.",
     ]
-    if not api_key:
-        for a in articles:
-            txt = f"{a['title']} {a['summary']}".lower()
-            hits = [w.upper() if len(w) <= 4 else w.title() for w in POLICY_WORDS if w in txt]
-            if hits:
-                a["policy_flag"], a["policy_note"] = True, f"Mentions {', '.join(hits[:2])} — review regulatory impact."
-        return articles, fallback_b, default_watch, [], "Rule-based", False
+    def fallback():
+        return reuse_story_annotations(articles, previous), fallback_b, default_watch, [], "Rule-based", False
+
+    if not api_key or os.getenv("MARKETS_AI_MODE", "full") == "light":
+        return fallback()
 
     try:
         from google import genai
@@ -620,18 +660,21 @@ Publisher headlines and excerpts: {json.dumps(compact, ensure_ascii=False)}"""
                     b64 = getattr(part, "data", None) or (part.get("data") if isinstance(part, dict) else None)
                     if b64:
                         os.makedirs("data", exist_ok=True)
-                        with open("data/brief.wav", "wb") as af:
+                        with open("data/brief.wav.tmp", "wb") as af:
                             af.write(base64.b64decode(b64) if isinstance(b64, str) else b64)
+                        os.replace("data/brief.wav.tmp", "data/brief.wav")
                         audio_ok = True
                         break
                 if audio_ok:
                     break
         except Exception as te:
+            if os.path.isfile("data/brief.wav.tmp"):
+                os.remove("data/brief.wav.tmp")
             print(f"TTS skipped: {te}")
         return final_a, brief[:3], data.get("what_to_watch") or default_watch, data.get("events", []), "Gemini AI", audio_ok
     except Exception as e:
         print(f"AI skipped ({e})")
-        return articles, fallback_b, default_watch, [], "Rule-based", False
+        return fallback()
 
 
 def main():
@@ -639,6 +682,7 @@ def main():
     now_ist = now_utc.astimezone(ZoneInfo("Asia/Kolkata"))
     today_str = now_ist.date().isoformat()
     holiday_name = NSE_HOLIDAYS_2026.get(today_str)
+    previous = read_previous_snapshot()
 
     india_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_INDIA])
     global_q = fetch_quotes([(i["label"], i["symbol"]) for i in INDICES_GLOBAL])
@@ -683,6 +727,9 @@ def main():
         except Exception:
             feed_health.append({"name": f_info["name"], "ok": False, "count": 0})
 
+    if not any(f["ok"] for f in feed_health):
+        raise RuntimeError("All news feeds unavailable; retaining the previous snapshot")
+
     articles.sort(key=lambda x: x["published_iso"], reverse=True)
     articles = articles[:40]
     # A small standing universe ensures portfolios/watchlists don't vanish when news coverage rotates.
@@ -696,15 +743,29 @@ def main():
             if t["symbol"] in stock_quotes:
                 t["price"], t["change_pct"] = stock_quotes[t["symbol"]]["price"], stock_quotes[t["symbol"]]["change_pct"]
 
-    articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(articles, india_data, global_data, sectors_data, tcounts)
+    if not india_data and not global_data and not stock_quotes:
+        raise RuntimeError("No usable market quotes; retaining the previous snapshot")
+    if not any(q["symbol"] in ("^NSEI", "^BSESN") for q in india_data):
+        raise RuntimeError("Indian benchmark quotes unavailable; retaining the previous snapshot")
+
+    articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(
+        articles, india_data, global_data, sectors_data, tcounts, previous)
+    same_day = previous.get("date") == today_str
+    ai_stamp = now_utc.isoformat() if bsrc == "Gemini AI" else previous.get("article_enrichment_as_of")
+    if bsrc != "Gemini AI" and same_day:
+        events = previous.get("events", [])
+    events_stamp = now_utc.isoformat() if bsrc == "Gemini AI" else (
+        previous.get("events_as_of") if same_day else None)
+    audio_stamp = now_utc.isoformat() if audio_ok else None
+    if (not audio_ok and same_day and previous.get("audio_available")
+            and os.path.isfile("data/brief.wav") and os.path.getsize("data/brief.wav") > 0):
+        audio_stamp = previous.get("audio_brief_at") or previous.get("updated_at")
+        audio_ok = bool(audio_stamp)
     breadth = {"advances": sum(1 for q in stock_quotes.values() if q["change_pct"] > 0),
                "declines": sum(1 for q in stock_quotes.values() if q["change_pct"] < 0),
                "unchanged": sum(1 for q in stock_quotes.values() if q["change_pct"] == 0)}
     signals = compute_conviction_and_signals(stock_quotes, articles)
     movers = sorted(stock_quotes.values(), key=lambda x: x["change_pct"], reverse=True)
-
-    if not india_data and not global_data and not stock_quotes:
-        raise RuntimeError("No usable market quotes; retaining the previous snapshot")
 
     payload = {
         "date": today_str, "updated_at": now_utc.isoformat(),
@@ -718,6 +779,7 @@ def main():
         "ipo_tracker": build_ipo_tracker(articles),
         "follow_through": compute_follow_through(stock_quotes),
         "daily_brief": brief, "what_to_watch": watch, "brief_source": bsrc, "audio_available": audio_ok,
+        "article_enrichment_as_of": ai_stamp, "events_as_of": events_stamp, "audio_brief_at": audio_stamp,
         "feed_health": feed_health,
         "stock_quotes": stock_quotes,
         "top_gainers": [m for m in movers if m["change_pct"] > 0][:5],

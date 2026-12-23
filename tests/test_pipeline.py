@@ -70,6 +70,18 @@ class AnalyticsTests(unittest.TestCase):
         self.assertFalse(m.build_ipo_tracker([])["is_live"])
         self.assertEqual(m.build_ipo_tracker([])["as_of"], "2026-12-22")
 
+    def test_reuse_story_annotations(self):
+        old = {"link": "https://example.com/news", "title": "Report", "source": "Publisher",
+               "summary": "Original", "impact_score": 5, "why_it_matters": "Explanation",
+               "tickers": [{"price": 1}]}
+        story = {**old, "impact_score": 2, "why_it_matters": "", "tickers": [{"price": 2}]}
+        m.reuse_story_annotations([story], {"articles": [old]})
+        self.assertEqual(story["impact_score"], 5)
+        self.assertEqual(story["tickers"][0]["price"], 2)
+        revised = {**story, "summary": "Revised", "impact_score": 2, "why_it_matters": ""}
+        m.reuse_story_annotations([revised], {"articles": [old]})
+        self.assertEqual(revised["impact_score"], 2)
+
     def test_numeric_sanitization(self):
         self.assertIsNone(m.safe_number(float("nan")))
         self.assertIsNone(m.safe_number(float("inf")))

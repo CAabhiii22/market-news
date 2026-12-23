@@ -101,3 +101,9 @@ html.dark {--v3-surface:#111113;--v3-ink:#f5f5f7;--v3-secondary:#a0a0a7;--v3-lin
 @media(max-width:800px) {.v3-lead-grid{grid-template-columns:1fr}.v3-story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v3-lead{min-height:0}.v3-pair-grid{grid-template-columns:1fr}#v3-today{gap:24px}}
 @media(max-width:540px) {.v3-nav{padding:0 12px 8px;gap:3px}.v3-nav button{font-size:12px;padding:8px 11px}#market-brand{flex-basis:auto}#market-header-actions{flex-basis:auto}#market-brand>span:nth-child(3){display:none}#market-main{padding:8px 14px 24px}.v3-story-grid{grid-template-columns:1fr}.v3-story{min-height:0}.v3-card{border-radius:20px;padding:18px}.v3-market-metrics{gap:8px}.v3-page-heading h1{font-size:36px}.v3-lead-grid{gap:10px}.v3-context-row{flex-wrap:wrap}.v3-context-row strong{text-align:left}.v3-story h3{font-size:18px}#v2-sync>span{flex-basis:auto;font-size:10px;max-width:100%}#v2-sync>div{margin-left:auto}}
 @media print{.v3-dialog{display:none!important}}
+
+/* Freshness is operational information, not a directional market signal. */
+#v2-sync .v2-sync-info {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-width:0;flex:1 1 240px}
+#v2-sync .v2-sync-next {font-size:11px;opacity:.85}
+#v2-sync .v2-sync-notice {font-weight:650;color:var(--v3-ink)}
+#v2-sync {flex-wrap:wrap;gap:8px 16px}

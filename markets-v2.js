@@ -423,13 +423,36 @@
   exportSettings=function(){download("aa-markets-setup.json",JSON.stringify({version:2,watchlist,savedLinks,compareList,holdings:state.holdingRows,alerts:state.alerts,presets:state.presets,layout:currentLayout(),savedStories},null,2));};
   importSettings=function(ev){const file=ev.target.files?.[0];if(!file)return;if(file.size>2e6)return notify("Settings file is too large.");const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||typeof d!=="object"||Array.isArray(d))throw Error();const strings=v=>arr(v).filter(x=>typeof x==="string").slice(0,500);if(Array.isArray(d.watchlist))watchlist=strings(d.watchlist);if(Array.isArray(d.savedLinks))savedLinks=strings(d.savedLinks);if(Array.isArray(d.compareList))compareList=strings(d.compareList).slice(0,4);for(const [k,v] of [["mp_watchlist",watchlist],["mp_saved_links",savedLinks],["mp_compare",compareList]])write(k,v);if(Array.isArray(d.holdings))state.holdingRows=d.holdings.filter(h=>h&&typeof h.symbol==="string"&&num(h.qty)&&h.qty>0&&num(h.cost)&&h.cost>=0).slice(0,500);if(Array.isArray(d.alerts))state.alerts=d.alerts.filter(a=>a&&typeof a.symbol==="string"&&num(a.threshold)&&["above","below","move","score"].includes(a.rule)).slice(0,500);if(Array.isArray(d.presets))state.presets=d.presets.filter(p=>p&&typeof p.name==="string"&&p.filter&&typeof p.filter==="object").slice(0,20);if(Array.isArray(d.layout))state.layout=strings(d.layout);if(Array.isArray(d.savedStories))savedStories=d.savedStories.filter(a=>a&&typeof a.link==="string"&&typeof a.title==="string").slice(0,200);for(const [k,v] of [["mp_v2_holdings",state.holdingRows],["mp_v2_alerts",state.alerts],["mp_v2_presets",state.presets],["mp_v2_layout",state.layout],["mp_v2_saved_stories",savedStories]])write(k,v);$("saved-count").textContent=savedLinks.length;$("compare-count").textContent=compareList.length;renderWatchlist();renderView();applyLayout();renderPanel();closeSpotlight();notify("Settings imported.");}catch{notify("Invalid settings JSON.");}};reader.readAsText(file);ev.target.value="";};
 
+  // IST is UTC+05:30 year round. Match the published workflow schedule.
+  function snapshotSchedule(nowMs=Date.now()){
+    const offset=330*60000,dayMs=86400000,local=new Date(nowMs+offset);
+    const midnight=Date.UTC(local.getUTCFullYear(),local.getUTCMonth(),local.getUTCDate());
+    const slots=[];
+    for(let day=-1;day<=2;day++){
+      const base=midnight+day*dayMs,weekday=new Date(base).getUTCDay();
+      const minutes=weekday===0||weekday===6?[502]:[502,582,702,822,952,1102];
+      for(const minute of minutes)slots.push(base+minute*60000-offset);
+    }
+    return {due:slots.filter(t=>t<=nowMs).at(-1),next:slots.find(t=>t>nowMs)};
+  }
+  function freshness(stamp,nowMs=Date.now()){
+    const {due,next}=snapshotSchedule(nowMs),t=Date.parse(stamp||"");
+    return {next,overdue:Number.isFinite(t)&&t<due&&nowMs-due>=45*60000,
+      pending:Number.isFinite(t)&&t<due&&nowMs-due<45*60000};
+  }
+  function istStamp(ms){
+    return new Date(ms).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})+" IST";
+  }
   function status(){
-    const stamp=snapshot.updated_at?new Date(snapshot.updated_at):null,age=stamp?Date.now()-stamp.getTime():NaN;
+    const stamp=snapshot.updated_at?new Date(snapshot.updated_at):null;
     let label=state.selected==="latest"?"Latest snapshot":"Historical snapshot · "+state.selected;
     if(state.replay)label="Replay · "+(snapshot.date||"—");
-    if(state.selected==="latest"&&num(age)&&age>36*3600000)label+=" · older than 36 hours";
-    if(stamp&&!isNaN(stamp))label+=" · "+stamp.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" IST";
-    $("v2-sync").innerHTML='<span>'+esc(state.loading?"Fetching snapshot…":state.error?state.error+" · "+label:label)+'</span><div>'+button(state.replay?"Stop replay":"Replay","sync-replay")+' '+button("Refresh","sync-refresh")+'</div>';
+    if(stamp&&!isNaN(stamp))label+=" · "+istStamp(stamp.getTime());
+    const f=state.selected==="latest"&&!state.replay?freshness(snapshot.updated_at):null;
+    const notice=f?(f.overdue?"Update overdue — showing last available data":f.pending?"Scheduled update pending":""):"";
+    const text=state.loading?"Fetching snapshot…":state.error?state.error+" · "+label:label;
+    const extra=f?'<span class="v2-sync-next">Next scheduled: '+esc(istStamp(f.next))+'</span>':"";
+    $("v2-sync").innerHTML='<div class="v2-sync-info" role="status"><span>'+esc(text)+'</span>'+(notice?'<span class="v2-sync-notice">'+esc(notice)+'</span>':"")+extra+'</div><div>'+button(state.replay?"Stop replay":"Replay","sync-replay")+' '+button("Refresh","sync-refresh")+'</div>';
     $("v2-sync").querySelector('[data-act="sync-refresh"]').onclick=()=>loadSnapshot(state.selected,true);
     $("v2-sync").querySelector('[data-act="sync-replay"]').onclick=()=>replayArchives();
     $("replay-btn").textContent=state.replay?"Stop":"Replay";
@@ -445,7 +468,12 @@
     if(!arr(data.sectors).length)$("sector-section").classList.add("hidden");
     if(!data.macro_regime){$("regime-pill").classList.add("hidden");$("regime-pill").textContent="";}
     oldApply({...data,audio_available:showAudio});
-    if(showAudio)$("play-audio-btn").textContent="▶ Listen";
+    if(showAudio){
+      const audioStamp=data.audio_brief_at||data.updated_at;
+      $("play-audio-btn").textContent="▶ Listen";
+      $("play-audio-btn").title="Recorded "+istStamp(Date.parse(audioStamp));
+      $("play-audio-btn").setAttribute("aria-label","Listen to briefing recorded "+istStamp(Date.parse(audioStamp)));
+    }
     const watch=data.what_to_watch||{},strip=$("watch-strip"),fields=[["Tailwind",watch.tailwind],["Headwind",watch.headwind],["Sectors in focus",watch.sectors_in_focus]].filter(x=>x[1]);strip.classList.toggle("hidden",!fields.length);strip.innerHTML=fields.map(([k,v])=>'<div><p class="v2-note">'+esc(k)+'</p><p>'+esc(v)+'</p></div>').join("");
     // Legacy breadth counts unchanged as advances; recompute displayed counts accurately.
     const qs=Object.values(stockQuotes),adv=qs.filter(q=>q.change_pct>0).length,dec=qs.filter(q=>q.change_pct<0).length,flat=qs.filter(q=>q.change_pct===0).length,total=adv+dec+flat||1;
@@ -471,11 +499,19 @@
     for(const d of [...archiveDates].reverse().slice(-7)){if(token!==replayToken)break;try{const data=await getArchive(d);if(token!==replayToken)break;state.selected=d;$("archive-picker").value=d;state.error="";applySnapshot(data);}catch{state.error="Skipped unavailable archive "+d;status();}await new Promise(r=>setTimeout(r,state.speed));}
     if(token===replayToken){state.replay=false;status();if(state.view==="history")renderPanel();}
   };
+  let polling=false;
   async function poll(){
-    if(document.hidden||state.selected!=="latest"||state.replay||state.loading)return;
-    try{const data=await fetchJSON("data/news.json");if(!validSnapshot(data)||state.selected!=="latest"||state.replay||state.loading)return;
-      if(data.updated_at!==state.latestStamp){state.liveSnapshot=data;state.latestStamp=data.updated_at;historyCache.delete(data.date);evaluateAlerts(data);state.error="";applySnapshot(data);await loadIndex();}}
-    catch{state.error="Refresh unavailable; showing cached snapshot";status();}
+    if(document.hidden||state.selected!=="latest"||state.replay||state.loading||polling)return;
+    polling=true;const request=req;
+    try{
+      const data=await fetchJSON("data/news.json");
+      if(request!==req||state.selected!=="latest"||state.replay||state.loading)return;
+      if(!validSnapshot(data))throw Error("Invalid snapshot");
+      state.error="";
+      if(data.updated_at!==state.latestStamp){state.liveSnapshot=data;state.latestStamp=data.updated_at;historyCache.delete(data.date);evaluateAlerts(data);applySnapshot(data);await loadIndex();}
+      else status();
+    }catch{if(request===req&&state.selected==="latest"&&!state.replay){state.error="Refresh unavailable; showing cached snapshot";status();}}
+    finally{polling=false;}
   }
   $("archive-picker").addEventListener("change",e=>loadSnapshot(e.target.value));$("research-jump").onclick=()=>go(state.view);
   $("v2-nav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)go(b.dataset.view,false);});
