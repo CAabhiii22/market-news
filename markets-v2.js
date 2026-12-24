@@ -403,7 +403,7 @@
   }
   function v7Story(a){
     const x=a.analysis;if(!x)return "";
-    return '<details class="v2-disclosure"><summary>Reason behind the headline &amp; potential impact</summary><p><strong>'+esc(x.reason_status)+'</strong></p><p>'+esc(x.reason)+'</p><p>'+esc(x.transmission)+'</p><p><strong>Verify next:</strong> '+esc(x.watch)+'</p></details>';
+    return '<details class="v2-disclosure"><summary>Behind the headline &amp; why it matters</summary><p>'+esc(x.reader_summary||[x.reported,x.interpretation].filter(Boolean).join(" "))+'</p>'+(x.driver?'<p><strong>Reported catalyst:</strong> '+esc(x.driver)+'</p>':"")+'<p><strong>What to watch:</strong> '+esc(x.watch)+'</p></details>';
   }
   // Enrich all legacy drawers without removing existing actions.
   const oldEntity=openEntityDrawer;
@@ -569,4 +569,5 @@
   loadIndex();loadSnapshot("latest");setInterval(poll,120000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll();});
 })();
+
 
