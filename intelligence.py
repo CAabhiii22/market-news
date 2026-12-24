@@ -24,7 +24,7 @@ CHANNELS = [
 SECTOR_PATTERNS = {
     "Banking": r"\bbanks?\b|banking", "Fin Services":r"financial services|finance|nbfc|insurance|capital markets|asset management|broking",
     "IT":r"information technology|software|it services|computers|technology", "Auto":r"automob|auto components|tyres|motor vehicles",
-    "Pharma":r"pharma|healthcare|biotech|hospital|drugs", "FMCG":r"fmcg|consumer staples|food products|beverages|tobacco|personal care",
+    "Pharma":r"pharma|healthcare|biotech|hospital|drugs", "FMCG":r"fmcg|fast moving consumer goods|consumer staples|food products|beverages|tobacco|personal care",
     "Metal":r"metal|mining|steel|alumini|copper", "Energy":r"oil|gas|energy|petroleum|refiner|power|electric",
     "Realty":r"realty|real estate", "Defence":r"defence|defense|aerospace", "Capital Goods":r"capital goods|industrial manufacturing|electrical equipment|machinery",
     "Infrastructure":r"infrastructure|construction|engineering|cement", "PSU Banks":r"public sector bank|psu bank", "Consumer Durables":r"consumer durables|consumer electronics|appliances|jewell",
@@ -73,12 +73,12 @@ def curate(articles, now, limit=40):
     def add(a):
         if len(out)<limit and a not in out:
             out.append(a); count[publisher(a)]+=1
-    for a in candidates:
-        if a.get("impact_score",0)>=5 and count[publisher(a)]<max(2,limit//4): add(a)
     for i in range(2):
         for g in groups.values():
             if len(out)>=limit: break
             if i<len(g): add(g[i])
+    for a in candidates:
+        if a.get("impact_score",0)>=5 and count[publisher(a)]<max(2,limit//4): add(a)
     cap=max(3,math.ceil(limit/max(2,len(groups))*1.5))
     for a in candidates:
         if count[publisher(a)]<cap: add(a)
@@ -105,8 +105,19 @@ def story_analysis(a):
             "transmission":path,"watch":editorial.get("what_to_watch") or watch,
             "themes":[x[0] for x in matches], "source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso")}
 
+# Explicit research groups, not verified official index memberships.
+PSU_BANKS={"SBIN","BANKBARODA","CANBK","PNB","UNIONBANK","BANKINDIA","INDIANB","CENTRALBK","UCOBANK","MAHABANK","IOB","PSB"}
+DEFENCE={"HAL","BEL","BDL","MAZDOCK","GRSE","COCHINSHIP","BEML","MIDHANI"}
+RAILWAYS={"IRCTC","IRFC","RVNL","RAILTEL","IRCON","TITAGARH","TEXRAIL","JWL"}
 def belongs(q,label):
-    return bool(re.search(SECTOR_PATTERNS.get(label,r"(?!)"),str(q.get("sector") or ""),re.I))
+    ticker=str(q.get("symbol","")).split(".")[0]
+    name=str(q.get("company_name") or "")
+    industry=str(q.get("sector") or "")
+    if label=="Banking": return bool(re.search(r"\bbank\b|banking",name+" "+industry,re.I))
+    if label=="PSU Banks": return ticker in PSU_BANKS
+    if label=="Defence": return ticker in DEFENCE or bool(re.search(r"defence|defense|aerospace",industry,re.I))
+    if label=="Railways": return ticker in RAILWAYS or bool(re.search(r"railway|rail transport",industry,re.I))
+    return bool(re.search(SECTOR_PATTERNS.get(label,r"(?!)"),industry,re.I))
 
 def movement(q, bench, articles, peers=None):
     move=q.get("change_pct"); day=q.get("quote_date")
@@ -115,8 +126,18 @@ def movement(q, bench, articles, peers=None):
     if bench and day and bench.get("quote_date")==day and num(move) and num(bench.get("change_pct")) and q.get("symbol")!=bench.get("symbol"):
         relative=round(move-bench["change_pct"],2)
         facts.append(f"Relative to Nifty 50: {relative:+.2f} percentage points.")
+    peer_delta=None
     if peers and num(move):
-        facts.append(f"Mapped peer median: {pct(median(peers))} (same-date quotes).")
+        peer_move=median(peers)
+        peer_delta=move-peer_move
+        facts.append(f"Mapped peer median: {pct(peer_move)} (same-date quotes).")
+    contexts=[]
+    if num(relative):
+        contexts.append("Broad-market comparison: materially outperformed the Nifty." if relative>=1.5 else "Broad-market comparison: materially underperformed the Nifty." if relative<=-1.5 else "Move was within 1.5 percentage points of the Nifty.")
+    if num(peer_delta):
+        contexts.append(f"The stock {'outperformed' if peer_delta>=0 else 'underperformed'} mapped peers by {abs(peer_delta):.2f} percentage points.")
+    if num(q.get("vol_ratio")) and q["vol_ratio"]>=1.5:
+        contexts.append("Above-average turnover suggests unusual participation; it does not identify who traded or why.")
     if num(q.get("vol_ratio")):
         facts.append(f"Volume {q['vol_ratio']:.2f}× its recent average; intraday volume can be incomplete.")
     if isinstance(q.get("above_50dma"),bool):
@@ -127,8 +148,7 @@ def movement(q, bench, articles, peers=None):
                "context":(a.get("analysis") or {}).get("reason_status"),"reported_context":(a.get("analysis") or {}).get("reason")} for a in links[:3]]
     return {"quote_date":day,"observations":facts,"relative_pp":relative,"evidence":evidence,
             "status":"Same-session company mentions; causation unverified" if evidence else "No specific cause verified",
-            "interpretation":("The movement diverged from the benchmark; investigate company-specific factors." if num(relative) and abs(relative)>=1.5 else
-                              "The quote and broader market context are observations, not proof of a driver."),
+            "interpretation":" ".join(contexts+["These are observations, not proof of a driver."]),
             "watch":"Check exchange disclosures, earnings, sector moves and corporate actions before attributing the price change."}
 
 def median_field(rows,key,positive=False):
