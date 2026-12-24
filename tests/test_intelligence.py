@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime,timezone,timedelta
-from intelligence import curate, enrich_snapshot, story_analysis, movement, sector_outlook
+from intelligence import curate, enrich_snapshot, story_analysis, movement, sector_outlook, market_summary
 
 NOW=datetime(2026,12,24,11,tzinfo=timezone.utc)
 def story(source,title,age=1,tickers=None):
@@ -17,9 +17,29 @@ class IntelligenceTests(unittest.TestCase):
         self.assertFalse(any(a["source"]=="Other" for a in got))
     def test_causal_uncertainty(self):
         a=story("Mint","Company jumps")
-        self.assertEqual(story_analysis(a)["reason_status"],"Cause not established")
+        self.assertEqual(story_analysis(a)["reason_status"],"Reported development")
+        self.assertEqual(story_analysis(a)["driver"],"")
         a["title"]="Company jumps after earnings"
-        self.assertIn("not independently verified",story_analysis(a)["reason_status"])
+        self.assertEqual(story_analysis(a)["driver"],"")
+        self.assertIn("earnings",story_analysis(a)["reader_summary"].lower())
+        a["title"]="Company jumps on plans to expand capacity"
+        self.assertTrue(story_analysis(a)["driver"])
+    def test_headline_explanation_includes_concrete_facts_and_implications(self):
+        a=story("Mint","Fintech IPO reports profit")
+        a["summary"]="Firm reported profit of ₹201 crore versus a loss of ₹1,684 crore."
+        a["editorial"]={"what_happened":"Firm reported profit of ₹201 crore.","why_it_matters":"The supplied headline/excerpt does not establish a cause."}
+        x=story_analysis(a)
+        self.assertIn("1,684",x["reader_summary"])
+        self.assertIn("valuation",x["reader_summary"])
+        self.assertNotIn("does not establish",x["reader_summary"])
+        a["title"]="Firm announces a 1:1 bonus issue";a["summary"]="";a["editorial"]={}
+        self.assertIn("does not itself create shareholder wealth",story_analysis(a)["reader_summary"])
+    def test_market_summary_explains_breadth_and_sector_weakness(self):
+        d={"indices":[quote("^NSEI",change=-1)],"breadth":{"advances":127,"declines":371},"sectors":[quote("IT",change=-2),quote("Metal",change=-.2)]}
+        rows=market_summary(d)
+        self.assertIn("371 of 498",rows[0]["text"])
+        self.assertIn("All 2 quoted sector indices declined",rows[1]["text"])
+        self.assertNotIn("price move alone",rows[0]["text"])
     def test_stock_context_and_same_date(self):
         q=quote("ABC.NS"); bench=quote("^NSEI",change=-1)
         a=story("Mint","ABC earnings",tickers=[{"symbol":"ABC.NS"}])
@@ -45,3 +65,4 @@ class IntelligenceTests(unittest.TestCase):
         self.assertIn("movement_analysis",q)
         json.dumps(d,allow_nan=False)
 if __name__=="__main__":unittest.main()
+
