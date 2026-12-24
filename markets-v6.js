@@ -81,12 +81,93 @@
     const a=document.createElement("a");a.href=u;a.download=title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   }
   function pill(label,mode,key,active){return '<button type="button" class="v6-pill" data-v6-'+mode+'="'+esc(key)+'" aria-pressed="'+String(active===key)+'">'+esc(label)+'</button>';}
+  // Market evidence board: all comparisons calculated from dated prices already in the snapshot.
+  function pulseHistory(q){
+    const map=new Map();
+    for(const h of arr(q?.history))if(dateOK(h?.date)&&num(h.close)&&h.close>0)map.set(h.date,h.close);
+    return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([day,close])=>({day,close}));
+  }
+  function pulseWindow(q,day,n=20){
+    const h=pulseHistory(q), i=h.findIndex(x=>x.day===day);
+    if(i<n-1)return null;
+    const prices=h.slice(i-n+1,i+1), avg=prices.reduce((a,b)=>a+b.close,0)/n;
+    return {above:h[i].close>avg,close:h[i].close,average:avg};
+  }
+  function dailyAt(q,day,priorDay){
+    const h=pulseHistory(q), i=h.findIndex(x=>x.day===day);
+    if(i<1||priorDay&&h[i-1].day!==priorDay)return null;
+    return (h[i].close/h[i-1].close-1)*100;
+  }
+  function marketReality(d){
+    const b=nifty(d), day=b?.quote_date, bh=pulseHistory(b), bi=bh.findIndex(x=>x.day===day);
+    if(!dateOK(day)||!b||!num(b.change_pct))return "";
+    const previous=bi>0?bh[bi-1].day:null, older=bi>1?bh[bi-2].day:null;
+    const stocks=Object.values(d.stock_quotes||{}).filter(q=>q.quote_date===day&&num(q.change_pct));
+    const up=stocks.filter(q=>q.change_pct>0).length, down=stocks.filter(q=>q.change_pct<0).length, total=stocks.length;
+    const ratio=down?up/down:null, eligible=stocks.map(q=>[q,pulseWindow(q,day)]).filter(([,w])=>w);
+    const above=eligible.filter(([,w])=>w.above).length, dma=eligible.length?above/eligible.length*100:null;
+    const comparable=previous&&older?eligible.map(([q,w])=>[w,pulseWindow(q,previous),dailyAt(q,previous,older),dailyAt(q,day,previous)]).filter(x=>x[1]&&num(x[2])&&num(x[3])):[];
+    const compareNow=comparable.length?100*comparable.filter(x=>x[0].above).length/comparable.length:null;
+    const compareOld=comparable.length?100*comparable.filter(x=>x[1].above).length/comparable.length:null;
+    const currUp=comparable.filter(x=>x[3]>0).length, oldUp=comparable.filter(x=>x[2]>0).length;
+    const delta=num(compareNow)&&num(compareOld)?compareNow-compareOld:null;
+    const pf=x=>num(x)?x.toFixed(1)+"%":"Unavailable";
+    const deltaText=x=>num(x)?(x>0?"+":"")+x.toFixed(1)+" pts":"—";
+    const driver=(title,body,q)=>({title,body,meta:q?.quote_date?date(q.quote_date):""});
+    const positive=[],negative=[],changes=[];
+    if(total){
+      const row=driver(up>down?"Broad-based participation":"Broad market selling",up+" rose, "+down+" fell among "+total+" tracked quotes.",b);
+      (up>down?positive:up<down?negative:[]).push(row);
+    }
+    if(num(dma)){
+      const row=driver(dma>=50?"Short-term trend support":"Short-term trend weakness",above+" of "+eligible.length+" eligible shares are above their 20-session average ("+pf(dma)+").",b);
+      (dma>=50?positive:negative).push(row);
+    }
+    function macro(symbol,fallSupport,upTitle,upBody,downTitle,downBody){
+      const q=getQ(d,symbol);if(!q||!num(q.change_pct)||!num(q.price)||!q.change_pct)return;
+      const rising=q.change_pct>0, support=rising?!fallSupport:fallSupport;
+      const label=(symbol==="BZ=F"?"$":symbol==="INR=X"?"₹":"")+fmt(q.price)+(symbol==="^TNX"?"%":"");
+      (support?positive:negative).push(driver(rising?upTitle:downTitle,label+" ("+pct(q.change_pct)+"). "+(rising?upBody:downBody),q));
+    }
+    macro("BZ=F",true,"Crude oil is rising","Higher oil may lift India's import and fuel costs.","Cheaper crude offers relief","Lower crude may reduce import and fuel-cost pressure.");
+    macro("INR=X",true,"Rupee weakness","More rupees per dollar may increase local-currency import costs.","Rupee strengthening","A stronger rupee may reduce local-currency import costs.");
+    macro("^TNX",true,"US yields moving higher","Higher bond yields can put pressure on equity valuations.","US yields easing","Lower yields can ease valuation pressure.");
+    macro("^INDIAVIX",true,"Volatility rising","Higher implied volatility signals wider expected price swings.","Volatility easing","Lower implied volatility indicates reduced expected swings, not guaranteed gains.");
+    const sec=arr(d.sectors).filter(q=>q.quote_date===day&&num(q.change_pct)).sort((a,b)=>b.change_pct-a.change_pct);
+    if(sec.length){
+      let best=sec[0],worst=sec.at(-1);
+      if(best.change_pct>0||best.change_pct>b.change_pct)positive.push(driver(best.label+" shows relative resilience",pct(best.change_pct)+" against Nifty "+pct(b.change_pct)+". Relative resilience can occur even in a falling market.",best));
+      if(worst.change_pct<0)negative.push(driver(worst.label+" under pressure",pct(worst.change_pct)+" in the quoted session versus Nifty "+pct(b.change_pct)+".",worst));
+    }
+    if(comparable.length){
+      changes.push({title:"Breadth "+(currUp>oldUp?"improved":currUp<oldUp?"deteriorated":"was unchanged"),label:currUp>oldUp?"Improving":currUp<oldUp?"Weakening":"Stable",text:oldUp+" of "+comparable.length+" comparable shares advanced on "+date(previous)+"; "+currUp+" advanced on "+date(day)+".",direction:Math.sign(currUp-oldUp)});
+      changes.push({title:"Short-term trend participation",label:num(delta)?delta>0?"Improving":delta<0?"Weakening":"Stable":"Comparison",text:pf(compareOld)+" above 20-DMA on "+date(previous)+" → "+pf(compareNow)+" on "+date(day)+" ("+deltaText(delta)+"). Same "+comparable.length+" stocks.",direction:num(delta)?Math.sign(delta):0});
+    }
+    if(previous&&older&&sec.length){
+      const nprior=dailyAt(b,previous,older);
+      if(num(nprior)){
+        const rotation=sec.map(q=>({q,old:dailyAt(q,previous,older)})).filter(x=>num(x.old)).map(x=>({...x,prior:x.old-nprior,now:x.q.change_pct-b.change_pct})).sort((a,b)=>Math.abs(b.now-b.prior)-Math.abs(a.now-a.prior));
+        if(rotation.length){const r=rotation[0],diff=r.now-r.prior;changes.push({title:r.q.label+" relative strength "+(diff>=0?"picked up":"faded"),label:diff>=0?"Relative improvement":"Relative deterioration",text:"Day return minus Nifty: "+deltaText(r.prior)+" → "+deltaText(r.now)+". Change "+deltaText(diff)+". Price-based rotation, not a measure of institutional buying.",direction:Math.sign(diff)});}
+      }
+    }
+    const developments=latestStories(d).filter(a=>asDate(a.published_iso)===day&&/earnings|corporate action|policy|regulatory|ipo|order|deal|acquisition|merger|capital|economic/i.test(a.event_type||"")&&(a.analysis?.reader_summary||a.analysis?.reported)).slice(0,3);
+    const headline=(b.change_pct<0?"Nifty fell ":b.change_pct>0?"Nifty rose ":"Nifty was flat at ")+Math.abs(b.change_pct).toFixed(2)+"%. "+(total?up+" advances vs "+down+" declines"+(num(ratio)?" (A/D "+ratio.toFixed(2)+")":"")+". ":"")+(num(dma)?pf(dma)+" of "+eligible.length+" eligible stocks traded above their 20-session average.":"");
+    const metric=(label,value,sub)=>'<div class="v6-story" style="min-width:0"><p class="v6-muted">'+esc(label)+'</p><h3 style="font-size:clamp(20px,2.4vw,29px);font-variant-numeric:tabular-nums">'+esc(value)+'</h3><p class="v6-muted">'+esc(sub)+'</p></div>';
+    const renderDrivers=(rows,positiveSide)=>card('<h3 class="'+(positiveSide?"v3-up":"v3-down")+'">'+(positiveSide?"What is supporting markets":"What is weighing on markets")+'</h3>'+rows.map(r=>'<div class="v6-story"><strong>'+esc(r.title)+'</strong><p>'+esc(r.body)+'</p><p class="v6-muted">'+esc(r.meta)+'</p></div>').join("")+(rows.length?"":"<p>No directional signal in the available data.</p>"));
+    return section("Market reality check","Price action and participation · "+date(day))+
+      card('<h3>'+esc(headline)+'</h3><div class="v6-grid3">'+metric("Advance / decline",num(ratio)?ratio.toFixed(2):down===0&&up?"No decliners":"—",total+" same-session stock quotes")+metric("Above 20-DMA",pf(dma),above+" of "+eligible.length+" eligible histories")+metric("Change in 20-DMA participation",deltaText(delta),comparable.length?comparable.length+" comparable stocks": "Prior comparison unavailable")+'</div><details class="v6-details"><summary>How these figures are calculated</summary><p>Advance/decline compares rising and falling tracked stocks. 20-DMA is the mean of 20 dated daily prices including the quoted session; stocks with insufficient data are excluded. During trading the latest observation may be incomplete. Matched-session comparisons exclude unavailable prices. FII/DII, delivery volumes, open interest and banking liquidity are not inferred from prices.</p></details>')+
+      '<div class="v6-grid2">'+renderDrivers(positive,true)+renderDrivers(negative,false)+'</div>'+
+      section("What actually changed",previous?"Against "+date(previous)+" using matched dated prices.":"A previous trading-session history is unavailable.")+
+      '<div class="v6-grid3">'+changes.map(c=>card('<p class="'+(c.direction>0?"v3-up":c.direction<0?"v3-down":"v6-muted")+'">'+esc(c.label)+'</p><h3>'+esc(c.title)+'</h3><p>'+esc(c.text)+'</p>')).join("")+'</div>'+
+      (changes.length?"":card("<p>Not enough matched observations to establish a change from the last session.</p>"))+
+      (developments.length?section("New reported developments","Material news published on "+date(day)+" · source-linked, not assumed drivers of the index.")+'<div class="v6-grid3">'+developments.map(a=>card('<p class="v6-muted">'+esc(a.event_type)+'</p><h3>'+esc(a.title)+'</h3><p>'+esc(a.analysis.reader_summary||[a.analysis.reported,a.analysis.interpretation].filter(Boolean).join(" "))+'</p>'+source(a))).join("")+'</div>':"");
+  }
   function intelligenceBrief(d){
     const intel=d.intelligence;
     if(!intel)return "";
     const rows=arr(intel.summary), sources=Object.entries(intel.source_coverage||{});
     const scenarios=Object.entries(intel.scenarios||{});
-    return section("Daily intelligence","A concise reading of the selected market snapshot, with evidence and uncertainty.")+
+    return marketReality(d)+section("Daily intelligence","A concise reading of the selected market snapshot, with evidence and uncertainty.")+
       card(rows.map(r=>'<div class="v6-story"><h3>'+esc(r.heading)+'</h3><p>'+esc(String(r.text||'').replace(/ A price move alone does not reveal its cause\./g,''))+'</p>'+(r.link?source(r):'')+'</div>').join("")+
       '<details class="v6-details"><summary>Major news and reported reasons</summary>'+arr(intel.top_stories).map(a=>'<div class="v6-story"><h3>'+esc(a.title)+'</h3><p>'+esc(a.analysis?.reader_summary||[a.analysis?.reported,a.analysis?.interpretation].filter(Boolean).join(' '))+'</p><p>'+esc(a.analysis?.driver?'Reported catalyst: '+a.analysis.driver:a.analysis?.watch||'')+'</p>'+source(a)+'</div>').join("")+'</details>')+
       section("Next-session scenarios","Conditions to monitor, not price targets.")+'<div class="v6-grid3">'+scenarios.map(([k,v])=>card('<h3>'+esc(k[0].toUpperCase()+k.slice(1))+'</h3><p>'+esc(v)+'</p>')).join("")+'</div>'+
