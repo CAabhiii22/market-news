@@ -37,13 +37,13 @@ def capture_edition(data, started, root=Path("data"), *, finished=None):
     if path.exists():
         return kind
     quotes = lambda rows: [{k: q.get(k) for k in ("label", "symbol", "price", "change_pct", "quote_date")} for q in rows]
-    articles = [{k: a.get(k) for k in ("title", "summary", "source", "link", "published_iso", "impact_score", "why_it_matters")} for a in data.get("articles", [])[:5]]
+    articles = [{k: a.get(k) for k in ("title", "summary", "source", "link", "published_iso", "impact_score", "why_it_matters", "analysis")} for a in data.get("articles", [])[:5]]
     edition = {"date": day, "kind": kind, "captured_at": data.get("updated_at"), "completed_at": (finished or started).isoformat(),
                "quote_session": benchmark.get("quote_date"), "indices": quotes(data.get("indices", [])),
                "indices_global": quotes(data.get("indices_global", [])), "sectors": quotes(data.get("sectors", [])),
                "breadth": data.get("breadth", {}), "daily_brief": data.get("daily_brief", []),
                "brief_source": data.get("brief_source"), "article_enrichment_as_of": data.get("article_enrichment_as_of"),
-               "what_to_watch": data.get("what_to_watch", {}), "articles": articles}
+               "what_to_watch": data.get("what_to_watch", {}), "articles": articles, "intelligence": data.get("intelligence", {})}
     write_json(path, edition)
     return kind
 
@@ -86,3 +86,4 @@ def publish_editorial(data, started, finished):
         refresh_economy(finished)
     except Exception as exc:
         print("Economy refresh skipped:", exc)
+
