@@ -23,7 +23,7 @@ REFERENCE = Path(__file__).resolve().parent / "nifty500_reference.csv"
 REFERENCE_SOURCE = "https://github.com/Sksamarth/STOCKSCAN/blob/17a5fe49dd1e69e95c82f9061ac46ef867a8856d/ind_nifty500list.csv"
 REFERENCE_FILE_DATE = "2026-07-24"  # Last commit date, not a certified membership effective date.
 FUNDAMENTALS = Path("data/fundamentals.json")
-FUNDAMENTAL_KEYS = ("pe", "fwd_pe", "pb", "roe", "div_yield", "dividend_rate", "fundamentals_as_of")
+FUNDAMENTAL_KEYS = ("pe", "fwd_pe", "pb", "roe", "div_yield", "dividend_rate", "fundamentals_as_of", "earnings_growth", "revenue_growth", "profit_margin")
 
 def finite(value):
     try:
@@ -282,8 +282,9 @@ def rotate_fundamentals(yf,quotes,previous,now,cache_path=FUNDAMENTALS,budget=20
         record["attempted_at"]=stamp
         try:
             info=yf.Ticker(sym).info or {}
-            fields={dst:finite(info.get(src)) for src,dst in (("trailingPE","pe"),("forwardPE","fwd_pe"),("priceToBook","pb"),("returnOnEquity","roe"),("dividendRate","dividend_rate"))}
-            if fields["roe"] is not None: fields["roe"]*=100
+            fields={dst:finite(info.get(src)) for src,dst in (("trailingPE","pe"),("forwardPE","fwd_pe"),("priceToBook","pb"),("returnOnEquity","roe"),("dividendRate","dividend_rate"),("earningsGrowth","earnings_growth"),("revenueGrowth","revenue_growth"),("profitMargins","profit_margin"))}
+            for field in ("roe","earnings_growth","revenue_growth","profit_margin"):
+                if fields[field] is not None: fields[field]*=100
             values={k:round(v,6) for k,v in fields.items() if v is not None}
             if not values: raise ValueError("Empty fundamentals")
             cache[sym]={**values,"fundamentals_as_of":stamp,"attempted_at":stamp}
@@ -308,3 +309,4 @@ def breadth_groups(members,quotes):
             groups[cap]={"requested":len(expected),"available":len(values),"advances":sum(v>0 for v in values),"declines":sum(v<0 for v in values),
                          "unchanged":sum(v==0 for v in values),"average_change":round(sum(values)/len(values),2) if values else None}
     return groups
+

@@ -1,0 +1,237 @@
+"""Markets 7: deterministic, evidence-labelled intelligence for every snapshot.
+Scores are descriptive research indicators, not advice or return predictions.
+No network calls or AI required here.
+"""
+import math
+import re
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from statistics import median
+
+WEIGHTS = {"relative_trend":25, "breadth_momentum":20, "fundamentals":20, "news_catalysts":20, "risk":15}
+PUBLISHERS = {"Economic Times":"Economic Times", "ET IPO":"Economic Times","RBI releases":"RBI","RBI notifications":"RBI"}
+CHANNELS = [
+    ("Rates & banking", r"\b(rbi|repo|interest rates?|rate cut|rate hike|banking|credit growth|bond yields?)\b", "Rates can affect funding costs, credit demand and valuation multiples.", "Check the actual rate decision, lending margins and credit growth."),
+    ("Corporate earnings", r"\b(earnings|quarterly results|net profit|revenue|margin|guidance|q[1-4])\b", "Profit growth, cash generation and management guidance may change expectations.", "Compare reported results and guidance with expectations and prior periods."),
+    ("Energy & commodities", r"\b(crude|brent|oil|gas|gold|copper|steel|commodity|commodities)\b", "Input prices can affect producer revenue, importer costs and inflation.", "Check commodity prices, currency and company-specific exposure."),
+    ("Policy & regulation", r"\b(sebi|gst|budget|tariff|tax|regulation|regulatory|circular|government|ministry)\b", "A policy change may alter costs, compliance, demand or competitive conditions.", "Read the original notice, effective date and scope before drawing conclusions."),
+    ("Capital expenditure", r"\b(order win|order book|contract|capex|infrastructure|railway|defence|defense|capital goods)\b", "Orders and investment can affect future revenue, cash needs and execution risk.", "Verify order value, execution schedule, margins and funding."),
+    ("Technology", r"\b(technology|software|semiconductor|artificial intelligence|it services|digital)\b", "Technology demand and investment may influence growth, margins and spending.", "Check revenue exposure, client spending and disclosed guidance."),
+    ("IPO & capital raising", r"\b(ipo|listing|public offer|fundraise|rights issue|qip)\b", "Issuance can alter liquidity, ownership and the capital available to a business.", "Check the offer documents, valuation, allocation and official dates."),
+    ("Global & currency", r"\b(fed|federal reserve|dollar|rupee|usd|global markets|wall street|trade|exports?)\b", "Currency and global demand may affect export receipts, import costs and risk appetite.", "Check the actual currency move and company exposure; markets have different hours."),
+    ("Ownership & transactions", r"\b(acquisition|merger|stake|buyback|dividend|block deal|promoter)\b", "Changes in ownership or capital allocation can alter expectations and balance-sheet risk.", "Verify the exchange filing, transaction terms and approvals."),
+]
+SECTOR_PATTERNS = {
+    "Banking": r"\bbanks?\b|banking", "Fin Services":r"financial services|finance|nbfc|insurance|capital markets|asset management|broking",
+    "IT":r"information technology|software|it services|computers|technology", "Auto":r"automob|auto components|tyres|motor vehicles",
+    "Pharma":r"pharma|healthcare|biotech|hospital|drugs", "FMCG":r"fmcg|consumer staples|food products|beverages|tobacco|personal care",
+    "Metal":r"metal|mining|steel|alumini|copper", "Energy":r"oil|gas|energy|petroleum|refiner|power|electric",
+    "Realty":r"realty|real estate", "Defence":r"defence|defense|aerospace", "Capital Goods":r"capital goods|industrial manufacturing|electrical equipment|machinery",
+    "Infrastructure":r"infrastructure|construction|engineering|cement", "PSU Banks":r"public sector bank|psu bank", "Consumer Durables":r"consumer durables|consumer electronics|appliances|jewell",
+    "Chemicals":r"chemical|fertilizer|fertiliser", "Power":r"power|electric", "Railways":r"railway|rail transport",
+}
+
+def num(x):
+    return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
+
+def pct(x):
+    return f"{x:+.2f}%" if num(x) else "unavailable"
+
+def clamp(x):
+    return max(0,min(100,x))
+
+def stamp(x):
+    try:
+        d=datetime.fromisoformat(str(x).replace("Z","+00:00"))
+        return d.astimezone(timezone.utc) if d.tzinfo else None
+    except (ValueError,TypeError):
+        return None
+
+def recent(a,now,hours=72):
+    t=stamp(a.get("published_iso"))
+    return t is not None and now-timedelta(hours=hours)<=t<=now+timedelta(minutes=5)
+
+def publisher(a):
+    s=a.get("source","Unknown")
+    return PUBLISHERS.get(s,s)
+
+def story_key(a):
+    return re.sub(r"[^a-z0-9]+"," ",a.get("title","").lower()).strip()
+
+def curate(articles, now, limit=40):
+    """Publisher diversity without padding old/irrelevant stories.
+    Retain highest-priority recent items, reserve slots per active publisher,
+    then fill by impact and freshness with a soft cap."""
+    candidates=[]; seen=set()
+    for a in sorted(articles,key=lambda a:(a.get("impact_score",2),a.get("published_iso") or ""),reverse=True):
+        k=story_key(a)
+        if k and k not in seen and recent(a,now):
+            seen.add(k); candidates.append(a)
+    groups={}
+    for a in candidates: groups.setdefault(publisher(a),[]).append(a)
+    out=[]; count=Counter()
+    def add(a):
+        if len(out)<limit and a not in out:
+            out.append(a); count[publisher(a)]+=1
+    for a in candidates:
+        if a.get("impact_score",0)>=5 and count[publisher(a)]<max(2,limit//4): add(a)
+    for i in range(2):
+        for g in groups.values():
+            if len(out)>=limit: break
+            if i<len(g): add(g[i])
+    cap=max(3,math.ceil(limit/max(2,len(groups))*1.5))
+    for a in candidates:
+        if count[publisher(a)]<cap: add(a)
+    for a in candidates: add(a)
+    return sorted(out,key=lambda a:(a.get("impact_score",2),a.get("published_iso") or ""),reverse=True)
+
+def story_analysis(a):
+    title=a.get("title",""); excerpt=a.get("summary","")
+    txt=f"{title} {excerpt}"
+    matches=[(name,path,watch) for name,rx,path,watch in CHANNELS if re.search(rx,txt,re.I)]
+    # Never transform a temporal association into a proven causal statement.
+    explicit=bool(re.search(r"\b(because of|due to|driven by|on account of|amid|after|following|as investors)\b",txt,re.I))
+    editorial=a.get("editorial") or {}
+    reported=editorial.get("what_happened") or title
+    reason=(("Reported by "+str(a.get("source","publisher"))+": "+editorial["reported_driver"]) if editorial.get("reported_driver") else ("Publisher wording indicates a possible driver or sequence: "+ (excerpt if re.search(r"\b(because of|due to|driven by|on account of|amid|after|following|as investors)\b",excerpt,re.I) else title))
+            if explicit else "The supplied headline/excerpt does not establish a cause.")
+    if matches:
+        path=" ".join(x[1] for x in matches[:2]); watch=" ".join(x[2] for x in matches[:2])
+    else:
+        path="The development may change expectations; the direction and size of any market effect are not established."
+        watch="Verify the original report and subsequent company or official disclosures."
+    return {"reported":reported,"reason_status":"Reported context; not independently verified" if explicit or editorial.get("reported_driver") else "Cause not established",
+            "reason":reason,"interpretation":editorial.get("why_it_matters") or a.get("why_it_matters") or path,
+            "transmission":path,"watch":editorial.get("what_to_watch") or watch,
+            "themes":[x[0] for x in matches], "source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso")}
+
+def belongs(q,label):
+    return bool(re.search(SECTOR_PATTERNS.get(label,r"(?!)"),str(q.get("sector") or ""),re.I))
+
+def movement(q, bench, articles, peers=None):
+    move=q.get("change_pct"); day=q.get("quote_date")
+    facts=[f"{q.get('label','Security')} moved {pct(move)} in the reported quote session."] if num(move) else ["Price change unavailable."]
+    relative=None
+    if bench and day and bench.get("quote_date")==day and num(move) and num(bench.get("change_pct")) and q.get("symbol")!=bench.get("symbol"):
+        relative=round(move-bench["change_pct"],2)
+        facts.append(f"Relative to Nifty 50: {relative:+.2f} percentage points.")
+    if peers and num(move):
+        facts.append(f"Mapped peer median: {pct(median(peers))} (same-date quotes).")
+    if num(q.get("vol_ratio")):
+        facts.append(f"Volume {q['vol_ratio']:.2f}× its recent average; intraday volume can be incomplete.")
+    if isinstance(q.get("above_50dma"),bool):
+        facts.append("Price is "+("above" if q["above_50dma"] else "below")+" its 50-session moving average.")
+    links=[a for a in articles if any(t.get("symbol")==q.get("symbol") for t in a.get("tickers",[]))
+           and stamp(a.get("published_iso")) and day and (stamp(a["published_iso"])+timedelta(hours=5,minutes=30)).date().isoformat()==day]
+    evidence=[{"title":a["title"],"source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso"),
+               "context":(a.get("analysis") or {}).get("reason_status"),"reported_context":(a.get("analysis") or {}).get("reason")} for a in links[:3]]
+    return {"quote_date":day,"observations":facts,"relative_pp":relative,"evidence":evidence,
+            "status":"Same-session company mentions; causation unverified" if evidence else "No specific cause verified",
+            "interpretation":("The movement diverged from the benchmark; investigate company-specific factors." if num(relative) and abs(relative)>=1.5 else
+                              "The quote and broader market context are observations, not proof of a driver."),
+            "watch":"Check exchange disclosures, earnings, sector moves and corporate actions before attributing the price change."}
+
+def median_field(rows,key,positive=False):
+    v=[q[key] for q in rows if num(q.get(key)) and (not positive or q[key]>0)]
+    return round(median(v),2) if v else None
+
+def sector_outlook(s, stocks, bench, articles, as_of):
+    label=s["label"]; day=s.get("quote_date")
+    members=[q for q in stocks if belongs(q,label) and q.get("quote_date")==day and num(q.get("change_pct"))]
+    n=len(members); up=sum(q["change_pct"]>0 for q in members); down=sum(q["change_pct"]<0 for q in members)
+    rsw=s.get("rs_week"); rsm=s.get("rs_month")
+    valid=bool(bench and day and bench.get("quote_date")==day)
+    factors={}
+    if valid and num(rsw) and num(rsm): factors["relative_trend"]=round(clamp(50+5*rsw+3*rsm))
+    if n>=3: factors["breadth_momentum"]=round(100*(up+0.5*(n-up-down))/n)
+    current=[q for q in members if stamp(q.get("fundamentals_as_of")) and as_of-timedelta(days=30)<=stamp(q["fundamentals_as_of"])<=as_of]
+    pe=median_field(current,"pe",True); roe=median_field(current,"roe"); growth=median_field(current,"earnings_growth"); margin=median_field(current,"profit_margin")
+    # High ROE can indicate profitability but leverage and sector structure matter.
+    if len(current)>=3 and roe is not None and sum(num(q.get("roe")) for q in current)>=3:
+        factors["fundamentals"]=round(clamp(50+2*(roe-10)+(0.5*growth if growth is not None else 0)))
+    symbols={q["symbol"] for q in members}
+    news=[a for a in articles if any(t.get("symbol") in symbols for t in a.get("tickers",[]))]
+    # Sentiment is a heuristic, explicitly not a forecast; omit absent evidence.
+    directional=[a for a in news if a.get("sentiment") in ("Bullish","Bearish")]
+    if directional: factors["news_catalysts"]=round(100*sum(a["sentiment"]=="Bullish" for a in directional)/len(directional))
+    vol=median_field(members,"vol_30d")
+    if vol is not None and n>=3: factors["risk"]=round(clamp(100-vol))
+    covered=sum(WEIGHTS[k] for k in factors)
+    score=round(sum(WEIGHTS[k]*v for k,v in factors.items())/covered) if covered>=60 else None
+    stance="Insufficient evidence" if score is None else "Positive" if score>=65 else "Cautious" if score<40 else "Neutral"
+    support=[]; risks=[]
+    if valid and num(rsm): (support if rsm>=0 else risks).append(f"One-month relative return {rsm:+.2f} percentage points.")
+    if n>=3: (support if up>=down else risks).append(f"{up} of {n} mapped shares advanced; {down} declined.")
+    if vol is not None: risks.append(f"Median 30-session annualised volatility: {vol:.1f}%.")
+    return {"label":label,"symbol":s["symbol"],"quote_date":day,"score":score,"stance":stance,"coverage":covered,
+            "factors":{k:{"score":factors.get(k),"weight":w} for k,w in WEIGHTS.items()},
+            "members":n,"advances":up,"declines":down,"median_pe":pe,"median_roe":roe,"median_earnings_growth":growth,"median_profit_margin":margin,"fundamentals_count":len(current),
+            "support":support,"risks":risks,"short_term":f"Monitor whether relative momentum and participation persist; {stance.lower()} evidence today.",
+            "medium_term":"Review upcoming earnings, valuation versus historical levels, and macro exposure. No 3–6 month return forecast from these inputs.",
+            "invalidation":"Reassess if relative trend reverses, breadth deteriorates, or new earnings/policy evidence contradicts the current reading.",
+            "stories":[{"title":a["title"],"link":a.get("link"),"source":a.get("source")} for a in news[:4]],
+            "research_companies":[{"symbol":q["symbol"],"label":q["label"]} for q in sorted(members,key=lambda q:abs(q["change_pct"]),reverse=True)[:4]]}
+
+def outlook_review(d, previous):
+    if not previous or previous.get("date")==d.get("date"): return []
+    old=previous.get("intelligence",{}).get("sector_outlook",[])
+    current={q["symbol"]:q for q in d.get("sectors",[])}
+    results=[]
+    for r in old:
+        q=current.get(r.get("symbol"))
+        if not q or r.get("quote_date")==q.get("quote_date") or r.get("stance") not in ("Positive","Cautious","Neutral"): continue
+        if not q.get("quote_date") or not r.get("quote_date") or q["quote_date"]<=r["quote_date"]: continue
+        results.append({"sector":r["label"],"prior_stance":r["stance"],"prior_quote_date":r["quote_date"],"current_quote_date":q["quote_date"],"current_change_pct":q.get("change_pct"),"note":"Latest session return only; not a backtest of a forecast."})
+    return results
+
+def enrich_snapshot(d,previous=None):
+    now=stamp(d["updated_at"]); articles=d.get("articles",[]); stocks=list(d.get("stock_quotes",{}).values())
+    for a in articles: a["analysis"]=story_analysis(a)
+    bench=next((x for x in d.get("indices",[]) if x.get("symbol")=="^NSEI"),None)
+    peer_groups={}
+    for q in stocks:
+        if q.get("sector") not in (None,"","Unclassified") and num(q.get("change_pct")):
+            peer_groups.setdefault((q.get("sector"),q.get("quote_date")),[]).append(q["change_pct"])
+    for q in stocks:
+        peers=peer_groups.get((q.get("sector"),q.get("quote_date")),[])
+        q["movement_analysis"]=movement(q,bench,articles,peers if len(peers)>=3 else None)
+    for q in d.get("indices",[])+d.get("indices_global",[])+d.get("sectors",[]):
+        q["movement_analysis"]=movement(q,bench if q not in d.get("indices_global",[]) else None,articles)
+    sectors=[sector_outlook(s,stocks,bench,articles,now) for s in d.get("sectors",[])]
+    existing={s["label"] for s in sectors}
+    for label in SECTOR_PATTERNS:
+        if label in existing: continue
+        members=[q for q in stocks if belongs(q,label) and bench and q.get("quote_date")==bench.get("quote_date") and num(q.get("change_pct"))]
+        if len(members)<3: continue
+        proxy={"label":label,"symbol":"research:"+label,"quote_date":bench.get("quote_date")}
+        for period,key in [("week_pct","rs_week"),("month_pct","rs_month")]:
+            v=median_field(members,period)
+            if v is not None and num(bench.get(period)): proxy[key]=round(v-bench[period],2)
+        outlook=sector_outlook(proxy,stocks,bench,articles,now)
+        outlook["proxy"]=True
+        sectors.append(outlook)
+    old_sectors={s.get("label"):s for s in (previous or {}).get("intelligence",{}).get("sector_outlook",[])}
+    for r in sectors:
+        old=old_sectors.get(r["label"],{})
+        if num(r.get("median_pe")) and num(old.get("median_pe")):
+            r["prior_valuation"]={"median_pe":old["median_pe"],"date":old.get("quote_date"),"members":old.get("fundamentals_count")}
+    sectors.sort(key=lambda s:s["score"] if s["score"] is not None else -1,reverse=True)
+    b=d.get("breadth",{}); sec=sorted(d.get("sectors",[]),key=lambda x:x.get("change_pct",0),reverse=True)
+    g=d.get("indices_global",[])
+    summary=[
+        {"heading":"Market direction","text":f"Nifty 50 {pct(bench.get('change_pct'))} on {bench.get('quote_date')}. A price move alone does not reveal its cause." if bench else "Nifty quote unavailable."},
+        {"heading":"Participation","text":f"{b.get('advances','—')} tracked shares rose, {b.get('declines','—')} fell and {b.get('unchanged','—')} were unchanged. Breadth measures how widespread the move was."},
+        {"heading":"Sector leadership","text":f"{sec[0]['label']} {pct(sec[0]['change_pct'])}; {sec[-1]['label']} {pct(sec[-1]['change_pct'])}. Relative strength does not guarantee future returns." if sec else "Sector data unavailable."},
+        {"heading":"Global backdrop","text":"; ".join(f"{q['label']} {pct(q.get('change_pct'))} ({q.get('quote_date','date unknown')})" for q in g)+". Sessions may differ." if g else "Global quotes unavailable."},
+    ]
+    themes=Counter(t for a in articles for t in a["analysis"]["themes"])
+    coverage=Counter(publisher(a) for a in articles)
+    scenarios={"upside":"If improving breadth, relative sector strength and supportive global cues persist, sentiment may stabilise. Check these in the next session.",
+               "base":"If breadth and external cues remain mixed, monitor sector-specific developments rather than assuming a market direction.",
+               "downside":"If declines broaden, volatility increases or external conditions deteriorate, market pressure may persist. Reassess using new prices and disclosures."}
+    d["intelligence"]={"version":7,"as_of":d["updated_at"],"summary":summary,"sector_outlook":sectors,"scenarios":scenarios,
+                      "themes":[{"name":t,"stories":n} for t,n in themes.most_common()],
+                      "source_coverage":dict(coverage),"movement_coverage":len(stocks),"prior_outlook_review":outlook_review(d,previous),
+                      "methodology":"Weighted descriptive evidence; missing factors omitted and weights renormalised only at >=60% coverage. Mapped industry peers are not official sector-index constituents. No historical valuation baseline or return forecast. Sentiment and associations are not verified causation.",
+                      "top_stories":[{"title":a["title"],"source":a.get("source"),"link":a.get("link"),"analysis":a["analysis"]} for a in articles[:5]]}
+    return d
