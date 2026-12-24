@@ -81,6 +81,34 @@
     const a=document.createElement("a");a.href=u;a.download=title.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
   }
   function pill(label,mode,key,active){return '<button type="button" class="v6-pill" data-v6-'+mode+'="'+esc(key)+'" aria-pressed="'+String(active===key)+'">'+esc(label)+'</button>';}
+  function intelligenceBrief(d){
+    const intel=d.intelligence;
+    if(!intel)return "";
+    const rows=arr(intel.summary), sources=Object.entries(intel.source_coverage||{});
+    const scenarios=Object.entries(intel.scenarios||{});
+    return section("Daily intelligence","A concise reading of the selected market snapshot, with evidence and uncertainty.")+
+      card(rows.map(r=>'<div class="v6-story"><h3>'+esc(r.heading)+'</h3><p>'+esc(r.text)+'</p></div>').join("")+
+      '<details class="v6-details"><summary>Major news and reported reasons</summary>'+arr(intel.top_stories).map(a=>'<div class="v6-story"><h3>'+esc(a.title)+'</h3><p>'+esc(a.analysis?.reason)+'</p><p>'+esc(a.analysis?.transmission)+'</p>'+source(a)+'</div>').join("")+'</details>')+
+      section("Next-session scenarios","Conditions to monitor, not price targets.")+'<div class="v6-grid3">'+scenarios.map(([k,v])=>card('<h3>'+esc(k[0].toUpperCase()+k.slice(1))+'</h3><p>'+esc(v)+'</p>')).join("")+'</div>'+
+      card('<h3>Market themes</h3><div class="v6-pills">'+arr(intel.themes).map(t=>'<span class="v6-pill">'+esc(t.name)+' · '+esc(t.stories)+'</span>').join("")+'</div><details class="v6-details"><summary>News coverage and data quality</summary><p>'+esc(intel.candidate_count??"—")+' candidate headlines · '+esc(d.count??arr(d.articles).length)+' featured stories · '+esc(intel.movement_coverage)+' stock movements analysed.</p>'+sources.map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+' featured</p>').join("")+arr(d.feed_health).map(f=>'<p>'+esc(f.name)+' · '+(f.ok?"Available":"Unavailable")+' ('+esc(f.count)+')</p>').join("")+arr(d.advisory_updates?.feeds).map(f=>'<p>'+esc(f.source)+' · '+(f.ok?"Available":"Unavailable; retained cache if present")+'</p>').join("")+'</details>');
+  }
+  function sectorIntelligence(d){
+    const intel=d.intelligence, rows=arr(intel?.sector_outlook);
+    if(!rows.length)return "";
+    return section("AA Sector Outlook","Evidence-led research outlooks. Scores are not investment recommendations.")+
+      '<div class="v6-grid2">'+rows.map((r,i)=>card('<div class="v6-edition-top"><div><h3>'+esc(r.label)+'</h3><p>'+esc(r.stance)+' · '+esc(r.proxy?"Mapped industry group":"Index and mapped industry data")+'</p></div><strong style="font-size:25px;font-variant-numeric:tabular-nums">'+(num(r.score)?esc(r.score)+'/100':"—")+'</strong></div>'+
+      '<p class="v6-muted">'+esc(r.coverage)+'% factor coverage · '+esc(r.members)+' mapped stocks · '+esc(date(r.quote_date))+'</p>'+
+      '<progress aria-label="Descriptive sector score" max="100" value="'+(num(r.score)?r.score:0)+'" style="width:100%;height:8px;accent-color:currentColor;opacity:'+(num(r.score)?1:0.3)+'"></progress>'+
+      '<p>'+esc(arr(r.support)[0]||arr(r.risks)[0]||"Insufficient evidence for a direction.")+'</p><button class="v6-button" type="button" data-v7-sector="'+i+'">Explore outlook →</button>')).join("")+'</div><p class="v6-note">'+esc(intel.methodology)+'</p>'+ (arr(intel.prior_outlook_review).length?card('<h3>Prior outlook review</h3>'+arr(intel.prior_outlook_review).map(x=>'<p>'+esc(x.sector)+' · '+esc(x.prior_stance)+' on '+esc(date(x.prior_quote_date))+' · latest return '+pct(x.current_change_pct)+' ('+esc(date(x.current_quote_date))+')</p>').join("")+'<p class="v6-note">Observational comparison only; no forecast accuracy claim.</p>'):"");
+  }
+  function sectorDetail(r){
+    const list=(a)=>arr(a).map(x=>'<p>• '+esc(x)+'</p>').join("")||'<p>Insufficient evidence.</p>';
+    dialog(r.label+" · sector outlook",'<p class="v6-muted">'+esc(r.stance)+' · '+(num(r.score)?r.score+"/100":"No score")+' · '+esc(r.coverage)+'% coverage</p><h3>Score methodology</h3>'+Object.entries(r.factors||{}).map(([k,v])=>'<p>'+esc(k.replaceAll("_"," "))+' · '+(num(v.score)?esc(v.score)+"/100":"Unavailable")+' (weight '+esc(v.weight)+')</p>').join("")+
+      '<h3>Supporting evidence</h3>'+list(r.support)+'<h3>Risks and counterpoints</h3>'+list(r.risks)+
+      '<h3>Fundamentals (available mapped companies)</h3><p>Median P/E: '+fmt(r.median_pe)+' · ROE: '+fmt(r.median_roe)+'% · earnings growth: '+fmt(r.median_earnings_growth)+'% · profit margin: '+fmt(r.median_profit_margin)+'% · '+esc(r.fundamentals_count)+' dated fundamental records.</p>'+(r.prior_valuation?'<p>Prior recorded peer median P/E '+fmt(r.prior_valuation.median_pe)+' on '+esc(date(r.prior_valuation.date))+'; sample membership can differ.</p>':"")+
+      '<h3>1–2 week watch</h3><p>'+esc(r.short_term)+'</p><h3>3–6 month research</h3><p>'+esc(r.medium_term)+'</p><h3>What would change this outlook?</h3><p>'+esc(r.invalidation)+'</p><h3>Related reporting</h3>'+arr(r.stories).map(a=>'<p>'+link(a.link,a.title)+'</p>').join("")+
+      '<h3>Companies for further research</h3>'+arr(r.research_companies).map(q=>'<p>'+esc(q.label)+' · '+esc(q.symbol)+'</p>').join("")+'<p class="v6-note">Descriptive evidence, not buy/sell calls. Mapped groups are not guaranteed index constituents.</p>');
+  }
   function narrative(d){
     const q=nifty(d), s=sensex(d), b=d.breadth||{}, sectors=arr(d.sectors).filter(x=>num(x.change_pct)), sorted=[...sectors].sort((a,b)=>b.change_pct-a.change_pct);
     const stories=latestStories(d), g=getQ(d,"^GSPC");
@@ -104,7 +132,7 @@
   let activeEdition=null;
   async function renderEditions(){
     if(!data)return;const token=++generation,d=data,mode=editionMode;
-    $("v6-editions").innerHTML=section("The market in 60 seconds","Choose an edition from the selected snapshot date.")+'<div class="v6-pills">'+pill("Latest snapshot","edition","latest",mode)+pill("Opening Bell","edition","opening",mode)+pill("Closing Bell","edition","closing",mode)+'</div><div id="v6-edition-body" aria-live="polite">'+(mode==="latest"?editionHTML(d,mode):card("<p>Checking recorded edition…</p>"))+'</div><div class="v6-outlook">'+section("Next-session watch","What could support or pressure markets?")+'<div id="v6-outlook-body">'+(mode==="latest"?playbook(d):"")+'</div></div>'+card('<div class="v6-edition-top"><div><h3>Review the prior outlook</h3><p>Compare the recorded closing watchpoints with the following session.</p></div><button class="v6-button" data-v6-review>Review outlook</button></div><div id="v6-review-body"></div>')+card('<div class="v6-edition-top"><div><h3>Weekly and monthly market review</h3><p>See period returns, recorded stories and conditional outlook.</p></div>'+action("Open market review","library")+'</div>');
+    $("v6-editions").innerHTML=intelligenceBrief(d)+section("The market in 60 seconds","Choose an edition from the selected snapshot date.")+'<div class="v6-pills">'+pill("Latest snapshot","edition","latest",mode)+pill("Opening Bell","edition","opening",mode)+pill("Closing Bell","edition","closing",mode)+'</div><div id="v6-edition-body" aria-live="polite">'+(mode==="latest"?editionHTML(d,mode):card("<p>Checking recorded edition…</p>"))+'</div><div class="v6-outlook">'+section("Next-session watch","What could support or pressure markets?")+'<div id="v6-outlook-body">'+(mode==="latest"?playbook(d):"")+'</div></div>'+card('<div class="v6-edition-top"><div><h3>Review the prior outlook</h3><p>Compare the recorded closing watchpoints with the following session.</p></div><button class="v6-button" data-v6-review>Review outlook</button></div><div id="v6-review-body"></div>')+card('<div class="v6-edition-top"><div><h3>Weekly and monthly market review</h3><p>See period returns, recorded stories and conditional outlook.</p></div>'+action("Open market review","library")+'</div>');
     activeEdition=mode==="latest"?d:null;
     if(mode!=="latest"){const e=await edition(d.date,mode);if(token!==generation||d!==data)return;activeEdition=e;$("v6-edition-body").innerHTML=editionHTML(e,mode);$("v6-outlook-body").innerHTML=e?playbook(e):'<p class="v6-note">No outlook for this edition.</p>';}
   }
@@ -130,7 +158,7 @@
   }
   function sectorMonitor(){
     if(!data)return;const d=data, rows=arr(d.sectors).map(q=>({q,p:sectorMode==="day"?{value:q.change_pct,end:q.quote_date}:periodReturn(q,d.date,sectorMode)})).sort((a,b)=>(b.p?.value??-Infinity)-(a.p?.value??-Infinity));
-    $("v6-sector").innerHTML=section("Sector monitor","Compare sector returns over the reported session, week or month.")+'<div class="v6-pills">'+[["Session","day"],["Week to date","week"],["Month to date","month"]].map(([l,k])=>pill(l,"sector",k,sectorMode)).join("")+'</div>'+card('<div class="v6-sector-list">'+rows.map(({q,p})=>'<button type="button" class="v6-sector-row" data-entity="'+esc(q.symbol)+'"><span><strong>'+esc(q.label)+'</strong><small>'+esc(p?date(p.end):"Unavailable")+'</small></span><span class="v6-sector-track"><i style="width:'+Math.min(100,Math.abs(p?.value||0)*10)+'%" class="'+(p?.value<0?"negative":"positive")+'"></i></span><strong class="'+tone(p?.value)+'">'+pct(p?.value)+'</strong></button>').join("")+'</div><p class="v6-note">Week/month returns use the last price before the period began and the latest available quote within it. Intraday observations are not final closes. Bar scale is capped at 10%.</p>');
+    $("v6-sector").innerHTML=sectorIntelligence(d)+section("Sector monitor","Compare sector returns over the reported session, week or month.")+'<div class="v6-pills">'+[["Session","day"],["Week to date","week"],["Month to date","month"]].map(([l,k])=>pill(l,"sector",k,sectorMode)).join("")+'</div>'+card('<div class="v6-sector-list">'+rows.map(({q,p})=>'<button type="button" class="v6-sector-row" data-entity="'+esc(q.symbol)+'"><span><strong>'+esc(q.label)+'</strong><small>'+esc(p?date(p.end):"Unavailable")+'</small></span><span class="v6-sector-track"><i style="width:'+Math.min(100,Math.abs(p?.value||0)*10)+'%" class="'+(p?.value<0?"negative":"positive")+'"></i></span><strong class="'+tone(p?.value)+'">'+pct(p?.value)+'</strong></button>').join("")+'</div><p class="v6-note">Week/month returns use the last price before the period began and the latest available quote within it. Intraday observations are not final closes. Bar scale is capped at 10%.</p>');
   }
   function renderPolicy(){
     if(!data)return;const items=arr(data.articles).filter(a=>a.policy_flag).slice(0,5);
@@ -231,6 +259,7 @@
     const b=e.target.closest("button");if(!b)return;const k=b.dataset;
     if(k.v6Edition){editionMode=k.v6Edition;renderEditions();}
     if(k.v6Industry){industryMode=k.v6Industry;impactMap();}
+    if(k.v7Sector!==undefined&&data?.intelligence){const r=arr(data.intelligence.sector_outlook)[Number(k.v7Sector)];if(r)sectorDetail(r);}
     if(k.v6Sector){sectorMode=k.v6Sector;sectorMonitor();}
     if(k.v6Period){periodMode=k.v6Period;renderLibrary();}
     if(k.v6Library){libraryCategory=k.v6Library;renderLibrary();}
@@ -248,3 +277,4 @@
   archiveDays=[...$("archive-picker").options].map(o=>o.value).filter(dateOK);
   if(typeof snapshot!=="undefined"&&snapshot?.date){data=snapshot;render();}
 })();
+
