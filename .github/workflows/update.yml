@@ -12,10 +12,12 @@ on:
     - cron: "47 10 * * 1-5"    # 16:17 IST backup (closing)
     - cron: "17 13 * * 1-5"    # 18:47 IST backup (evening)
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/update.yml"
+    inputs:
+      backup_due:
+        description: 'Secure scheduler: UTC primary slot (leave blank for manual refresh)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -31,42 +33,59 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Skip redundant backup refresh if data is already current
+        with:
+          ref: main
+      - name: Skip duplicate refresh for the due slot
         id: guard
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SCHEDULE: ${{ github.event.schedule }}
+          BACKUP_DUE: ${{ inputs.backup_due }}
         run: |
           python3 - <<'PY'
           import json, os
           from datetime import datetime, timedelta, timezone
-          backups = {
-              "17 3 * * *": (17, (3,), False),
-              "37 4,6,8 * * 1-5": (37, (4, 6, 8), True),
-              "47 10 * * 1-5": (47, (10,), True),
-              "17 13 * * 1-5": (17, (13,), True),
+          now = datetime.now(timezone.utc)
+          rules = {
+              "52 2 * * *": (52, (2,), False, 0, "full"),
+              "12 4,6,8 * * 1-5": (12, (4,6,8), True, 0, "light"),
+              "22 10 * * 1-5": (22, (10,), True, 0, "full"),
+              "52 12 * * 1-5": (52, (12,), True, 0, "light"),
+              "17 3 * * *": (17, (3,), False, 25, "full"),
+              "37 4,6,8 * * 1-5": (37, (4,6,8), True, 25, "light"),
+              "47 10 * * 1-5": (47, (10,), True, 25, "full"),
+              "17 13 * * 1-5": (17, (13,), True, 25, "light"),
           }
-          rule = backups.get(os.environ.get("EVENT_SCHEDULE", ""))
-          refresh = True
-          if os.environ.get("EVENT_NAME") == "schedule" and rule:
-              minute, hours, weekdays = rule
-              now = datetime.now(timezone.utc)
+          due, mode, refresh = None, "full", True
+          if os.environ.get("EVENT_NAME") == "schedule":
+              minute, hours, weekdays, offset, mode = rules[os.environ["EVENT_SCHEDULE"]]
               slots = [
                   (now - timedelta(days=day)).replace(hour=hour, minute=minute, second=0, microsecond=0)
                   for day in range(8) for hour in hours
                   if not weekdays or (now - timedelta(days=day)).weekday() < 5
               ]
-              due = max(slot for slot in slots if slot <= now) - timedelta(minutes=25)
+              due = max(slot for slot in slots if slot <= now) - timedelta(minutes=offset)
+          elif os.environ.get("BACKUP_DUE"):
+              due = datetime.fromisoformat(os.environ["BACKUP_DUE"].replace("Z", "+00:00"))
+              if due.tzinfo is None:
+                  raise ValueError("Backup due must include timezone")
+              due = due.astimezone(timezone.utc)
+              valid = {(2,52):"full"} if due.weekday() >= 5 else {(2,52):"full",(4,12):"light",(6,12):"light",(8,12):"light",(10,22):"full",(12,52):"light"}
+              if (due.hour,due.minute) not in valid or due.second or due.microsecond or not timedelta(0) <= now-due <= timedelta(hours=4):
+                  raise ValueError("Invalid or expired backup slot")
+              mode = valid[(due.hour,due.minute)]
+          if due:
               try:
                   with open("data/status.json", encoding="utf-8") as f:
                       stamp = datetime.fromisoformat(json.load(f)["updated_at"].replace("Z", "+00:00"))
                   if stamp.tzinfo is not None and due <= stamp <= now:
                       refresh = False
               except (OSError, ValueError, KeyError, TypeError, AttributeError):
-                  pass  # Missing or invalid status must not suppress recovery.
-              print(f"Backup primary due {due.isoformat()}; refresh={refresh}")
+                  pass
+              print(f"Due {due.isoformat()}; refresh={refresh}; mode={mode}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write("refresh=" + str(refresh).lower() + "\n")
+              f.write("refresh=" + str(refresh).lower() + "\\n")
+              f.write("mode=" + mode + "\\n")
           PY
       - name: Set up Python
         if: steps.guard.outputs.refresh == 'true'
@@ -83,7 +102,7 @@ jobs:
         if: steps.guard.outputs.refresh == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          MARKETS_AI_MODE: ${{ (github.event_name != 'schedule' || github.event.schedule == '52 2 * * *' || github.event.schedule == '22 10 * * 1-5' || github.event.schedule == '17 3 * * *' || github.event.schedule == '47 10 * * 1-5') && 'full' || 'light' }}
+          MARKETS_AI_MODE: ${{ steps.guard.outputs.mode }}
         run: |
           for attempt in 1 2 3; do
             if python fetch_news.py && python -m json.tool data/news.json > /dev/null; then
