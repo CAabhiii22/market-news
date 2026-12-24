@@ -73,7 +73,8 @@
     return '<article class="v3-card v3-story"><div class="v3-source-label"><span>'+esc(a.source||"News feed")+'</span><span>'+esc(a.event_type||a.category||"Markets")+'</span>'+(featured?'<span>Story of the day</span>':"")+'</div><h3>'+esc(a.title)+'</h3>'+
       (summary?'<p class="v3-story-summary">'+esc(summary)+'</p>':'<p class="v3-story-summary">Read the publisher’s report for the details.</p>')+
       '<details><summary>Understand this story</summary>'+(why?'<p><strong>Why it matters:</strong> '+esc(why)+'</p>':'<p class="v3-note">No additional interpretation is available in this snapshot.</p>')+
-      (affected?'<p><strong>'+(e.who_is_affected?"Who could be affected:":"Mentioned companies:")+'</strong> '+esc(affected)+'</p>':"")+
+      (a.analysis?'<p><strong>'+esc(a.analysis.reason_status)+'</strong> · '+esc(a.analysis.reason)+'</p><p><strong>Potential impact:</strong> '+esc(a.analysis.transmission)+'</p><p><strong>Verify next:</strong> '+esc(a.analysis.watch)+'</p>':"")+
+      (affected?'<p><strong>' +(e.who_is_affected?"Who could be affected:":"Mentioned companies:")+'</strong> '+esc(affected)+'</p>':"")+
       (next?'<p><strong>What to watch:</strong> '+esc(next)+'</p>':"")+
       (rel.length?'<p><strong>Related coverage:</strong> '+rel.map(r=>{const u=safeUrl(r.link);return u?'<a class="v3-link" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.source)+'</a>':esc(r.source);}).join(" · ")+'</p>':"")+
       '<p class="v3-note">'+(a.editorial?"AI-assisted explanation; verify against the source.":why?"Publisher excerpt and existing interpretation.":"Publisher excerpt.")+'</p></details>'+
@@ -186,3 +187,4 @@
   renderArchiveList();if(snapshot?.date)onSnapshot(snapshot);
   else renderContexts({});
 })();
+
