@@ -87,8 +87,8 @@
     const rows=arr(intel.summary), sources=Object.entries(intel.source_coverage||{});
     const scenarios=Object.entries(intel.scenarios||{});
     return section("Daily intelligence","A concise reading of the selected market snapshot, with evidence and uncertainty.")+
-      card(rows.map(r=>'<div class="v6-story"><h3>'+esc(r.heading)+'</h3><p>'+esc(r.text)+'</p></div>').join("")+
-      '<details class="v6-details"><summary>Major news and reported reasons</summary>'+arr(intel.top_stories).map(a=>'<div class="v6-story"><h3>'+esc(a.title)+'</h3><p>'+esc(a.analysis?.reason)+'</p><p>'+esc(a.analysis?.transmission)+'</p>'+source(a)+'</div>').join("")+'</details>')+
+      card(rows.map(r=>'<div class="v6-story"><h3>'+esc(r.heading)+'</h3><p>'+esc(String(r.text||'').replace(/ A price move alone does not reveal its cause\./g,''))+'</p>'+(r.link?source(r):'')+'</div>').join("")+
+      '<details class="v6-details"><summary>Major news and reported reasons</summary>'+arr(intel.top_stories).map(a=>'<div class="v6-story"><h3>'+esc(a.title)+'</h3><p>'+esc(a.analysis?.reader_summary||[a.analysis?.reported,a.analysis?.interpretation].filter(Boolean).join(' '))+'</p><p>'+esc(a.analysis?.driver?'Reported catalyst: '+a.analysis.driver:a.analysis?.watch||'')+'</p>'+source(a)+'</div>').join("")+'</details>')+
       section("Next-session scenarios","Conditions to monitor, not price targets.")+'<div class="v6-grid3">'+scenarios.map(([k,v])=>card('<h3>'+esc(k[0].toUpperCase()+k.slice(1))+'</h3><p>'+esc(v)+'</p>')).join("")+'</div>'+
       card('<h3>Market themes</h3><div class="v6-pills">'+arr(intel.themes).map(t=>'<span class="v6-pill">'+esc(t.name)+' · '+esc(t.stories)+'</span>').join("")+'</div><details class="v6-details"><summary>News coverage and data quality</summary><p>'+esc(intel.candidate_count??"—")+' candidate headlines · '+esc(d.count??arr(d.articles).length)+' featured stories · '+esc(intel.movement_coverage)+' stock movements analysed.</p>'+sources.map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+' featured</p>').join("")+arr(d.feed_health).map(f=>'<p>'+esc(f.name)+' · '+(f.ok?"Available":"Unavailable")+' · '+esc(f.count)+' fetched · '+esc(f.recent_count??"—")+' within 72h · '+esc(f.featured_count??"—")+' featured · '+esc(f.related_count??"—")+' related'+(f.newest_published?' · latest '+esc(timestamp(f.newest_published)):"")+'</p>').join("")+arr(d.advisory_updates?.feeds).map(f=>'<p>'+esc(f.source)+' · '+(f.ok?"Available":"Unavailable; retained cache if present")+'</p>').join("")+'</details>');
   }
@@ -277,4 +277,5 @@
   archiveDays=[...$("archive-picker").options].map(o=>o.value).filter(dateOK);
   if(typeof snapshot!=="undefined"&&snapshot?.date){data=snapshot;render();}
 })();
+
 
