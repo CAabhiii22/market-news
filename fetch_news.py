@@ -826,6 +826,7 @@ def main():
             if parsed is None:
                 raise ValueError("feed unavailable")
             cnt = 0
+            source_dates = []
             for e in parsed.entries[:18]:
                 title = strip_html(e.get("title", ""))
                 if not title or title.lower() in seen:
@@ -850,7 +851,8 @@ def main():
                     "published_iso": published, "tickers": tags[:4],
                 })
                 cnt += 1
-            feed_health.append({"name": f_info["name"], "ok": cnt > 0, "count": cnt})
+                source_dates.append(published)
+            feed_health.append({"name": f_info["name"], "ok": cnt > 0, "count": cnt, "recent_count":sum(recent({"published_iso":t},now_utc) for t in source_dates),"newest_published":max(source_dates,default=None)})
         except Exception:
             feed_health.append({"name": f_info["name"], "ok": False, "count": 0})
 
@@ -919,6 +921,9 @@ def main():
     articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(
         articles, india_data, global_data, sectors_data, tcounts, previous)
     articles = curate(articles, now_utc, limit=40)
+    for f in feed_health:
+        f["featured_count"] = sum(a.get("source")==f["name"] for a in articles)
+        f["related_count"] = sum(r.get("source")==f["name"] for a in articles for r in a.get("related_sources",[]))
     same_day = previous.get("date") == today_str
     ai_stamp = now_utc.isoformat() if bsrc == "Gemini AI" else previous.get("article_enrichment_as_of")
     if bsrc != "Gemini AI" and same_day:
