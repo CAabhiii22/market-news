@@ -84,8 +84,8 @@ jobs:
                   pass
               print(f"Due {due.isoformat()}; refresh={refresh}; mode={mode}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-              f.write("refresh=" + str(refresh).lower() + "\\n")
-              f.write("mode=" + mode + "\\n")
+              f.write("refresh=" + str(refresh).lower() + "\n")
+              f.write("mode=" + mode + "\n")
           PY
       - name: Set up Python
         if: steps.guard.outputs.refresh == 'true'
