@@ -97,7 +97,8 @@ const briefStory=a=>'<article class="v82-story"><div><h3>'+esc(a.title||story(a)
  (story(a)!==a.title?'<p>'+esc(story(a))+'</p>':"")+'</div><div><strong>Why it matters</strong><p>'+esc(impact(a))+'</p>'+(a.analysis?.watch?'<p><strong>Watch:</strong> '+esc(a.analysis.watch)+'</p>':"")+'</div></article>';
 function renderToday(){
  const r=reportData(d),stories=take(d),watch=r.watch;
- el("v8-today").innerHTML='<div class="v8-report"><div><h2>Daily market report</h2><p>AA Advisory one-page PDF · '+esc(r.stamp)+'</p></div>'+button("Download one-page PDF","pdf")+'</div>'+
+ const takeaways=(arr(d.daily_brief).length?arr(d.daily_brief):arr(d.intelligence?.summary).filter(x=>!(/market direction/i.test(x.heading||""))).map(x=>x.text)).slice(0,3).map(x=>typeof x==="string"?x:x?.text||"").filter(Boolean);
+ el("v8-today").innerHTML=(takeaways.length?'<section class="v83-takeaways"><h2>Today’s key takeaways</h2><ul>'+takeaways.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><button type="button" class="v3-link" data-page-link="briefing">Read complete daily analysis →</button></section>':"")+
  '<div class="v82-section-heading">'+head("Today’s important news","The reported development and its possible impact.")+'<button type="button" class="v3-link" data-page-link="intelligence">All news →</button></div>'+
  (stories.length?'<div class="v82-stories">'+stories.map(briefStory).join("")+'</div>':desc("No material news available in this snapshot."))+
  head("What to watch next","Conditional outlook for the next trading session.")+
