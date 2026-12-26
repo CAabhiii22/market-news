@@ -16,9 +16,9 @@
   const action=(label,page)=>'<button class="v3-link" type="button" data-page-link="'+page+'">'+esc(label)+' →</button>';
   const entity=(q,label)=>q?'<button type="button" class="v3-market-metric" data-entity="'+esc(q.symbol)+'"><span>'+esc(label||q.label)+'</span><strong class="'+tone(q.change_pct)+'">'+pct(q.change_pct)+'</strong><span>'+fmt(q.price)+'</span></button>':"";
   const row=(label,value,cl="")=>'<div class="v3-context-row"><span>'+esc(label)+'</span><strong class="'+cl+'">'+esc(value)+'</strong></div>';
-  const pages=["today","briefing","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard","economy","library"];
+  const pages=["today","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard","economy","library"];
   let current="today", recentSnapshot=null, historyCache=new Map(), weeklyGeneration=0;
-  const pageTitle={today:"Today",briefing:"Daily analysis",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard",economy:"Economy",library:"Library"};
+  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard",economy:"Economy",library:"Library"};
   const terms={
     "Nifty 50":"An index tracking 50 large Indian companies listed on the NSE. Its percentage change is often used as a broad measure of Indian equity market performance.",
     "Sensex":"An index of 30 major companies listed on the BSE, used as another benchmark for Indian equities.",
@@ -86,8 +86,8 @@
     const observations=[num(vix?.price)?row("Expected volatility (India VIX)",fmt(vix.price)):null,num(spx?.change_pct)?row("US equities (S&P 500)",pct(spx.change_pct),tone(spx.change_pct)):null,num(usd?.change_pct)?row("US dollar vs rupee",pct(usd.change_pct),tone(-usd.change_pct)):null,b.total?row("Tracked shares rising / falling",b.up+" / "+b.down):null].filter(Boolean).join("");
     return '<article class="v3-card v3-mood"><div class="v3-kicker">Market mood</div><div class="v3-mood-title"><strong>'+esc(display)+'</strong>'+(num(score)?'<span class="v3-score">'+score+'/100</span>':"")+'</div>'+
       (num(score)?'<div><div class="v3-meter" role="img" aria-label="Market mood score '+Math.max(0,Math.min(100,score))+' out of 100"><i style="left:'+Math.max(0,Math.min(100,score))+'%"></i></div><div class="v3-meter-labels"><span>Cautious</span><span>Mixed</span><span>Optimistic</span></div></div>':"")+
-      '<div>'+observations+'</div>'+
-      (arr(d.macro_regime?.drivers).length?'<div class="v3-story-explanation"><h3>How this score is calculated</h3><p class="v3-note">Starting at 50, the model uses these rule-based contributions.</p>'+arr(d.macro_regime.drivers).map(r=>'<div><strong>'+esc(r.label)+' · '+(r.points>0?"+":"")+esc(r.points)+' points</strong><p>'+esc(r.explanation)+'</p></div>').join("")+'</div>':"")+
+       '<div>'+observations+'</div>'+
+      (arr(d.macro_regime?.drivers).length?'<details class="v3-story-explanation"><summary>How this score is calculated</summary><p class="v3-note">Starting at 50, the model uses these rule-based contributions.</p>'+arr(d.macro_regime.drivers).map(r=>'<div><strong>'+esc(r.label)+' · '+(r.points>0?"+":"")+esc(r.points)+' points</strong><p>'+esc(r.explanation)+'</p></div>').join("")+'</details>':"")+
       '<p class="v3-note">Rule-based indicator using volatility, global equity moves, currency and breadth. It is not a market forecast or a recommendation.</p></article>';
   }
   function renderToday(d){
@@ -96,13 +96,8 @@
     const arrEvents=arr(d.events).filter(e=>e?.title).slice(0,3),focus=rank.filter(a=>arr(a.tickers).some(t=>watchlist.includes(t.symbol))).slice(0,3);
     const termsRelevant=["Nifty 50","Market breadth","VIX","USD/INR",...(rank.some(a=>a.category==="IPO")?["IPO"]:[]),...(rank.some(a=>a.policy_flag)?["Repo rate"]:[])];
     const breadthBar=b.total?'<div class="v3-breadth-bar" aria-label="'+b.up+' advances, '+b.down+' declines, '+b.flat+' unchanged"><i style="width:'+b.up/b.total*100+'%;background:var(--v3-pos)"></i><i style="width:'+b.flat/b.total*100+'%;background:#73737a"></i><i style="width:'+b.down/b.total*100+'%;background:var(--v3-neg)"></i></div>':"";
-    const mood=d.macro_regime||{},score=mood.score,moodText=mood.label==="Risk-On"?"More optimistic":mood.label==="Risk-Off"?"More cautious":mood.label==="Neutral"?"Mixed":mood.label||"Unavailable";
-    host.innerHTML='<div class="v82-hero"><div class="v3-page-heading"><div><div class="v3-kicker">'+esc(dateLabel(d.date))+(d.holiday?" · Holiday":d.is_weekend?" · Weekend":"")+'</div><h1 id="v3-today-heading">Today in Markets.</h1></div><div class="v3-actions"><button type="button" class="v8-btn v83-pdf" data-v8="pdf">Download one-page PDF</button>'+(d.audio_available?'<button type="button" class="v3-primary" data-listen-brief data-audio-label="'+(d.audio_brief_at&&d.audio_brief_at!==d.updated_at?'earlier brief':'brief')+'">▶ Listen to '+(d.audio_brief_at&&d.audio_brief_at!==d.updated_at?'earlier brief':'brief')+'</button>':'')+'</div></div>'+
-      '<div class="v82-index-strip">'+entity(asset(d,"^NSEI"),"Nifty 50")+entity(asset(d,"^BSESN"),"Sensex")+entity(asset(d,"^NSEBANK"),"Bank Nifty")+'</div>'+
-      '<div class="v82-overview"><article class="v3-card v82-lead"><h2>'+esc(lead.title)+'</h2><p class="v3-deck">'+esc(lead.deck)+'</p></article><article class="v3-card v82-mood-summary"><div class="v3-kicker">Market mood</div><div class="v3-mood-title"><strong>'+esc(moodText)+'</strong>'+(num(score)?'<span class="v3-score">'+score+'/100</span>':"")+'</div>'+
-      (num(score)?'<div class="v3-meter" role="img" aria-label="Market mood score '+Math.max(0,Math.min(100,score))+' out of 100"><i style="left:'+Math.max(0,Math.min(100,score))+'%"></i></div>':"")+
-      '<p>'+(b.total?b.up+' shares rose · '+b.down+' fell':"Breadth unavailable")+' · Rule-based indicator, not a forecast.</p>'+action("Market data and drivers","markets")+'</article></div></div>';
-    const moodHost=$("v82-market-mood");if(moodHost)moodHost.innerHTML=renderMood(d);
+    host.innerHTML='<div class="v3-page-heading"><div><div class="v3-kicker">'+esc(dateLabel(d.date))+(d.holiday?" · Holiday":d.is_weekend?" · Weekend":"")+'</div><h1 id="v3-today-heading">Today in Markets.</h1><p>Understand the markets. Not just follow them.</p></div><div class="v3-actions">'+(d.audio_available?'<button type="button" class="v3-primary" data-listen-brief>▶ Listen to '+(d.audio_brief_at&&d.audio_brief_at!==d.updated_at?'earlier brief':'brief')+'</button>':'')+action("Explore markets","markets")+'</div></div>'+
+      '<div class="v3-lead-grid"><article class="v3-card v3-lead"><div><div class="v3-kicker">The big picture · snapshot data</div><h2>'+esc(lead.title)+'</h2><p class="v3-deck">'+esc(lead.deck)+'</p></div><div class="v3-market-metrics">'+entity(asset(d,"^NSEI"),"Nifty 50")+entity(asset(d,"^BSESN"),"Sensex")+'</div></article>'+renderMood(d)+'</div>';
     $("v3-today-stories").innerHTML='<section><div class="v3-section-heading"><div><h2>Market in 60 seconds</h2><p>The most relevant reported developments, ranked by available impact scores.</p></div>'+action("All intelligence","intelligence")+'</div><div class="v3-story-grid">'+(rank.length?rank.slice(0,3).map((a,i)=>storyCard(a,i===0)).join(""):'<div class="v3-card v3-muted">No news stories are available in this snapshot.</div>')+'</div></section>'+
       '<section><div class="v3-section-heading"><h2>Where the action was</h2>'+action("Full market view","markets")+'</div><div class="v3-pair-grid"><article class="v3-card"><h3>In India</h3>'+breadthBar+'<p class="v3-note">'+(b.total?b.up+' rose · '+b.down+' fell · '+b.flat+' unchanged, among '+b.total+' tracked stocks.':"Tracked share prices are unavailable.")+'</p>'+
       (best.length?row("Strongest sector · "+best[0].label,pct(best[0].change_pct),tone(best[0].change_pct)):"")+(best.length>1?row("Weakest sector · "+best.at(-1).label,pct(best.at(-1).change_pct),tone(best.at(-1).change_pct)):"")+'<p class="v3-note">Sector figures are latest available daily moves, not causal explanations.</p></article><article class="v3-card"><h3>Around the world</h3>'+global.slice(0,5).map(a=>row(a.label,pct(a.change_pct),tone(a.change_pct))).join("")+(global.length?"":'<p class="v3-note">Global prices are unavailable.</p>')+'<p class="v3-note">Assets may have different market hours and quote dates.</p></article></div></section>'+
@@ -169,15 +164,13 @@
   // v2 assigns this button's handler; ensure navigation is not triggered twice.
   $("research-jump").onclick=null;
   document.addEventListener("click",e=>{
-    const listen=e.target.closest("[data-listen-brief]");if(listen){$("play-audio-btn")?.click();return;}
+    const listen=e.target.closest("[data-listen-brief]");if(listen){$("play-audio-btn")?.click();$("brief-card").scrollIntoView({block:"start"});return;}
     const page=e.target.closest("[data-page-link]");if(page){navigate(page.dataset.pageLink);return;}
     const term=e.target.closest("[data-term]");if(term){showTerm(term.dataset.term);return;}
     const r=e.target.closest("[data-research]");if(r){navigate("research");window.marketsV2?.research(r.dataset.research);return;}
     const a=e.target.closest("[data-archive-date]");if(a){readArchive(a.dataset.archiveDate);return;}
   });
   $("news-tabs").addEventListener("click",e=>{if(routing||current==="dashboard")return;const b=e.target.closest("[data-cat]");if(b?.dataset.cat==="IPO")navigate("ipo");if(b?.dataset.cat==="Events")navigate("calendar");});
-  const briefAudio=$("brief-audio");
-  ["play","pause","ended"].forEach(event=>briefAudio?.addEventListener(event,()=>{const b=document.querySelector("[data-listen-brief]");if(b)b.textContent=briefAudio.paused?"▶ Listen to "+(b.dataset.audioLabel||"brief"):"Ⅱ Pause brief";}));
   $("v3-read-archive").onclick=()=>readArchive($("archive-picker").value);
   $("v3-load-week").onclick=rewind;
   const openFull=document.createElement("button");openFull.type="button";openFull.className="v3-secondary";openFull.textContent="Full dashboard";openFull.dataset.pageLink="dashboard";$("v3-research-context").querySelector(".v3-actions").append(openFull);
@@ -194,6 +187,5 @@
   renderArchiveList();if(snapshot?.date)onSnapshot(snapshot);
   else renderContexts({});
 })();
-
 
 
