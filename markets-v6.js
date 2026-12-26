@@ -304,8 +304,8 @@
   function render(){
     if(!data)return;renderEditions();impactMap();sectorMonitor();renderPolicy();renderLearn();renderLibrary();if(page==="economy")renderEconomy();
   }
-  const mobileNames={today:"Today",markets:"Markets",intelligence:"Intelligence",economy:"Economy",library:"Research Library",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research workspace",dashboard:"Full dashboard"};
-  const primaryMobile=["today","markets","intelligence","economy","library"];
+  const mobileNames={today:"Today",markets:"Markets",intelligence:"News",economy:"Economy",library:"Research Library",explore:"Explore",advisory:"AA Lens",ipo:"IPOs",calendar:"Calendar",archive:"Archive",research:"Research workspace",dashboard:"Full dashboard"};
+  const primaryMobile=["today","markets","intelligence","ipo"];
   function route(p){
     page=p;
     document.querySelectorAll("#v6-mobile [data-page-link]").forEach(b=>{if(b.dataset.pageLink===p)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
@@ -318,8 +318,8 @@
   }
   function initMobile(){
     const n=document.createElement("nav");n.id="v6-mobile";n.setAttribute("aria-label","Mobile market navigation");
-    const icons={today:"M3 11 12 3l9 8v10h-6v-6H9v6H3z",markets:"M3 20V4m0 16h18M6 14l4-5 4 3 6-7",intelligence:"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",economy:"M3 20h18M6 17v-5m6 5V7m6 10V3",library:"M4 4h6v16H4zm8 0h4v16h-4zm5 1 3-1 3 15-3 1z"};
-    const labels={today:"Today",markets:"Markets",intelligence:"News",economy:"Economy",library:"Library"};
+    const icons={ipo:"M4 20V4h16v16H4zm4-5 3-3 3 2 3-5",today:"M3 11 12 3l9 8v10h-6v-6H9v6H3z",markets:"M3 20V4m0 16h18M6 14l4-5 4 3 6-7",intelligence:"M4 4h16v16H4zM8 8h8M8 12h8M8 16h5",economy:"M3 20h18M6 17v-5m6 5V7m6 10V3",library:"M4 4h6v16H4zm8 0h4v16h-4zm5 1 3-1 3 15-3 1z"};
+    const labels={today:"Today",markets:"Markets",intelligence:"News",ipo:"IPOs",economy:"Economy",library:"Library"};
     n.innerHTML=primaryMobile.map(p=>'<button type="button" data-page-link="'+p+'" aria-label="'+mobileNames[p]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[p]+'"/></svg><span>'+labels[p]+'</span></button>').join("")+'<button id="v6-more" type="button" aria-label="More market pages" aria-expanded="false" aria-haspopup="dialog" aria-controls="v6-more-panel"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button><dialog id="v6-more-panel" aria-labelledby="v6-more-title"><div class="v6-more-head"><h2 id="v6-more-title">More market pages</h2><button type="button" id="v6-more-close" aria-label="Close navigation">×</button></div><div class="v6-more-grid">'+Object.keys(mobileNames).filter(p=>!primaryMobile.includes(p)).map(p=>'<button type="button" data-page-link="'+p+'">'+mobileNames[p]+'</button>').join("")+'</div></dialog>';
     document.body.append(n);
     const heading=document.createElement("span");heading.id="v6-mobile-heading";heading.textContent="Markets";$("market-header-row").prepend(heading);
@@ -358,5 +358,6 @@
   archiveDays=[...$("archive-picker").options].map(o=>o.value).filter(dateOK);
   if(typeof snapshot!=="undefined"&&snapshot?.date){data=snapshot;render();}
 })();
+
 
 
