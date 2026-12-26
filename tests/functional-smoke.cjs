@@ -53,9 +53,10 @@ async function setup(browser,{mobile,embed,blocked=false}){
 }
 async function click(f,s){await f.locator(s).click({timeout:15000});}
 async function route(f,name,mobile){
- if(!mobile){if(!["today","markets","intelligence","ipo"].includes(name))await click(f,"#v81-more>summary");await click(f,'#v3-nav [data-page="'+name+'"]');}
- else if(["today","markets","intelligence","ipo"].includes(name))await click(f,'#v6-mobile [data-page-link="'+name+'"]');
- else{await click(f,"#v6-more");await click(f,'#v6-more-panel [data-page-link="'+name+'"]');}
+ const primary=["today","markets","intelligence","ipo","research"];
+ if(!primary.includes(name))await click(f,'#v82-secondary [data-page-link="'+name+'"]');
+ else if(mobile)await click(f,'#v6-mobile [data-page-link="'+name+'"]');
+ else await click(f,'#v3-nav [data-page="'+name+'"]');
  assert.equal(await f.locator("#market-main").getAttribute("data-page"),name);
 }
 async function view(f,v){await click(f,'#v2-nav [data-view="'+v+'"]');assert.equal(await f.locator('#v2-nav [data-view="'+v+'"]').getAttribute("aria-selected"),"true");assert.ok(!(await f.locator('[data-act=retry-view]').count()),"View failed: "+v);}
@@ -130,7 +131,7 @@ async function editorial(c,mobile){
  await click(f,"#spotlight-btn");const setup=await download(p,f,'[onclick="exportSettings()"]',/\.json$/,'"holdings"');const prefs=JSON.parse(setup);assert.ok(prefs.watchlist.includes(a.symbol));
  await f.locator('#spotlight-modal input[type=file]').setInputFiles({name:"test-settings.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...prefs,watchlist:[],presets:[{name:"Malformed",filter:{q:42,min:"unsafe"}}]}))});await f.locator("#spotlight-modal.hidden").waitFor({state:"attached"});
  await view(f,"screener");await f.locator("#v2-preset").selectOption("0");assert.equal(await f.locator("#v2-sq").inputValue(),"");await click(f,'[data-act="screen-delete"]');
- await route(f,"today",mobile);await download(p,f,"#v8-today [data-v8=pdf]",/AA-Advisory-Daily-Market-Brief-.*\.pdf$/,"%PDF");if(await f.locator("#v81-brief-details").isVisible()&&!(await f.locator("#v81-brief-details").evaluate(e=>e.open)))await click(f,"#v81-brief-details>summary");if(await f.locator("#brief-card").isVisible()){await click(f,'[onclick="copyClientDigest(this)"]');await f.locator("#market-digest-copy").waitFor();assert.match(await f.locator("#market-digest-copy").inputValue(),/Markets Digest/);await click(f,"#drawer-close");await click(f,'[onclick="openFullReport()"]');await f.locator("#detail-drawer:not([inert])").waitFor();await click(f,"#drawer-close");}
+ await route(f,"today",mobile);await download(p,f,"#v8-today [data-v8=pdf]",/AA-Advisory-Daily-Market-Brief-.*\.pdf$/,"%PDF");await route(f,"briefing",mobile);assert.ok(await f.locator("#v6-editions .v6-five").isVisible());assert.ok(await f.locator("#v82-report-tools [data-v8=pdf]").isVisible());if(await f.locator("#brief-card").isVisible()){await click(f,'[onclick="copyClientDigest(this)"]');await f.locator("#market-digest-copy").waitFor();assert.match(await f.locator("#market-digest-copy").inputValue(),/Markets Digest/);await click(f,"#drawer-close");await click(f,'[onclick="openFullReport()"]');await f.locator("#detail-drawer:not([inert])").waitFor();await click(f,"#drawer-close");}
  assert.ok(await f.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"root page overflow");
  console.log("PASS market filters, news/saved, explore, advisory, IPO, calendar, archive failure, economy, library, search, comparison and backup");
 }
