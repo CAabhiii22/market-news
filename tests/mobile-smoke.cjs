@@ -7,8 +7,8 @@ const repo=path.resolve(__dirname,"..");
 const base=process.env.MARKETS_TEST_URL||"http://127.0.0.1:8765/";
 const tailwindPath=process.env.MARKETS_TAILWIND_PATH;
 const out=process.env.MARKETS_SCREENSHOT_DIR||"/tmp/markets-mobile-regression";
-const primary=["today","markets","intelligence","economy","library"];
-const secondary=["explore","advisory","ipo","calendar","archive","research","dashboard"];
+const primary=["today","markets","intelligence","ipo"];
+const secondary=["explore","advisory","economy","library","calendar","archive","research","dashboard"];
 const all=[...primary,...secondary];
 const widthTests=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:844,height:390}];
 const safeName=s=>s.replace(/[^a-zA-Z0-9_-]/g,"-");
@@ -45,7 +45,7 @@ async function go(f,route){
 }
 async function ready(f){
   await f.locator("html.v6-mobile-ready").waitFor({state:"attached"});
-  await f.locator("#v6-editions .v6-five").waitFor({timeout:45000});
+  await f.locator("#v6-editions .v6-five").waitFor({state:"attached",timeout:45000});
   // Verify Tailwind is really present; do not hide layout bugs with an empty stub.
   assert.equal(await f.locator("body>header").evaluate(x=>getComputedStyle(x).position),"sticky");
 }
@@ -64,7 +64,7 @@ async function assets(page,embed=false){
   }
 }
 (async()=>{
- const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+ const browser=await chromium.launch({executablePath:process.env.MARKETS_CHROMIUM_PATH||undefined,headless:true,args:["--no-sandbox"]});
  try{
   for(const viewport of widthTests){
     const c=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,colorScheme:"dark"});
@@ -73,6 +73,13 @@ async function assets(page,embed=false){
     try{
       await p.goto(base,{waitUntil:"domcontentloaded",timeout:60000});await ready(p);
       assert.ok(await p.locator("#v6-mobile").isVisible(),label+" no dock");assert.ok(!(await p.locator("#v3-nav").isVisible()),label+" duplicate desktop tabs");
+      assert.equal(await p.locator("#v6-mobile>button").count(),5);
+      assert.ok(await p.locator("#v8-today [data-v8=pdf]").isVisible());
+      assert.equal(await p.locator("#v81-daily-details").evaluate(e=>e.open),false);
+      assert.equal(await p.locator("#v81-extra").evaluate(e=>e.open),false);
+      await p.locator("#v81-daily-details>summary").click();
+      assert.ok(await p.locator("#v6-editions .v6-five").isVisible());
+      await p.locator("#v81-daily-details>summary").click();
       await bounds(p,label+" today",viewport.width,viewport.height);
       for(const route of all.slice(1)){
         await go(p,route);await bounds(p,label+" "+route,viewport.width,viewport.height);
@@ -113,15 +120,17 @@ async function assets(page,embed=false){
   await p.waitForTimeout(750);await readableTheme(f,false);await p.screenshot({path:path.join(out,"embedded-390.png")});
   assert.deepEqual(errors,[],"embedded page errors");await c.close();
   const tablet=await browser.newPage({viewport:{width:768,height:1024},isMobile:true,hasTouch:true,deviceScaleFactor:1});
-  await assets(tablet);await tablet.goto(base,{waitUntil:"domcontentloaded"});await tablet.locator("#v6-editions .v6-five").waitFor();
+  await assets(tablet);await tablet.goto(base,{waitUntil:"domcontentloaded"});await tablet.locator("#v6-editions .v6-five").waitFor({state:"attached"});
   assert.ok(await tablet.locator("#v3-nav").isVisible());assert.ok(!(await tablet.locator("#v6-mobile").isVisible()));
   for(const route of ["markets","economy","library","ipo"]){
+    if(!primary.includes(route))await tablet.locator("#v81-more>summary").click();
     await tablet.locator('#v3-nav [data-page="'+route+'"]').click();
+    assert.ok(!(await tablet.locator("#v81-more").evaluate(e=>e.open)));
     assert.ok(await tablet.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet overflow "+route);
   }
   await tablet.waitForTimeout(750);await tablet.screenshot({path:path.join(out,"tablet-768.png")});await tablet.close();
   const d=await browser.newPage({viewport:{width:1440,height:900}});await assets(d);
-  await d.goto(base,{waitUntil:"domcontentloaded"});await d.locator("#v6-editions .v6-five").waitFor();
+  await d.goto(base,{waitUntil:"domcontentloaded"});await d.locator("#v6-editions .v6-five").waitFor({state:"attached"});
   assert.ok(await d.locator("#v3-nav").isVisible());assert.ok(!(await d.locator("#v6-mobile").isVisible()));
   await d.locator('#v3-nav [data-page="ipo"]').click();await d.locator(".ipo-table").waitFor();
   if(await d.locator(".ipo-card-row").count())assert.equal(await d.locator(".ipo-card-row").first().evaluate(x=>getComputedStyle(x).display),"table-row");
