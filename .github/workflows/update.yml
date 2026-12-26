@@ -6,6 +6,8 @@ on:
     paths:
       - fetch_news.py
       - intelligence.py
+      - news_editor.py
+      - market_review.py
       - market_universe.py
       - editorial_data.py
   schedule:
@@ -105,6 +107,9 @@ jobs:
           python -m unittest discover -s tests -p test_editorial_data.py
           python -m unittest discover -s tests -p test_intelligence.py
           node tests/test_market_reality.cjs
+          python -m unittest discover -s tests -p test_news_editor.py
+          python -m unittest discover -s tests -p test_market_review.py
+          node tests/test_markets_v8.cjs
       - name: Install dependencies
         if: steps.guard.outputs.refresh == 'true'
         run: pip install -U feedparser yfinance google-genai
@@ -135,4 +140,5 @@ jobs:
           git commit -m "Update AI market intelligence snapshot"
           git pull --rebase origin main
           git push origin HEAD:main
+
 
