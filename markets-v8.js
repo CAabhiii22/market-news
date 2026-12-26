@@ -98,11 +98,11 @@ const briefStory=a=>'<article class="v82-story"><div><h3>'+esc(a.title||story(a)
 function renderToday(){
  const r=reportData(d),stories=take(d),watch=r.watch;
  const takeaways=(arr(d.daily_brief).length?arr(d.daily_brief):arr(d.intelligence?.summary).filter(x=>!(/market direction/i.test(x.heading||""))).map(x=>x.text)).slice(0,3).map(x=>typeof x==="string"?x:x?.text||"").filter(Boolean);
- el("v8-today").innerHTML=(takeaways.length?'<section class="v83-takeaways"><h2>Today’s key takeaways</h2><ul>'+takeaways.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><button type="button" class="v3-link" data-page-link="briefing">Read complete daily analysis →</button></section>':"")+
- '<div class="v82-section-heading">'+head("Today’s important news","The reported development and its possible impact.")+'<button type="button" class="v3-link" data-page-link="intelligence">All news →</button></div>'+
- (stories.length?'<div class="v82-stories">'+stories.map(briefStory).join("")+'</div>':desc("No material news available in this snapshot."))+
- head("What to watch next","Conditional outlook for the next trading session.")+
- grid([card("Sector snapshot",desc(r.sectors)+desc(r.breadth)),card("Support and risks",watch.length?watch.map(x=>desc(x)).join(""):desc("No specific outlook available.")+(r.events?desc("Reported dates: "+r.events):"")+'<button type="button" class="v3-link" data-page-link="calendar">Open calendar →</button>')])+
+ el("v8-today").innerHTML='<div class="v83-editorial-grid"><div class="v83-brief-pane">'+(takeaways.length?'<section class="v83-takeaways"><h2>Today’s key takeaways</h2><ul>'+takeaways.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><button type="button" class="v3-link" data-page-link="briefing">Read complete daily analysis →</button></section>':"")+'</div>'+
+ '<section class="v83-news-pane" aria-label="Important news"><div class="v82-section-heading">'+head("Today’s important news","The reported development and its possible impact.")+'<button type="button" class="v3-link" data-page-link="intelligence">All news →</button></div>'+
+ (stories.length?'<div class="v82-stories">'+stories.map(briefStory).join("")+'</div>':desc("No material news available in this snapshot."))+'</section>'+
+ '<section class="v83-outlook-pane" aria-label="Next trading session">'+head("What to watch next","Conditional outlook for the next trading session.")+
+ grid([card("Sector snapshot",desc(r.sectors)+desc(r.breadth)),card("Support and risks",watch.length?watch.map(x=>desc(x)).join(""):desc("No specific outlook available.")+(r.events?desc("Reported dates: "+r.events):"")+'<button type="button" class="v3-link" data-page-link="calendar">Open calendar →</button>')])+'</section></div>'+
  '<div class="v82-links"><button type="button" class="v3-link" data-page-link="briefing">Read full daily analysis →</button><button type="button" class="v3-link" data-page-link="advisory">Sector outlook →</button><button type="button" class="v3-link" data-page-link="markets">Market data and signals →</button></div>';
 }
 function renderSupplemental(){
