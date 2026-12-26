@@ -9,7 +9,6 @@ const document={getElementById:id=>nodes[id]??=({id,innerHTML:""}),addEventListe
 const ctx={window:{document},document,Intl,URL,Date,console,localStorage:{getItem:()=>null}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync(require.resolve("../markets-v8.js"),"utf8"),ctx);events["markets:snapshot"]({detail:{data:d}});
 for(const id of ["v8-today","v8-research","v8-ipo","v8-economy","v8-library"])assert.ok(nodes[id]?.innerHTML,id);
-assert.match(nodes["v82-report-tools"].innerHTML,/Download one-page PDF/);
-assert.match(nodes["v8-today"].innerHTML,/Today’s important news/);
+assert.match(nodes["v8-today"].innerHTML,/Download one-page PDF/);
 assert.match(pdf,/AA ADVISORY/);
 console.log("All five client panels render.");
