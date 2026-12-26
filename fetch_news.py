@@ -9,6 +9,8 @@ import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from intelligence import curate, enrich_snapshot, recent, publisher
+from news_editor import ADDITIONAL_FEEDS, RELEVANT, select
+from market_review import reviews
 from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
@@ -23,7 +25,7 @@ RSS_FEEDS = [
     {"name": "Moneycontrol", "category": "Stocks", "url": "https://www.moneycontrol.com/rss/latestnews.xml"},
     {"name": "Business Standard", "category": "Markets", "url": "https://www.business-standard.com/rss/markets-106.rss", "links_only": True},
     {"name": "ET IPO", "category": "IPO", "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms"},
-]
+] + ADDITIONAL_FEEDS
 
 # Official 2026 NSE Trading Holidays (Equity Segment)
 NSE_HOLIDAYS_2026 = {
@@ -756,7 +758,7 @@ Publisher headlines and excerpts: {json.dumps(compact, ensure_ascii=False)}"""
             grp.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
             lead = grp[0]
             if len(grp) > 1:
-                lead["related_sources"] = [{"source": g["source"], "title": g["title"], "link": g["link"]} for g in grp[1:]]
+                lead["related_sources"] = list(lead.get("related_sources", [])) + [{"source": g["source"], "title": g["title"], "link": g["link"], "published_iso": g.get("published_iso")} for g in grp[1:]] + [r for g in grp[1:] for r in g.get("related_sources", [])]
             final_a.append(lead)
         final_a.extend(unclustered)
         final_a.sort(key=lambda x: (x.get("impact_score", 1), x["published_iso"]), reverse=True)
@@ -819,7 +821,7 @@ def main():
         except Exception as exc:
             print(f"News feed {f_info['name']} unavailable: {type(exc).__name__}")
             return None
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         parsed_feeds = list(pool.map(read_feed, RSS_FEEDS))
     for f_info, parsed in zip(RSS_FEEDS, parsed_feeds):
         try:
@@ -827,9 +829,9 @@ def main():
                 raise ValueError("feed unavailable")
             cnt = 0
             source_dates = []
-            for e in parsed.entries[:18]:
+            for e in parsed.entries[:45]:
                 title = strip_html(e.get("title", ""))
-                if not title or title.lower() in seen:
+                if not title or (f_info.get("filter") and not RELEVANT.search(title)):
                     continue
                 link = e.get("link", "")
                 parsed_date = e.get("published_parsed") or e.get("updated_parsed")
@@ -845,7 +847,7 @@ def main():
                 cat = "IPO" if "ipo" in tl else "Results" if any(w in tl for w in ["q1", "q2", "q3", "q4", "earnings", "net profit", "results"]) else f_info["category"]
                 articles.append({
                     "title": title, "summary": clean_truncate(raw_s), "link": e.get("link", "#"),
-                    "source": f_info["name"], "category": cat, "sentiment": detect_sentiment(tl),
+                    "source": f_info["name"], "primary_source": bool(f_info.get("primary")), "category": cat, "sentiment": detect_sentiment(tl),
                     "impact_score": 2, "event_type": cat, "why_it_matters": "",
                     "policy_flag": False, "policy_note": "", "related_sources": [],
                     "published_iso": published, "tickers": tags[:4],
@@ -871,7 +873,7 @@ def main():
         articles.append({**item,"summary":"","sentiment":"Neutral","impact_score":3,"event_type":"Official update","why_it_matters":"","policy_flag":True,"policy_note":"Read the primary source for scope and effective date.","related_sources":[],"tickers":tags[:4]})
     candidate_count = len(articles)
     # Balance source representation before expensive AI processing.
-    articles = curate(articles, now_utc, limit=48)
+    articles = select(articles, now_utc, limit=72)
     # Fetch the verified constituent universe plus the legacy watchlist, without per-stock fundamentals calls.
     # Preserve existing watchlist stock identifiers; failed or stale quotes are explicitly absent.
     stock_quotes = {}
@@ -918,9 +920,10 @@ def main():
     if not any(q["symbol"] in ("^NSEI", "^BSESN") for q in india_data):
         raise RuntimeError("Indian benchmark quotes unavailable; retaining the previous snapshot")
 
+    extra = reuse_story_annotations(articles[48:], previous)
     articles, brief, watch, events, bsrc, audio_ok = run_ai_enrichment(
-        articles, india_data, global_data, sectors_data, tcounts, previous)
-    articles = curate(articles, now_utc, limit=40)
+        articles[:48], india_data, global_data, sectors_data, tcounts, previous)
+    articles = select(articles + extra, now_utc, limit=60)
     for f in feed_health:
         f["featured_count"] = sum(a.get("source")==f["name"] for a in articles)
         f["related_count"] = sum(r.get("source")==f["name"] for a in articles for r in a.get("related_sources",[]))
@@ -972,9 +975,11 @@ def main():
     except (OSError,ValueError):
         pass
     enrich_snapshot(payload, comparison)
+    payload["intelligence"]["period_reviews"] = reviews(payload)
     if bsrc != "Gemini AI":
         payload["daily_brief"] = [x["text"] for x in payload["intelligence"]["summary"][:3]]
     payload["intelligence"]["candidate_count"] = candidate_count
+    payload["intelligence"]["ranking_method"] = "Material-event relevance, freshness, source coverage, and editorial impact; not social-media popularity."
     os.makedirs("data/archive", exist_ok=True)
     # Serialize fully before replacing the published snapshots.
     serialized = json.dumps(payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
@@ -998,5 +1003,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 

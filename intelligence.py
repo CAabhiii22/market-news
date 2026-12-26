@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 
 WEIGHTS = {"relative_trend":25, "breadth_momentum":20, "fundamentals":20, "news_catalysts":20, "risk":15}
-PUBLISHERS = {"Economic Times":"Economic Times", "ET IPO":"Economic Times","RBI releases":"RBI","RBI notifications":"RBI"}
+PUBLISHERS = {"Economic Times":"Economic Times", "ET IPO":"Economic Times","ET Economy":"Economic Times","Mint Companies":"LiveMint Markets","Mint Industry":"LiveMint Markets","BS Economy":"Business Standard","BS Companies":"Business Standard","RBI releases":"RBI","RBI notifications":"RBI"}
 CHANNELS = [
     ("Rates & banking", r"\b(rbi|repo|interest rates?|rate cut|rate hike|banking|credit growth|bond yields?)\b", "Rates can affect funding costs, credit demand and valuation multiples.", "Check the actual rate decision, lending margins and credit growth."),
     ("Corporate earnings", r"\b(earnings|quarterly results|net profit|revenue|margin|guidance|q[1-4])\b", "Profit growth, cash generation and management guidance may change expectations.", "Compare reported results and guidance with expectations and prior periods."),
@@ -346,4 +346,5 @@ def enrich_snapshot(d,previous=None):
                       "methodology":"Weighted descriptive evidence; missing factors omitted and weights renormalised only at >=60% coverage. Mapped industry peers are not official sector-index constituents. No historical valuation baseline or return forecast. Sentiment and associations are not verified causation.",
                       "top_stories":[{"title":a["title"],"source":a.get("source"),"link":a.get("link"),"analysis":a["analysis"]} for a in articles[:5]]}
     return d
+
 
