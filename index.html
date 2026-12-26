@@ -179,6 +179,7 @@
     @media print{html.aa-embedded body>footer{display:none!important}}
   </style>
   <link rel="stylesheet" href="markets-mobile.css?v=6.1.0">
+  <link rel="stylesheet" href="markets-v8.css?v=8.0.0">
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -220,10 +221,14 @@
     <section id="v3-today" aria-labelledby="v3-today-heading">
       <div class="v3-loading"><div class="v3-kicker">Daily intelligence</div><h1 id="v3-today-heading">Today in Markets.</h1><p>Loading the latest market briefing…</p></div>
     </section>
+    <section class="v8-panel" id="v8-today" aria-label="Daily report and market radar"></section>
     <section id="v6-editions" aria-label="Market editions and quick briefing"></section>
+    <section class="v8-panel" id="v8-research" aria-label="Company research and intelligence search"></section>
     <section id="v6-impact" aria-label="News and industry impact"></section>
     <section id="v6-sector" aria-label="Sector monitor"></section>
+    <section class="v8-panel" id="v8-economy" aria-label="Economic transmission"></section>
     <section id="v6-economy" aria-label="India economic monitor"></section>
+    <section class="v8-panel" id="v8-library" aria-label="Outlook accountability and report"></section>
     <section id="v6-library" aria-label="Research library"></section>
     <section id="v6-learn" aria-label="Market glossary and myths"></section>
     <section id="v6-policy" aria-label="Policy impact"></section>
@@ -236,6 +241,7 @@
     <section id="v3-today-stories" aria-label="Today’s stories and context"></section>
     <section id="v3-markets-context" class="v3-context"></section>
     <section id="v3-intelligence-context" class="v3-context"></section>
+    <section class="v8-panel" id="v8-ipo" aria-label="IPO research context"></section>
     <section id="v3-ipo-context" class="v3-context"></section>
     <section id="v3-calendar-context" class="v3-context"></section>
     <section id="v3-archive" aria-labelledby="v3-archive-heading">
@@ -735,7 +741,9 @@
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>
   <script src="markets-v6.js?v=7.2.1" defer></script>
+  <script src="markets-v8.js?v=8.0.0" defer></script>
 </body>
 </html>
+
 
 
