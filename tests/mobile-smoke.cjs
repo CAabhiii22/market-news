@@ -7,8 +7,8 @@ const repo=path.resolve(__dirname,"..");
 const base=process.env.MARKETS_TEST_URL||"http://127.0.0.1:8765/";
 const tailwindPath=process.env.MARKETS_TAILWIND_PATH;
 const out=process.env.MARKETS_SCREENSHOT_DIR||"/tmp/markets-mobile-regression";
-const primary=["today","markets","intelligence","ipo"];
-const secondary=["explore","advisory","economy","library","calendar","archive","research","dashboard"];
+const primary=["today","markets","intelligence","ipo","research"];
+const secondary=["briefing","explore","advisory","economy","library","calendar","archive","dashboard"];
 const all=[...primary,...secondary];
 const widthTests=[{width:320,height:568},{width:375,height:667},{width:390,height:844},{width:430,height:932},{width:844,height:390}];
 const safeName=s=>s.replace(/[^a-zA-Z0-9_-]/g,"-");
@@ -38,10 +38,9 @@ async function readableTheme(f,dark){
 }
 async function go(f,route){
   if(primary.includes(route)){await f.locator('#v6-mobile>[data-page-link="'+route+'"]').click();}
-  else{await f.locator("#v6-more").click();await f.locator("#v6-more-panel[open]").waitFor();await f.locator('#v6-more-panel [data-page-link="'+route+'"]').click();}
+  else{await f.locator('#v82-secondary [data-page-link="'+route+'"]').click();}
   assert.equal(await f.locator("#market-main").getAttribute("data-page"),route);
-  assert.ok(!(await f.locator("#v6-more-panel").isVisible()),"More sheet should close on navigation");
-  assert.equal(await f.locator("#v6-more").getAttribute("aria-expanded"),"false");
+  if(!primary.includes(route))assert.equal(await f.locator('#v82-secondary [data-page-link="'+route+'"]').getAttribute("aria-current"),"page");
 }
 async function ready(f){
   await f.locator("html.v6-mobile-ready").waitFor({state:"attached"});
@@ -75,14 +74,20 @@ async function assets(page,embed=false){
       assert.ok(await p.locator("#v6-mobile").isVisible(),label+" no dock");assert.ok(!(await p.locator("#v3-nav").isVisible()),label+" duplicate desktop tabs");
       assert.equal(await p.locator("#v6-mobile>button").count(),5);
       assert.ok(await p.locator("#v8-today [data-v8=pdf]").isVisible());
-      assert.equal(await p.locator("#v81-daily-details").evaluate(e=>e.open),false);
-      assert.equal(await p.locator("#v81-extra").evaluate(e=>e.open),false);
-      await p.locator("#v81-daily-details>summary").click();
+      assert.ok(await p.locator(".v82-story").count()>0);
+      assert.equal(await p.locator("#v81-more,#v81-daily-details,#v81-extra,#v6-more").count(),0);
+      assert.equal(await p.locator("#v82-secondary button").count(),8);
+      assert.ok(await p.locator("#v82-secondary [data-page-link=briefing]").isVisible());
+      await go(p,"briefing");
       assert.ok(await p.locator("#v6-editions .v6-five").isVisible());
-      await p.locator("#v81-daily-details>summary").click();
+      assert.ok(await p.locator("#v82-report-tools [data-v8=pdf]").isVisible());
+      await go(p,"today");
       await bounds(p,label+" today",viewport.width,viewport.height);
       for(const route of all.slice(1)){
         await go(p,route);await bounds(p,label+" "+route,viewport.width,viewport.height);
+        if(route==="markets"){assert.ok(await p.locator("#v82-market-radar").isVisible());assert.ok(await p.locator("#v82-market-mood").isVisible());}
+        if(route==="intelligence")assert.ok(await p.locator("#v82-news-radar").isVisible());
+        if(route==="ipo")assert.ok(await p.locator("#v8-ipo").isVisible());
         if(route==="ipo"){
           await p.locator(".ipo-table").waitFor();
           if(viewport.width<=600&&await p.locator(".ipo-card-row").count()){
@@ -99,7 +104,7 @@ async function assets(page,embed=false){
       await p.locator("[data-v6-lesson]").first().click();await p.locator("#v6-reader[open]").waitFor();
       await p.locator("[data-v6-close]").click();
       await p.locator("#spotlight-btn").click();await p.locator("#search").fill("nifty");await p.locator("#spotlight-close").click();
-      await p.locator("#v6-more").click();await p.locator("#v6-more-close").click();
+      assert.ok(await p.locator("#v82-secondary [data-page-link=archive]").isVisible());
       await go(p,"today");await p.waitForTimeout(750);await readableTheme(p,true);
       await p.screenshot({path:path.join(out,safeName(label)+"-dark.png")});
       await p.locator("#theme-toggle").click();await readableTheme(p,false);await bounds(p,label+" light",viewport.width,viewport.height);
@@ -123,9 +128,7 @@ async function assets(page,embed=false){
   await assets(tablet);await tablet.goto(base,{waitUntil:"domcontentloaded"});await tablet.locator("#v6-editions .v6-five").waitFor({state:"attached"});
   assert.ok(await tablet.locator("#v3-nav").isVisible());assert.ok(!(await tablet.locator("#v6-mobile").isVisible()));
   for(const route of ["markets","economy","library","ipo"]){
-    if(!primary.includes(route))await tablet.locator("#v81-more>summary").click();
-    await tablet.locator('#v3-nav [data-page="'+route+'"]').click();
-    assert.ok(!(await tablet.locator("#v81-more").evaluate(e=>e.open)));
+    if(primary.includes(route))await tablet.locator('#v3-nav [data-page="'+route+'"]').click();else await tablet.locator('#v82-secondary [data-page-link="'+route+'"]').click();
     assert.ok(await tablet.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),"tablet overflow "+route);
   }
   await tablet.waitForTimeout(750);await tablet.screenshot({path:path.join(out,"tablet-768.png")});await tablet.close();
