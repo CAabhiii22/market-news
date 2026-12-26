@@ -180,48 +180,64 @@
   </style>
   <link rel="stylesheet" href="markets-mobile.css?v=6.1.0">
   <link rel="stylesheet" href="markets-v8.css?v=8.0.0">
-  <style id="aa-markets-simple-layout">
+  <style id="aa-markets-editorial-layout">
     body:has(#market-main[data-page=today]) #market-ticker{display:none}
     #v3-nav,html.aa-embedded .aa-market-nav-row #v3-nav{overflow:visible}
-    #v81-more{position:relative;flex:none}
-    #v81-more>summary{list-style:none;cursor:pointer;color:var(--v3-secondary);font-size:13px;font-weight:600;padding:9px 14px;border-radius:22px;white-space:nowrap}
-    #v81-more>summary::-webkit-details-marker{display:none}
-    #v81-more[open]>summary,#v81-more[data-current]>summary{background:var(--v3-wash);color:var(--v3-ink)}
-    #v81-more>summary:focus-visible,.v81-disclosure>summary:focus-visible{outline:2px solid var(--v3-secondary);outline-offset:3px}
-    .v81-menu{position:absolute;top:calc(100% + 6px);right:0;width:240px;padding:7px;z-index:60;display:grid;gap:2px;border:1px solid var(--v3-line);border-radius:18px;background:var(--v3-surface);box-shadow:0 12px 35px rgba(0,0,0,.20)}
-    #v81-more:not([open]) .v81-menu{display:none}
-    #v81-more .v81-menu button{text-align:left;width:100%;border-radius:10px;white-space:normal}
-    .v81-disclosure{border:1px solid var(--v3-line);border-radius:20px;background:var(--v3-surface);padding:0 18px;min-width:0}
-    .v81-disclosure>summary{padding:17px 28px 17px 0;font-size:15px;font-weight:650;cursor:pointer;list-style:none;position:relative;line-height:1.4}
-    .v81-disclosure>summary::-webkit-details-marker{display:none}
-    .v81-disclosure>summary::after{content:"+";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:400;color:var(--v3-secondary)}
-    .v81-disclosure[open]>summary::after{content:"−"}
-    .v81-disclosure-body{display:grid;gap:20px;min-width:0;padding-bottom:18px}
-    .v81-disclosure-body>*{min-width:0;max-width:100%}
-    #market-main:not([data-page=today]) #v81-daily-details,#market-main:not([data-page=today]):not([data-page=dashboard]) #v81-brief-details,#market-main:not([data-page=ipo]) #v81-ipo-details{display:none}
-    #v81-brief-details:has(#brief-card.hidden){display:none}
-    #market-main[data-page=today] #v81-daily-details{order:3}
-    #market-main[data-page=today] #v81-brief-details{order:4}
-    #market-main[data-page=ipo] #v81-ipo-details{order:5}
-    #market-main[data-page=today] #v5-coverage{display:none}
-    #market-main[data-page=intelligence] #v8-research,#market-main[data-page=intelligence] #v6-impact{display:none!important}
-    #market-main[data-page=today] #v8-today{margin:0!important}
-    #market-main[data-page=today]{gap:20px}
-    #v3-today .v3-lead{min-height:0;gap:18px}
-    #v3-today .v3-lead h2{font-size:clamp(25px,3.2vw,37px)}
-    #v8-today .v8-head{margin:24px 0 12px}
-    #v8-today .v8-report{margin:0;background:var(--v3-surface);padding:18px 20px}
+    #market-main{gap:clamp(20px,2.6vw,30px)}
+    #v82-secondary{order:-9;display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;border-bottom:1px solid var(--v3-line);padding:0 0 12px}
+    #v82-secondary button{border:1px solid transparent;background:transparent;border-radius:10px;color:var(--v3-secondary);font-size:12px;font-weight:600;padding:9px 12px;min-height:36px;line-height:1.3;cursor:pointer;text-align:center;transition:background .18s,color .18s}
+    #v82-secondary button:hover,#v82-secondary button[aria-current=page]{background:var(--v3-wash);color:var(--v3-ink);border-color:var(--v3-line)}
+    #v82-secondary button:focus-visible{outline:2px solid var(--v3-secondary);outline-offset:2px}
+    #market-main[data-page=today] #v8-today{margin:0!important;order:0}
+    #market-main[data-page=today] #v5-coverage,#market-main[data-page=today] #v6-editions,#market-main[data-page=today] #v4-edition,#market-main[data-page=today] #v3-today-stories,#market-main[data-page=today] #brief-card{display:none!important}
+    #market-main[data-page=briefing] #v82-briefing-heading{display:block;order:-5}
+    #market-main[data-page=briefing] #v6-editions{display:block;order:2}
+    #market-main[data-page=briefing] #v4-edition,#market-main[data-page=briefing] #v3-today-stories{display:grid;gap:20px;order:3}
+    #market-main[data-page=briefing] #brief-card:not(.hidden){display:block;order:0}
+    #market-main[data-page=briefing] #v82-report-tools{display:block;order:1}
+    #market-main[data-page=markets] #v82-market-mood,#market-main[data-page=markets] #v82-market-radar{display:block;order:3}
+    #market-main[data-page=intelligence] #v82-news-radar{display:block;order:5}
+    #market-main[data-page=intelligence] #v8-research{display:none!important}
+    #market-main[data-page=research] #v3-research-context{order:-3}
+    #market-main[data-page=research] #research-workspace{order:1}
+    #market-main[data-page=research] #v8-research{order:3}
+    #market-main[data-page=intelligence] #v6-impact{order:6}
+    #market-main[data-page=intelligence] #v4-intelligence{order:7}
+    #market-main[data-page=ipo] #v8-ipo{order:5}
+    .v82-page-only{display:none}
+    .v82-hero{display:grid;gap:18px;min-width:0}
+    .v82-overview{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:stretch}
+    .v82-lead{min-height:0!important;display:grid;align-content:start;gap:12px;padding:22px 24px}
+    .v82-lead h2{font-size:clamp(23px,3vw,34px);line-height:1.17;margin:0;letter-spacing:-.04em}
+    .v82-lead p{margin:0;line-height:1.55}
+    .v82-mood-summary{display:grid;align-content:center;gap:8px;padding:22px 24px}
+    .v82-mood-summary strong{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.035em}
+    .v82-mood-summary p{font-size:13px;color:var(--v3-secondary);line-height:1.5;margin:0}
+    .v82-index-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .v82-index-strip .v3-market-metric{min-width:0;padding:14px;margin:0}
+    #v8-today .v8-report{margin:0 0 20px;background:var(--v3-surface);padding:17px 20px;box-shadow:none}
     #v8-today .v8-report h2{font-size:20px;letter-spacing:-.025em}
     #v8-today [data-v8=pdf]{background:var(--v3-ink);color:var(--v3-surface);border-color:transparent}
     #v8-today [data-v8=pdf]:focus-visible{outline-color:var(--v3-ink)}
-    .v81-story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-    .v81-stories-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-    .v81-extras{margin-top:16px}
-    .v81-quicklinks{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 2px}
-    #v81-ipo-details #v8-ipo{margin:0!important}
-    @media(max-width:900px){.v81-story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:650px){.v81-story-grid{grid-template-columns:minmax(0,1fr)}#market-main[data-page=today]{gap:16px}#v8-today .v8-report{padding:15px}.v81-disclosure{padding-inline:14px}}
-    @media(max-width:767px),(max-width:950px) and (max-height:520px) and (pointer:coarse){html.v6-mobile-ready #v6-mobile{grid-template-columns:repeat(5,minmax(0,1fr))}}
+    .v82-section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+    .v82-section-heading .v8-head{margin:0}
+    .v82-stories{border:1px solid var(--v3-line);border-radius:22px;background:var(--v3-surface);overflow:hidden}
+    .v82-story{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:18px 22px;border-top:1px solid var(--v3-line);min-width:0}
+    .v82-story:first-child{border-top:0}
+    .v82-story h3{font-size:16px;font-weight:650;line-height:1.42;letter-spacing:-.015em;margin:0 0 7px;overflow-wrap:anywhere}
+    .v82-story p{font-size:13px;line-height:1.55;margin:4px 0;color:var(--v3-secondary);overflow-wrap:anywhere}
+    .v82-story strong{font-size:12px;color:var(--v3-ink);font-weight:650}
+    .v82-story a{text-decoration:underline;text-underline-offset:3px}
+    .v82-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:16px 0 0}
+    .v82-links .v3-link{min-height:36px}
+    #v82-report-tools .v8-report{margin:0 0 14px}
+    #v82-market-mood .v3-mood{margin:0}
+    #v82-market-mood .v3-context-row{padding:10px 0}
+    #v82-market-radar .v8-head,#v82-news-radar .v8-head{margin-top:24px}
+    @media(max-width:800px){.v82-overview{grid-template-columns:1fr;gap:10px}.v82-story{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}.v82-lead,.v82-mood-summary{padding:18px}.v82-index-strip .v3-market-metric{padding:10px}.v82-index-strip .v3-market-metric strong{font-size:clamp(15px,4vw,21px)}}
+    @media(max-width:767px),(max-width:950px) and (max-height:520px) and (pointer:coarse){html.v6-mobile-ready #v6-mobile{grid-template-columns:repeat(5,minmax(0,1fr))}#v82-secondary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding-bottom:10px}#v82-secondary button{font-size:11px;min-height:44px;padding:6px 3px;white-space:normal;overflow-wrap:anywhere}#market-main{gap:16px}}
+    @media(max-width:360px){.v82-index-strip{gap:5px}.v82-index-strip .v3-market-metric{padding:8px}.v82-index-strip .v3-market-metric small{font-size:10px}}
+    @media(prefers-reduced-motion:reduce){#v82-secondary button{transition:none}}
   </style>
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
@@ -245,40 +261,38 @@
         <button id="theme-toggle" aria-label="Toggle theme" class="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.07]">◐</button>
       </div>
     </div>
-    <nav id="v3-nav" aria-label="Market navigation" class="v3-nav max-w-6xl mx-auto">
+    <nav id="v3-nav" aria-label="Main market navigation" class="v3-nav max-w-6xl mx-auto">
       <button type="button" data-page="today" aria-current="page">Today</button>
       <button type="button" data-page="markets">Markets</button>
       <button type="button" data-page="intelligence">News</button>
       <button type="button" data-page="ipo">IPOs</button>
-      <details id="v81-more">
-        <summary aria-label="More market pages">More <span aria-hidden="true">⌄</span></summary>
-        <div class="v81-menu">
-          <button type="button" data-page="explore">Explore &amp; learn</button>
-          <button type="button" data-page="advisory">AA Lens</button>
-          <button type="button" data-page="economy">Economy</button>
-          <button type="button" data-page="calendar">Calendar</button>
-          <button type="button" data-page="archive">Archive</button>
-          <button type="button" data-page="library">Research library</button>
-          <button id="research-jump" type="button" data-page="research">Research workspace</button>
-          <button type="button" data-page="dashboard">Full dashboard</button>
-        </div>
-      </details>
+      <button id="research-jump" type="button" data-page="research">Research</button>
     </nav>
   </header>
 
   <main data-page="today" id="market-main" class="max-w-6xl mx-auto px-5 py-10">
+    <nav id="v82-secondary" aria-label="Market analysis and reference">
+      <button type="button" data-page-link="briefing">Daily analysis</button>
+      <button type="button" data-page-link="advisory">Sector outlook</button>
+      <button type="button" data-page-link="economy">Economy</button>
+      <button type="button" data-page-link="calendar">Calendar</button>
+      <button type="button" data-page-link="explore">Explore &amp; learn</button>
+      <button type="button" data-page-link="archive">Archive</button>
+      <button type="button" data-page-link="library">Library</button>
+      <button type="button" data-page-link="dashboard">Full dashboard</button>
+    </nav>
+    <section id="v82-briefing-heading" class="v82-page-only v3-page-heading"><div><h1>Daily analysis.</h1><p>Opening and closing editions, market drivers, outlook and report downloads.</p></div></section>
+    <section id="v82-report-tools" class="v82-page-only" aria-label="Daily report and sharing"></section>
+    <section id="v82-market-mood" class="v82-page-only" aria-label="Market mood and drivers"></section>
+    <section id="v82-market-radar" class="v82-page-only" aria-label="Market signals and cross-asset impact"></section>
+    <section id="v82-news-radar" class="v82-page-only" aria-label="Latest news and earnings"></section>
     <section id="v3-today" aria-labelledby="v3-today-heading">
       <div class="v3-loading"><div class="v3-kicker">Daily intelligence</div><h1 id="v3-today-heading">Today in Markets.</h1><p>Loading the latest market briefing…</p></div>
     </section>
     <section class="v8-panel" id="v8-today" aria-label="Daily report and market radar"></section>
-    <details id="v81-daily-details" class="v81-disclosure">
-      <summary>Full daily analysis &amp; editions</summary>
-      <div class="v81-disclosure-body">
     <section id="v6-editions" aria-label="Market editions and quick briefing"></section>
     <section id="v4-edition" aria-label="Today’s edition"></section>
     <section id="v3-today-stories" aria-label="Today’s stories and context"></section>
-      </div>
-    </details>
     <section class="v8-panel" id="v8-research" aria-label="Company research and intelligence search"></section>
     <section id="v6-impact" aria-label="News and industry impact"></section>
     <section id="v6-sector" aria-label="Sector monitor"></section>
@@ -355,9 +369,6 @@
       </nav>
       <div id="v2-panel" class="v2-panel" aria-live="off"></div>
     </section>
-    <details id="v81-brief-details" class="v81-disclosure">
-      <summary>Executive brief, audio &amp; sharing</summary>
-      <div class="v81-disclosure-body">
     <section id="brief-card" class="hidden rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-7 space-y-5">
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-3"><p class="text-[11px] font-semibold uppercase tracking-widest text-neutral-400">Executive Brief</p><span id="brief-badge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-neutral-500"></span></div>
@@ -370,8 +381,6 @@
       <div id="brief-list" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300"></div>
       <div id="watch-strip" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-black/[0.05] dark:border-white/[0.06] text-[12px]"></div>
     </section>
-      </div>
-    </details>
 
     <section id="news-tabs" class="flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-black/[0.06] dark:border-white/[0.08] pb-3">
       <button data-cat="All" class="cat-btn text-[13px] font-semibold text-black dark:text-white border-b-2 border-black dark:border-white pb-3 -mb-[13px]">All</button>
@@ -408,12 +417,7 @@
         </div>
       </aside>
     </div>
-    <details id="v81-ipo-details" class="v81-disclosure">
-      <summary>IPO research checklist &amp; risks</summary>
-      <div class="v81-disclosure-body">
     <section class="v8-panel" id="v8-ipo" aria-label="IPO research context"></section>
-      </div>
-    </details>
   </main>
 
   <!-- Command Palette with Backup Export/Import -->
@@ -800,22 +804,17 @@
       send("ready");
     })();
   </script>
-  <script id="v81-simple-navigation">
-    (() => {
-      const menu=document.getElementById("v81-more"),brief=document.getElementById("v81-brief-details");
-      const sync=page=>{menu.open=false;menu.toggleAttribute("data-current",!!menu.querySelector('[data-page="'+page+'"]'));if(page==="dashboard")brief.open=true;};
-      document.addEventListener("markets:navigate",e=>sync(e.detail.page));
-      document.addEventListener("click",e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});
-      document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){menu.open=false;menu.querySelector("summary").focus();}});
-      document.addEventListener("click",e=>{if(e.target.closest("[data-listen-brief]"))brief.open=true;},true);
-    })();
+  <script id="v82-secondary-navigation">
+    document.addEventListener("markets:navigate",e=>{
+      document.querySelectorAll("#v82-secondary button").forEach(b=>{if(b.dataset.pageLink===e.detail.page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+    });
   </script>
   <script src="markets-v2.js?v=7.2.0" defer></script>
-  <script src="markets-v3.js?v=8.1.1" defer></script>
+  <script src="markets-v3.js?v=8.2.0" defer></script>
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>
-  <script src="markets-v6.js?v=8.1.0" defer></script>
-  <script src="markets-v8.js?v=8.1.0" defer></script>
+  <script src="markets-v6.js?v=8.2.0" defer></script>
+  <script src="markets-v8.js?v=8.2.0" defer></script>
 </body>
 </html>
 
