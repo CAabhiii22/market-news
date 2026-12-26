@@ -86,8 +86,8 @@
     const observations=[num(vix?.price)?row("Expected volatility (India VIX)",fmt(vix.price)):null,num(spx?.change_pct)?row("US equities (S&P 500)",pct(spx.change_pct),tone(spx.change_pct)):null,num(usd?.change_pct)?row("US dollar vs rupee",pct(usd.change_pct),tone(-usd.change_pct)):null,b.total?row("Tracked shares rising / falling",b.up+" / "+b.down):null].filter(Boolean).join("");
     return '<article class="v3-card v3-mood"><div class="v3-kicker">Market mood</div><div class="v3-mood-title"><strong>'+esc(display)+'</strong>'+(num(score)?'<span class="v3-score">'+score+'/100</span>':"")+'</div>'+
       (num(score)?'<div><div class="v3-meter" role="img" aria-label="Market mood score '+Math.max(0,Math.min(100,score))+' out of 100"><i style="left:'+Math.max(0,Math.min(100,score))+'%"></i></div><div class="v3-meter-labels"><span>Cautious</span><span>Mixed</span><span>Optimistic</span></div></div>':"")+
-       '<div>'+observations+'</div>'+
-      (arr(d.macro_regime?.drivers).length?'<details class="v3-story-explanation"><summary>How this score is calculated</summary><p class="v3-note">Starting at 50, the model uses these rule-based contributions.</p>'+arr(d.macro_regime.drivers).map(r=>'<div><strong>'+esc(r.label)+' · '+(r.points>0?"+":"")+esc(r.points)+' points</strong><p>'+esc(r.explanation)+'</p></div>').join("")+'</details>':"")+
+       '<details class="v3-story-explanation"><summary>How this score is calculated</summary><div>'+observations+'</div>'+
+       (arr(d.macro_regime?.drivers).length?'<p class="v3-note">Starting at 50, the model uses these rule-based contributions.</p>'+arr(d.macro_regime.drivers).map(r=>'<div><strong>'+esc(r.label)+' · '+(r.points>0?"+":"")+esc(r.points)+' points</strong><p>'+esc(r.explanation)+'</p></div>').join(""):"")+'</details>'+
       '<p class="v3-note">Rule-based indicator using volatility, global equity moves, currency and breadth. It is not a market forecast or a recommendation.</p></article>';
   }
   function renderToday(d){
@@ -187,5 +187,6 @@
   renderArchiveList();if(snapshot?.date)onSnapshot(snapshot);
   else renderContexts({});
 })();
+
 
 
