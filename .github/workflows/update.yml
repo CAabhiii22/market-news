@@ -112,6 +112,7 @@ jobs:
           python -m unittest discover -s tests -p test_news_editor.py
           python -m unittest discover -s tests -p test_market_review.py
           node tests/test_markets_v8.cjs
+          node --test tests/test_market_brief.cjs
       - name: Install dependencies
         if: steps.guard.outputs.refresh == 'true'
         run: pip install -U feedparser yfinance google-genai
