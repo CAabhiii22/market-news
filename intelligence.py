@@ -289,6 +289,16 @@ def _company_impact(a):
     ]
     return next((text for rx,text in rules if re.search(rx,title,re.I)),"")
 
+def _movement_noise(headline, kind):
+    """Exclude listicles, technical screens and lifestyle stories from session explanations."""
+    if re.search(r"\b(viral video|delivery partner|stock(?:s)? (?:close )?crossing|cross(?:ing|ed) (?:above|below) (?:vwap|dma)|stocks? hitting 52.week|which (?:nifty )?stock delivered|highest returns.*(?:in|for) 20\d\d|price prediction|blind spots for investors|ways investors could make money|stocks? to buy|best stock to buy|should you buy or sell)\b",headline,re.I):
+        return True
+    if kind!="stock" and re.search(r"\b(?:outlook|forecast|prediction|returns|investors)\b.{0,35}\b20\d\d\b",headline,re.I):
+        return True
+    if kind=="global" and re.search(r"\b(paper stocks|MCX gold rate|gold rate today)\b",headline,re.I):
+        return True
+    return False
+
 def _move_direction(move):
     return "rose" if move>0 else "fell" if move<0 else "was unchanged"
 
@@ -354,8 +364,8 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
         x=market.get(related)
         if x and x.get("quote_date") and num(x.get("change_pct")) and (not day or x["quote_date"]<=day):
             facts.append(f"{x.get('label',related)} {pct(x['change_pct'])} ({x['quote_date']}). {mechanism}.")
-            if kind=="global" or symbol=="^INDIAVIX":
-                contexts.insert(0,f"{x.get('label',related)} moved {pct(x['change_pct'])} ({x['quote_date']}); {mechanism[0].lower()+mechanism[1:]}.")
+            if kind in {"global","sector"} or symbol=="^INDIAVIX":
+                contexts.insert(0 if kind!="sector" else min(1,len(contexts)),f"{x.get('label',related)} moved {pct(x['change_pct'])} ({x['quote_date']}); {mechanism[0].lower()+mechanism[1:]}.")
     # A tagged headline is supporting news only; explicit attribution requires the publisher's
     # own price-and-catalyst wording and an unambiguous instrument scope.
     candidates=[]
@@ -363,7 +373,7 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
     relevant_members=sorted([x for x in members if x.get("quote_date")==day and num(x.get("change_pct"))],key=lambda x:abs(x["change_pct"]),reverse=True)[:5] if kind=="sector" else []
     for a in articles:
         headline=str(a.get("title") or "")
-        if not headline or not str(a.get("link") or "").startswith("https://"): continue
+        if not headline or not str(a.get("link") or "").startswith("https://") or _movement_noise(headline,kind): continue
         tagged=any(t.get("symbol")==symbol for t in a.get("tickers",[]) if isinstance(t,dict))
         if kind=="stock" and a.get("company_news") and not tagged: continue
         topic=re.search(pattern,headline,re.I) if pattern else None
@@ -406,11 +416,11 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
                  "Earlier exchange disclosure" if a.get("primary_source") else "Earlier company report")
         evidence.append({"title":a["title"],"source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso"),
                          "context":context,"same_session":same_session,"primary_source":bool(a.get("primary_source")),
-                         "impact":_company_impact(a) if kind=="stock" else "",
+                         "impact":_company_impact(a) if kind=="stock" or (kind=="sector" and not direct) else "",
                          "reported_context":fact_sentence(a.get("summary")) or a["title"]})
         if len(evidence)>=3: break
     attributed=bool(evidence and evidence[0]["context"]=="Publisher-attributed catalyst")
-    headline=evidence[0]["title"].split(" | ")[0].strip().rstrip(".!?") if evidence else ""
+    headline=re.sub(r"^(?:video|watch|explained)\s*\|\s*","",evidence[0]["title"],flags=re.I).strip().rstrip(".!?") if evidence else ""
     same_session_evidence=bool(evidence and evidence[0]["same_session"])
     primary=bool(evidence and evidence[0]["primary_source"])
     if attributed:

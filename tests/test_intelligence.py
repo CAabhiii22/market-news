@@ -110,5 +110,16 @@ class IntelligenceTests(unittest.TestCase):
         self.assertIn("no matched",m["status"])
         self.assertNotIn("No specific cause verified",m["summary"])
 
+    def test_market_movement_ignores_year_end_roundups_and_lifestyle(self):
+        q=quote("^NSEI",change=1)
+        a=story("Mint","Which Nifty stock delivered the highest returns in 2026?")
+        self.assertFalse(movement(q,None,[a],kind="index",as_of=NOW)["evidence"])
+        sw=quote("SWIGGY.NS",change=2);sw["company_name"]="Swiggy Limited"
+        a=story("ET","Swiggy delivery partner earns Rs 40 per order")
+        self.assertFalse(movement(sw,None,[a],as_of=NOW)["evidence"])
+        q=quote("HINDCOPPER.NS",change=2);q["company_name"]="Hindustan Copper Limited"
+        a=story("NDTV","Video | Hindustan Copper announces expansion plans")
+        self.assertIn("Hindustan Copper announces",movement(q,None,[a],as_of=NOW)["summary"])
+
 if __name__=="__main__":unittest.main()
 
