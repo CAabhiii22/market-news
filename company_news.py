@@ -37,6 +37,8 @@ OFFICIAL = [
 ]
 MATERIAL = re.compile(r"\b(earnings|quarterly results|financial results|net profit|profit|loss(?:es)?|revenue|guidance|margin[s]?|sales|order(?:s| book| win)?|contract[s]?|project[s]?|acquisit\w*|merger|demerger|stake|fundrais\w*|capital rais\w*|rights issue|qip|dividend|bonus|split|buyback|rating (?:upgrade|downgrade)|credit rating|default|debt|capacity|expansion|plant|regulatory|approval|usfda|licen[cs]e|penalty|fine|investigat\w*|litigat\w*|insolvency|resign\w*|appoint\w*|management change|promoter|block deal|bulk deal|shareholding|production|supply|tariff|price hike|price cut|recall|operat\w* update)\b",re.I)
 ROUTINE = re.compile(r"\b(trading window closure|closure of trading window|investor grievances|investor complaints|compliance certificate|share transfer certificate|newspaper publication|loss of share certificate|duplicate share certificate|reconciliation of share capital|postal ballot notice|annual general meeting notice)\b",re.I)
+STATIC_PAGE = re.compile(r"\b(find .{0,55}earnings result|share price history|stock price history|historical share prices|quarterly results calendar|financial results calendar|stock overview|company profile|share price chart|how to buy shares|stock price live)\b",re.I)
+BROKER_VIEW = re.compile(r"\b(brokerage|initiates? coverage|target price|price target|sees .* upside|stock recommendation|buy rating|sell rating)\b",re.I)
 NOISE = re.compile(r"\b(share price today|live updates|stocks to buy|intraday tips|price target|target price|multibagger|technical picks|stock picks|stocks to watch)\b",re.I)
 
 def host_allowed(url, root):
@@ -71,6 +73,10 @@ def search_url(quotes):
     for q in quotes:
         name=clean_company(q).replace('"'," ").strip()
         if name: phrases.append('"'+name+'"')
+    if len(quotes)==1 and phrases:
+        ticker=str(quotes[0].get("label") or "").strip()
+        if re.fullmatch(r"[A-Z0-9&-]{3,20}",ticker) and ticker not in {"ONE","ALL","NEW","TOP","POWER","BANK","INDIA","SAIL","IRB"} and ticker.lower()!=clean_company(quotes[0]).lower():
+            phrases.extend(['"'+ticker+' shares"','"'+ticker+' stock"'])
     query=("("+" OR ".join(phrases)+")" if len(phrases)>1 else (phrases[0] if phrases else ""))+" when:7d"
     return "https://news.google.com/rss/search?"+urlencode({"q":query,"hl":"en-IN","gl":"IN","ceid":"IN:en"})
 
@@ -100,13 +106,13 @@ def parse_media(entries, group, now, universe=None):
         suffix=plain(src.get("title"))
         if suffix and title.lower().endswith(" - "+suffix.lower()):
             title=title[:-(len(suffix)+3)].strip()
-        if not title or not MATERIAL.search(title) or ROUTINE.search(title): continue
+        if not title or not MATERIAL.search(title) or ROUTINE.search(title) or STATIC_PAGE.search(title): continue
         # Reject generic tip lists and price-target articles without a concrete corporate development.
         if NOISE.search(title) and not re.search(r"\b(earnings|results|profit|revenue|order win|contract|acquisition|merger|dividend|buyback|fundrais\w*|guidance)\b",title,re.I): continue
         for q in match_quotes(title,group,universe):
             found.append({"title":title,"summary":"","link":link,"source":source,"published_iso":t.isoformat(),
                           "tickers":[{"symbol":q["symbol"],"label":q.get("label",q["symbol"])}],
-                          "company_news":True,"evidence_type":"publisher report","publisher_url":src.get("href")})
+                          "company_news":True,"evidence_type":"brokerage view" if BROKER_VIEW.search(title) else "publisher report","publisher_url":src.get("href")})
     return found
 
 def parse_official(entries, quotes, now, source, domain):
@@ -157,20 +163,26 @@ def _valid(a,now):
     return t is not None and now-timedelta(days=7)<=t<=now
 
 def collect_company_news(stock_quotes, now, cache_path=CACHE, fetch=read_feed,
-                         batch_size=7, max_group_requests=80, max_individual_requests=48, time_budget=180):
+                         batch_size=7, max_group_requests=80, max_individual_requests=96, time_budget=180, defer_until=None):
     """Return evidence plus transparent coverage diagnostics. Failure never stops the price refresh."""
     quotes=sorted(stock_quotes.values(),key=lambda q:q["symbol"])
     symbols={q["symbol"]:q for q in quotes}
     old=_load_cache(cache_path)
     cached=old.get("items",{}) if isinstance(old.get("items"),dict) else {}
-    items={sym:[a for a in (cached.get(sym,[]) if isinstance(cached.get(sym,[]),list) else []) if _valid(a,now)] for sym in symbols}
+    items={sym:[a for a in (cached.get(sym,[]) if isinstance(cached.get(sym,[]),list) else []) if _valid(a,now) and not STATIC_PAGE.search(a.get("title",""))] for sym in symbols}
+    for rows in items.values():
+        for a in rows:
+            if not a.get("primary_source") and BROKER_VIEW.search(a.get("title","")):
+                a["evidence_type"]="brokerage view"
     group_checked=old.get("group_checked",{}) if isinstance(old.get("group_checked"),dict) else {}
     individual_checked=old.get("individual_checked",{}) if isinstance(old.get("individual_checked"),dict) else {}
     individual_checked={s:t for s,t in individual_checked.items() if s in symbols and stamp(t)}
     group_checked={s:t for s,t in group_checked.items() if stamp(t) and now-timedelta(days=2)<=stamp(t)<=now}
     start=time.monotonic(); stop=Event(); pace_lock=Lock(); next_request=[0.0]
+    cooldown=max([x for x in (stamp(old.get("search_block_until")),defer_until) if x is not None],default=None)
+    if cooldown and now<cooldown: stop.set()
     stats={"universe":len(quotes),"group_requests":0,"individual_requests":0,"successful_requests":0,
-           "failed_requests":0,"rate_limited":False,"searched_symbols":0,"targeted_symbols":0,
+           "failed_requests":0,"rate_limited":False,"cooldown_active":bool(cooldown and now<cooldown),"searched_symbols":0,"targeted_symbols":0,
            "official_feeds":[],"publishers":{}}
     searched=set(); targeted=set()
 
@@ -195,7 +207,7 @@ def collect_company_news(stock_quotes, now, cache_path=CACHE, fetch=read_feed,
         try:
             entries=fetch(url)
             rows=parse_official(entries,quotes,now,name,domain);merge(rows)
-            stats["official_feeds"].append({"name":name,"ok":True,"count":len(rows)})
+            stats["official_feeds"].append({"name":name,"ok":True,"count":len(rows),"entries":len(entries)})
         except Exception as exc:
             stats["official_feeds"].append({"name":name,"ok":False,"count":0,"error":type(exc).__name__})
 
@@ -239,7 +251,7 @@ def collect_company_news(stock_quotes, now, cache_path=CACHE, fetch=read_feed,
     for i in range(0,len(quotes),batch_size):
         group=quotes[i:i+batch_size]; key="|".join(q["symbol"] for q in group)
         ts=stamp(group_checked.get(key))
-        if ts and timedelta(0)<=now-ts<timedelta(minutes=75):
+        if ts and timedelta(0)<=now-ts<timedelta(hours=4):
             searched.update(q["symbol"] for q in group)
         else: groups.append(group)
     groups.sort(key=lambda group:stamp(group_checked.get("|".join(q["symbol"] for q in group))) or datetime.min.replace(tzinfo=timezone.utc))
@@ -253,15 +265,17 @@ def collect_company_news(stock_quotes, now, cache_path=CACHE, fetch=read_feed,
         remaining=[q for q in quotes if uncovered(q)]
         remaining.sort(key=lambda q:(stamp(individual_checked.get(q["symbol"])) or datetime.min.replace(tzinfo=timezone.utc),
                                      -abs(q.get("change_pct") or 0)))
-        run([[q] for q in remaining[:max_individual_requests]],individual=True)
+        remaining_budget=max(0,112-stats["group_requests"])
+        run([[q] for q in remaining[:min(max_individual_requests,remaining_budget)]],individual=True)
     stats.update({"searched_symbols":len(searched),"targeted_symbols":len(targeted),
                   "companies_with_reports":sum(bool(v) for v in items.values()),
                   "companies_with_exchange_filings":sum(any(a.get("primary_source") for a in v) for v in items.values()),
                   "items":sum(len(v) for v in items.values()),"elapsed_seconds":round(time.monotonic()-start,1)})
     for rows in items.values():
         for a in rows: stats["publishers"][a["source"]]=stats["publishers"].get(a["source"],0)+1
+    if stats["rate_limited"]: cooldown=now+timedelta(minutes=60)
     try:
-        _write_cache(cache_path,{"items":items,"group_checked":group_checked,"individual_checked":individual_checked,"as_of":now.isoformat()})
+        _write_cache(cache_path,{"items":items,"group_checked":group_checked,"individual_checked":individual_checked,"as_of":now.isoformat(),"search_block_until":cooldown.isoformat() if cooldown else None})
     except OSError:
         stats["cache_error"]=True
     return [a for rows in items.values() for a in rows],stats

@@ -88,4 +88,25 @@ class CompanyNewsTests(unittest.TestCase):
             self.assertEqual(stats["individual_requests"],0)
             self.assertLessEqual(stats["group_requests"],2)
 
+    def test_cooldown_retains_cache_and_checks_exchange(self):
+        calls=[]
+        def fetch(url):
+            calls.append(url)
+            if "news.google.com" in url: raise HTTPError(url,429,"Too Many Requests",None,None)
+            return []
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"cache.json"
+            collect_company_news({ABC["symbol"]:ABC},NOW,path,fetch)
+            calls.clear()
+            _,stats=collect_company_news({ABC["symbol"]:ABC},NOW+timedelta(minutes=15),path,fetch)
+            self.assertTrue(stats["cooldown_active"])
+            self.assertFalse(any("news.google.com" in url for url in calls))
+            self.assertTrue(calls)
+    def test_static_pages_and_broker_views(self):
+        rows=parse_media([article("Find ABC Industries quarterly earnings result"),
+                          article("ABC Industries target price raised by brokerage after earnings")],[ABC],NOW)
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["evidence_type"],"brokerage view")
+        self.assertNotEqual(movement(ABC,None,rows,as_of=NOW)["status"],"Publisher-attributed catalyst")
+
 if __name__=="__main__":unittest.main()

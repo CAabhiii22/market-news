@@ -8,11 +8,11 @@ import os
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from intelligence import curate, enrich_snapshot, recent, publisher
+from intelligence import curate, enrich_snapshot, recent, publisher, stamp
 from news_editor import ADDITIONAL_FEEDS, RELEVANT, select
 from market_review import reviews
 from company_news import collect_company_news
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone, date, timedelta
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 import feedparser
@@ -978,7 +978,9 @@ def main():
         pass
     # News discovery is independent of the AI quota and never blocks a valid price snapshot.
     try:
-        company_items, company_health = collect_company_news(stock_quotes, now_utc)
+        previous_health=previous.get("company_news_health") or {}
+        previous_stamp=stamp(previous.get("updated_at")) if previous_health.get("rate_limited") else None
+        company_items, company_health = collect_company_news(stock_quotes, now_utc, defer_until=previous_stamp+timedelta(minutes=60) if previous_stamp else None)
         movement_candidates.extend(company_items)
         payload["company_news_health"] = company_health
         print("Company evidence:", json.dumps(company_health, ensure_ascii=False))

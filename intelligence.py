@@ -273,6 +273,8 @@ def _company_background_window(q,a,as_of):
 def _company_impact(a):
     """Short, conditional economic mechanisms; only use those supported by words in the headline."""
     title=a.get("title","")
+    if a.get("evidence_type")=="brokerage view":
+        return "This is an analyst opinion or valuation view; it can influence expectations but is not a new company disclosure."
     rules=[
       (r"\b(stock split|bonus issue|ex.date|ex.dividend|record date)\b","Corporate-action dates can affect the quoted share price; verify the actual terms and price adjustment."),
       (r"\b(order win|order[s]? worth|bag\w*.*order|contract[s]?|order book|project award)\b","New orders can improve revenue visibility; execution, margins and payment terms determine financial impact."),
@@ -382,7 +384,7 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
         same_session=_movement_window(q,a,as_of,kind!="global")
         if not same_session and not (kind=="stock" and tagged and _company_background_window(q,a,as_of)): continue
         scoped=kind=="stock" or bool(pattern and re.search(pattern,headline,re.I) and re.search(pattern,headline,re.I).start()<30)
-        explicit=bool(same_session and not a.get("primary_source") and direct and scoped and re.search(_MOVE_WORD,headline,re.I) and re.search(_DIRECTION,headline,re.I) and re.search(_EXPLICIT,headline,re.I))
+        explicit=bool(same_session and not a.get("primary_source") and a.get("evidence_type")!="brokerage view" and direct and scoped and re.search(_MOVE_WORD,headline,re.I) and re.search(_DIRECTION,headline,re.I) and re.search(_EXPLICIT,headline,re.I))
         if explicit and num(move):
             # A headline about the opposite direction is context, not an explanation of this snapshot.
             down=bool(re.search(r"\b(fall\w*|fell|drop\w*|tumble\w*|slide\w*|slip\w*|declin\w*|sink\w*|plung\w*|tank\w*|dip\w*)\b",headline,re.I))
@@ -397,6 +399,8 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
         seen.add(k)
         context=("Publisher-attributed catalyst" if explicit else
                  "Same-session exchange disclosure" if same_session and a.get("primary_source") else
+                 "Same-session brokerage view" if same_session and a.get("evidence_type")=="brokerage view" else
+                 "Earlier brokerage view" if not same_session and a.get("evidence_type")=="brokerage view" else
                  "Related session report" if same_session and direct else
                  "Mapped company report" if same_session else
                  "Earlier exchange disclosure" if a.get("primary_source") else "Earlier company report")
