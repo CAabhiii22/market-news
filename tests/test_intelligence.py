@@ -64,5 +64,51 @@ class IntelligenceTests(unittest.TestCase):
         self.assertIn("analysis",d["articles"][0])
         self.assertIn("movement_analysis",q)
         json.dumps(d,allow_nan=False)
+
+    def test_movement_full_pool_and_timing(self):
+        q=quote("ABC.NS",change=2);q["company_name"]="ABC Industries Limited"
+        q["history"]=[{"date":"2026-12-23","close":100},{"date":"2026-12-24","close":102}]
+        peer=quote("PEER.NS",change=1)
+        a=story("Mint","ABC Industries shares jump on plans to expand capacity",age=1,tickers=[{"symbol":"ABC.NS"}])
+        a["link"]="https://example.com/catalyst"
+        late=story("Mint","ABC Industries shares jump due to earnings",age=-2,tickers=[{"symbol":"ABC.NS"}]);late["link"]="https://example.com/late"
+        d={"updated_at":NOW.isoformat(),"indices":[quote("^NSEI")],"stock_quotes":{q["symbol"]:q,peer["symbol"]:peer},"articles":[],"sectors":[]}
+        enrich_snapshot(d,movement_candidates=[a,late])
+        m=q["movement_analysis"]
+        self.assertEqual(m["status"],"Publisher-attributed catalyst")
+        self.assertIn("expand capacity",m["summary"])
+        self.assertEqual([x["link"] for x in m["evidence"]],[a["link"]])
+        self.assertEqual(d["articles"],[])
+    def test_sector_and_index_participation_and_global_context(self):
+        stocks=[quote("A.NS","Information Technology",3),quote("B.NS","Information Technology",-1),quote("C.NS","Information Technology",2)]
+        s=quote("^CNXIT",change=1.5);s["label"]="IT"
+        b=quote("^NSEI",change=.4);b["label"]="NIFTY 50"
+        gold=quote("GC=F",change=1);gold["label"]="GOLD"
+        yields=quote("^TNX",change=-.8);yields["label"]="US 10Y YIELD"
+        d={"updated_at":NOW.isoformat(),"indices":[b],"indices_global":[gold,yields],"sectors":[s],"stock_quotes":{q["symbol"]:q for q in stocks},"articles":[]}
+        enrich_snapshot(d)
+        self.assertIn("2 of 3",s["movement_analysis"]["summary"])
+        self.assertIn("A.NS",s["movement_analysis"]["summary"])
+        self.assertIn("2 of 3",b["movement_analysis"]["summary"])
+        self.assertIn("opportunity cost",gold["movement_analysis"]["summary"])
+        self.assertEqual(d["intelligence"]["movement_scope"],{"stocks":3,"sectors":1,"indices":3})
+        self.assertTrue(all(q["movement_analysis"]["summary"] for q in stocks+[s,b,gold,yields]))
+    def test_parent_subsidiary_and_post_close_rejected(self):
+        q=quote("CYIENT.NS",change=-5);q["company_name"]="Cyient Limited"
+        a=story("Mint","Cyient DLM shares tumble due to guidance cut",tickers=[{"symbol":"CYIENT.NS"}])
+        m=movement(q,quote("^NSEI"),[a],as_of=NOW)
+        self.assertEqual(m["evidence"],[])
+        a=story("Mint","CYIENT shares tumble due to guidance cut",age=-1,tickers=[{"symbol":"CYIENT.NS"}])
+        m=movement(q,quote("^NSEI"),[a],as_of=NOW+timedelta(hours=2))
+        self.assertEqual(m["evidence"],[])
+    def test_peer_exclusion_and_missing_news(self):
+        stocks=[quote("A.NS",change=8),quote("B.NS",change=1),quote("C.NS",change=1),quote("D.NS",change=1)]
+        d={"updated_at":NOW.isoformat(),"indices":[quote("^NSEI")],"sectors":[],"stock_quotes":{q["symbol"]:q for q in stocks},"articles":[]}
+        enrich_snapshot(d)
+        m=stocks[0]["movement_analysis"]
+        self.assertIn("7.00 percentage points",m["summary"])
+        self.assertIn("no matched",m["status"])
+        self.assertNotIn("No specific cause verified",m["summary"])
+
 if __name__=="__main__":unittest.main()
 

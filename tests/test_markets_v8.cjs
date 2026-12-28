@@ -12,3 +12,14 @@ for(const id of ["v8-today","v8-research","v8-ipo","v8-economy","v8-library"])as
 assert.match(nodes["v8-today"].innerHTML,/Download one-page PDF/);
 assert.match(pdf,/AA ADVISORY/);
 console.log("All five client panels render.");
+
+assert.match(nodes["v8-movements"].innerHTML,/Why prices moved/);
+assert.match(nodes["v8-move-results"].innerHTML,/NIFTY 50/);
+d.stock_quotes.a.movement_analysis={summary:"Relative strength despite broader selling.",status:"Market and trading context",evidence:[]};
+events.click({target:{closest:s=>s.includes("data-v8-movegroup")?{dataset:{v8Movegroup:"stocks"}}:null}});
+assert.match(nodes["v8-move-results"].innerHTML,/Relative strength despite broader selling/);
+events.input({target:{id:"v8-move-query",value:"unmatched"}});
+assert.match(nodes["v8-move-results"].innerHTML,/No matching instruments/);
+events.input({target:{id:"v8-move-query",value:"A"}});
+assert.match(nodes["v8-move-results"].innerHTML,/View evidence/);
+console.log("Movement explanations: category, search and summary render.");

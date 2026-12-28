@@ -872,6 +872,7 @@ def main():
         tags = match_company(item["title"])
         articles.append({**item,"summary":"","sentiment":"Neutral","impact_score":3,"event_type":"Official update","why_it_matters":"","policy_flag":True,"policy_note":"Read the primary source for scope and effective date.","related_sources":[],"tickers":tags[:4]})
     candidate_count = len(articles)
+    movement_candidates = list(articles)
     # Balance source representation before expensive AI processing.
     articles = select(articles, now_utc, limit=72)
     # Fetch the verified constituent universe plus the legacy watchlist, without per-stock fundamentals calls.
@@ -974,7 +975,7 @@ def main():
                 comparison=json.load(af)
     except (OSError,ValueError):
         pass
-    enrich_snapshot(payload, comparison)
+    enrich_snapshot(payload, comparison, movement_candidates=movement_candidates)
     payload["intelligence"]["period_reviews"] = reviews(payload)
     if bsrc != "Gemini AI":
         payload["daily_brief"] = [x["text"] for x in payload["intelligence"]["summary"][:3]]

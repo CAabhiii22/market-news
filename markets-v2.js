@@ -399,7 +399,7 @@
   };
   function v7Movement(q){
     const m=q.movement_analysis;if(!m)return title("Why did it move?")+'<p class="v2-note">Causal analysis is not available for this archived snapshot.</p>';
-    return title("Why did it move?")+'<div class="v3-story-explanation"><p><strong>'+esc(m.status)+'</strong></p>'+arr(m.observations).map(t=>'<p>'+esc(t)+'</p>').join("")+'<p>'+esc(m.interpretation)+'</p>'+arr(m.evidence).map(a=>'<p>'+esc(a.source)+' · '+(safeUrl(a.link)?'<a class="v2-link" href="'+esc(safeUrl(a.link))+'" target="_blank" rel="noopener noreferrer">'+esc(a.title)+'</a>':esc(a.title))+'<br>'+esc(a.reported_context||a.context||"Company mention; not verified as a cause.")+'</p>').join("")+'<p><strong>What to verify:</strong> '+esc(m.watch)+'</p></div>';
+    return title("Why did it move?")+'<div class="v3-story-explanation"><p><strong>'+esc(m.status)+'</strong></p>'+'<p><strong>'+esc(m.summary||m.interpretation||"") + '</strong></p>'+arr(m.observations).map(t=>'<p>'+esc(t)+'</p>').join("")+arr(m.evidence).map(a=>'<p>'+esc(a.source)+' · '+esc(a.context||"Session report")+' · '+(safeUrl(a.link)?'<a class="v2-link" href="'+esc(safeUrl(a.link))+'" target="_blank" rel="noopener noreferrer">'+esc(a.title)+'</a>':esc(a.title))+'<br>'+esc(a.reported_context||a.context||"Company mention; not verified as a cause.")+'</p>').join("")+'<p><strong>What to verify:</strong> '+esc(m.watch)+'</p></div>';
   }
   function v7Story(a){
     const x=a.analysis;if(!x)return "";

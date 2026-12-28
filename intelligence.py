@@ -171,37 +171,219 @@ def belongs(q,label):
     if label=="Railways": return ticker in RAILWAYS or bool(re.search(r"railway|rail transport",industry,re.I))
     return bool(re.search(SECTOR_PATTERNS.get(label,r"(?!)"),industry,re.I))
 
-def movement(q, bench, articles, peers=None):
-    move=q.get("change_pct"); day=q.get("quote_date")
-    facts=[f"{q.get('label','Security')} moved {pct(move)} in the reported quote session."] if num(move) else ["Price change unavailable."]
-    relative=None
-    if bench and day and bench.get("quote_date")==day and num(move) and num(bench.get("change_pct")) and q.get("symbol")!=bench.get("symbol"):
+def _movement_text(value):
+    return " ".join(re.findall(r"[a-z0-9]+", str(value or "").lower()))
+
+# Instrument-specific news topics and related asset context. The mappings describe
+# economic exposure, not statistical attribution or proof of today's cause.
+MOVEMENT_TOPICS = {
+    "^NSEI": r"\b(nifty(?: 50)?|indian (?:equities|stocks|markets)|sensex)\b",
+    "^BSESN": r"\b(sensex|indian (?:equities|stocks|markets)|nifty 50)\b",
+    "^NSEBANK": r"\b(bank nifty|nifty bank|banking stocks|bank shares)\b",
+    "^INDIAVIX": r"\b(india vix|volatility index|market volatility)\b",
+    "^GSPC": r"\b(s&p 500|wall street|us stocks|us equities)\b",
+    "GC=F": r"\b(gold|bullion)\b", "BZ=F": r"\b(brent|crude oil|oil prices|opec)\b",
+    "INR=X": r"\b(usd/inr|dollar rupee|rupee (?:falls?|rises?|slips?|weakens?|strengthens?|gains?|declines?|closes?|ends?|trades?|hits?|at|against|rebound\w*))\b", "^TNX": r"\b(treasury yields?|us bond yields?|10.year yield)\b",
+    "DX-Y.NYB": r"\b(dollar index|us dollar|greenback|dxy)\b",
+}
+SECTOR_NEWS = {
+    "IT": r"\b(it stocks|it sector|nifty it|software (?:stocks|exports|services)|technology stocks)\b",
+    "Auto": r"\b(auto stocks|auto sector|auto sales|vehicle sales|automakers|nifty auto)\b",
+    "Pharma": r"\b(pharma stocks|pharma sector|nifty pharma|drugmakers|usfda|healthcare stocks)\b",
+    "FMCG": r"\b(fmcg|consumer staples|packaged goods)\b",
+    "Metal": r"\b(metal stocks|nifty metal|steel prices|copper prices|metal sector|iron ore)\b",
+    "Energy": r"\b(energy stocks|nifty energy|oil stocks|crude oil|power stocks)\b",
+    "Realty": r"\b(realty|real estate stocks|housing sales|property stocks)\b",
+    "Fin Services": r"\b(financial services|nbfc|bank stocks|insurance stocks|credit growth)\b",
+    "PSU Banks": r"\b(psu banks?|public sector banks?|state.run banks?|nifty psu bank)\b",
+    "Infrastructure": r"\b(infrastructure stocks|infrastructure spending|capital expenditure|capex|nifty infra)\b",
+    "Consumer Durables": r"\b(consumer durables|appliance makers|consumer electronics)\b",
+}
+RELATED_ASSETS = {
+    "IT": [("INR=X", "Currency movements affect translated export earnings"), ("^GSPC", "US equity conditions provide context for overseas demand")],
+    "Auto": [("BZ=F", "Fuel prices and input costs may affect demand and margins")],
+    "Pharma": [("INR=X", "Exchange rates may affect export receipts")],
+    "FMCG": [("BZ=F", "Energy and packaging costs matter for margins")],
+    "Metal": [("DX-Y.NYB", "Dollar movements can affect dollar-priced commodities")],
+    "Energy": [("BZ=F", "Crude prices affect producers and refiners differently")],
+    "Realty": [("^TNX", "Global yields are financing-condition context, not Indian mortgage rates")],
+    "Fin Services": [("^NSEBANK", "Bank shares provide domestic financial-sector context")],
+    "PSU Banks": [("^NSEBANK", "Broader bank shares provide financial-sector context")],
+    "Infrastructure": [("BZ=F", "Fuel and material costs matter for project margins")],
+    "Consumer Durables": [("INR=X", "Exchange rates may affect imported components")],
+    "^GSPC": [("^TNX", "Treasury yields affect discount rates"), ("DX-Y.NYB", "Dollar strength matters for translated overseas revenue")],
+    "GC=F": [("^TNX", "Bond yields affect the opportunity cost of holding gold"), ("DX-Y.NYB", "The dollar affects gold's cost for overseas buyers")],
+    "BZ=F": [("DX-Y.NYB", "Dollar pricing is one influence on crude demand")],
+    "INR=X": [("DX-Y.NYB", "Dollar strength provides exchange-rate context"), ("BZ=F", "Crude import costs affect India's dollar demand")],
+    "^TNX": [("DX-Y.NYB", "Dollar moves give context on rate expectations")],
+    "DX-Y.NYB": [("^TNX", "Treasury yields provide interest-rate context")],
+    "^INDIAVIX": [("^NSEI", "Equity direction offers context for option-implied volatility")],
+    "^NSEBANK": [("^NSEI", "The broad benchmark helps distinguish banking from market-wide movement")],
+}
+_MOVE_WORD = r"\b(shares?|stock|index|nifty|sensex|rupee|gold|crude|oil|dollar|yields?|wall street)\b"
+_DIRECTION = r"\b(jump\w*|surge\w*|rall\w*|rise\w*|ros[e]|gain\w*|climb\w*|advance\w*|fall\w*|fell|drop\w*|tumble\w*|slide\w*|slip\w*|declin\w*|sink\w*|plung\w*|tank\w*|spik\w*|strengthen\w*|weaken\w*|dip\w*|hit\w*|higher|lower|up|down)\b"
+_EXPLICIT = r"\b(because of|due to|driven by|on account of|on (?:the back of|plans? to|(?:a |the )?(?:fundrais\w*|guidance cut|order win|rate cut|rate hike|earnings beat)|[^.;]{1,100}(?:guidance cut|order win|rate cut|rate hike|earnings beat|fundrais\w*)))\b"
+
+def _headline_names_stock(q, a):
+    # Named subject in the headline, not a ticker tag inferred from body text.
+    # Guard the known parent/subsidiary collisions before accepting aliases.
+    raw=str(a.get("title") or "")
+    title=_movement_text(raw)
+    sym=str(q.get("symbol") or "").split(".")[0]
+    name=_movement_text(q.get("company_name") or "")
+    name=re.sub(r"\s+(?:limited|ltd|plc|inc|corp)$","",name)
+    if sym=="CYIENT" and re.search(r"\bcyient dlm\b",title): return False
+    if sym=="SWANCORP" and re.search(r"\bswan defence\b",title): return False
+    if name and len(name)>=4 and re.search(r"(?<!\w)"+re.escape(name)+r"(?!\w)",title): return True
+    if len(sym)>=3 and sym not in {"ONE","ALL","NEW","TOP","POWER","BANK","SAIL","INDIA","IRB"}:
+        return bool(re.search(r"(?<![A-Za-z0-9])"+re.escape(sym)+r"(?![A-Za-z0-9])",raw))
+    return False
+
+def _movement_window(q, a, as_of, domestic=True):
+    t=stamp(a.get("published_iso")); day=q.get("quote_date")
+    if not t or not day or (as_of and t>as_of): return False
+    try:
+        from datetime import date, time
+        from zoneinfo import ZoneInfo
+        dt=date.fromisoformat(day)
+        if not domestic:
+            # Commodity/FX/US closes differ: never imply an exact intraday ordering.
+            return t.date()==dt
+        india=ZoneInfo("Asia/Kolkata")
+        close=datetime.combine(dt,time(15,30),india)
+        earlier=[x.get("date") for x in q.get("history",[]) if isinstance(x,dict) and isinstance(x.get("date"),str) and x["date"]<day]
+        start=datetime.combine(date.fromisoformat(max(earlier)),time(15,30),india) if earlier else datetime.combine(dt,time.min,india)
+        return start<t<=close
+    except (TypeError,ValueError):
+        return False
+
+def _move_direction(move):
+    return "rose" if move>0 else "fell" if move<0 else "was unchanged"
+
+def movement(q, bench, articles, peers=None, *, kind="stock", members=None, market=None, as_of=None):
+    move=q.get("change_pct"); day=q.get("quote_date"); label=q.get("label","Security"); symbol=q.get("symbol")
+    market=market or {}; members=members or []
+    facts=[f"{label} { _move_direction(move) } {abs(move):.2f}% in the quoted session." if move else f"{label} was unchanged in the quoted session."] if num(move) else ["Price change unavailable."]
+    relative=None; contexts=[]
+    if bench and day and bench.get("quote_date")==day and num(move) and num(bench.get("change_pct")) and symbol!=bench.get("symbol"):
         relative=round(move-bench["change_pct"],2)
-        facts.append(f"Relative to Nifty 50: {relative:+.2f} percentage points.")
-    peer_delta=None
-    if peers and num(move):
-        peer_move=median(peers)
-        peer_delta=move-peer_move
-        facts.append(f"Mapped peer median: {pct(peer_move)} (same-date quotes).")
-    contexts=[]
-    if num(relative):
-        contexts.append("Broad-market comparison: materially outperformed the Nifty." if relative>=1.5 else "Broad-market comparison: materially underperformed the Nifty." if relative<=-1.5 else "Move was within 1.5 percentage points of the Nifty.")
-    if num(peer_delta):
-        contexts.append(f"The stock {'outperformed' if peer_delta>=0 else 'underperformed'} mapped peers by {abs(peer_delta):.2f} percentage points.")
-    if num(q.get("vol_ratio")) and q["vol_ratio"]>=1.5:
-        contexts.append("Above-average turnover suggests unusual participation; it does not identify who traded or why.")
+        facts.append(f"Nifty 50 {pct(bench['change_pct'])}; relative move {relative:+.2f} percentage points.")
+    if kind=="stock" and peers and num(move):
+        pm=median(peers); delta=move-pm
+        facts.append(f"Mapped peer median {pct(pm)} ({len(peers)} other same-date quotes).")
+        if abs(delta)>=1:
+            contexts.append(f"{label} {'outpaced' if delta>0 else 'lagged'} its industry peers by {abs(delta):.2f} percentage points, suggesting stock-specific strength or weakness beyond the group.")
+        elif abs(pm)>=.15 and move*pm>0:
+            contexts.append(f"The move broadly followed its industry peers (median {pct(pm)}), consistent with sector-wide buying or selling.")
+        else:
+            contexts.append(f"Industry peers had a median move of {pct(pm)}; the stock traded close to that group.")
+    if num(relative) and kind=="stock":
+        if abs(relative)>=1:
+            contexts.append(f"It {'outperformed' if relative>0 else 'underperformed'} Nifty 50 by {abs(relative):.2f} percentage points.")
+        elif not contexts and num(move):
+            contexts.append(f"The move broadly tracked Nifty 50 ({pct(bench['change_pct'])}); broad-market conditions are a plausible influence.")
+    if members and kind in {"sector","index"}:
+        same=[x for x in members if day and x.get("quote_date")==day and num(x.get("change_pct"))]
+        if same:
+            up=sum(x["change_pct"]>0 for x in same); down=sum(x["change_pct"]<0 for x in same)
+            pm=median(x["change_pct"] for x in same)
+            facts.append(f"Mapped shares: {up} rose, {down} fell, {len(same)-up-down} flat; median {pct(pm)}.")
+            contexts.append(f"Participation was {'broadly positive' if up>down else 'broadly negative' if down>up else 'mixed'}: {up} of {len(same)} mapped shares rose and {down} fell.")
+            if kind=="sector" and len(same)>=2:
+                high=max(same,key=lambda x:x["change_pct"]); low=min(same,key=lambda x:x["change_pct"])
+                facts.append(f"Strongest mapped share: {high['label']} {pct(high['change_pct'])}; weakest: {low['label']} {pct(low['change_pct'])}.")
+                contexts.append(f"{high['label']} ({pct(high['change_pct'])}) led the mapped group; {low['label']} ({pct(low['change_pct'])}) trailed.")
+            if abs(pm)>=.25 and num(move) and pm*move<0:
+                contexts.append("Index direction diverged from the median share, indicating uneven performance; constituent weights are unavailable.")
+    if kind=="index" and symbol in {"^NSEI","^BSESN"}:
+        sectors=sorted([x for x in market.values() if x.get("label") in SECTOR_PATTERNS and x.get("quote_date")==day and num(x.get("change_pct"))],key=lambda x:x["change_pct"])
+        if len(sectors)>=2:
+            contexts.append(f"Sector leadership: {sectors[-1]['label']} ({pct(sectors[-1]['change_pct'])}); {sectors[0]['label']} ({pct(sectors[0]['change_pct'])}) was weakest.")
+    if num(relative) and kind=="sector":
+        contexts.append(f"The sector {'beat' if relative>0 else 'lagged' if relative<0 else 'matched'} Nifty by {abs(relative):.2f} percentage points.")
     if num(q.get("vol_ratio")):
-        facts.append(f"Volume {q['vol_ratio']:.2f}× its recent average; intraday volume can be incomplete.")
+        facts.append(f"Volume {q['vol_ratio']:.2f}× its recent average (intraday volume may be incomplete).")
+        if q["vol_ratio"]>=1.5: contexts.append(f"Volume was {q['vol_ratio']:.1f}× normal, indicating unusually active trading.")
     if isinstance(q.get("above_50dma"),bool):
         facts.append("Price is "+("above" if q["above_50dma"] else "below")+" its 50-session moving average.")
-    links=[a for a in articles if any(t.get("symbol")==q.get("symbol") for t in a.get("tickers",[]))
-           and stamp(a.get("published_iso")) and day and (stamp(a["published_iso"])+timedelta(hours=5,minutes=30)).date().isoformat()==day]
-    evidence=[{"title":a["title"],"source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso"),
-               "context":(a.get("analysis") or {}).get("reason_status"),"reported_context":(a.get("analysis") or {}).get("reader_summary") or (a.get("analysis") or {}).get("reason")} for a in links[:3]]
+    if num(q.get("week_pct")) and num(move):
+        w=q["week_pct"]
+        if abs(w)>=.5:
+            facts.append(f"One-week return {pct(w)}.")
+            if not contexts: contexts.append(f"The session {'extended' if move*w>0 else 'interrupted'} the weekly trend ({pct(w)}).")
+    # Attach cross-asset readings with their quote dates, never a claim of synchronous causation.
+    group=label if kind=="sector" else symbol
+    if kind=="stock":
+        group=next((s for s in ("IT","Auto","Pharma","FMCG","Metal","Energy","Realty","Fin Services","Infrastructure","Consumer Durables") if belongs(q,s)),None)
+    if kind=="stock" and group:
+        secq=next((x for x in market.values() if x.get("label")==group and x.get("quote_date")==day and num(x.get("change_pct"))),None)
+        if secq: facts.append(f"{group} index {pct(secq['change_pct'])} on the same quote date.")
+    for related, mechanism in RELATED_ASSETS.get(group,[])[:2]:
+        x=market.get(related)
+        if x and x.get("quote_date") and num(x.get("change_pct")) and (not day or x["quote_date"]<=day):
+            facts.append(f"{x.get('label',related)} {pct(x['change_pct'])} ({x['quote_date']}). {mechanism}.")
+            if kind=="global" or symbol=="^INDIAVIX":
+                contexts.insert(0,f"{x.get('label',related)} moved {pct(x['change_pct'])} ({x['quote_date']}); {mechanism[0].lower()+mechanism[1:]}.")
+    # A tagged headline is supporting news only; explicit attribution requires the publisher's
+    # own price-and-catalyst wording and an unambiguous instrument scope.
+    candidates=[]
+    pattern=SECTOR_NEWS.get(label) if kind=="sector" else MOVEMENT_TOPICS.get(symbol)
+    relevant_members=sorted([x for x in members if x.get("quote_date")==day and num(x.get("change_pct"))],key=lambda x:abs(x["change_pct"]),reverse=True)[:5] if kind=="sector" else []
+    for a in articles:
+        headline=str(a.get("title") or "")
+        if not headline or not str(a.get("link") or "").startswith("https://"): continue
+        tagged=any(t.get("symbol")==symbol for t in a.get("tickers",[]) if isinstance(t,dict))
+        topic=re.search(pattern,headline,re.I) if pattern else None
+        direct=_headline_names_stock(q,a) if kind=="stock" else bool(topic and topic.start()<40)
+        if kind!="stock":
+            # Exclude forecasts, tips, local retail gold quotes and unrelated digital-rupee headlines.
+            if re.search(r"\b(outlook for 20\d\d|forecast for 20\d\d|stocks? to (?:buy|watch)|price target|e.rupee|digital rupee)\b",headline,re.I):
+                direct=False
+            if symbol=="GC=F" and re.search(r"\b(gold rate in|Delhi|Mumbai|Kolkata|Chennai|Bengaluru|jewellery)\b",headline,re.I):
+                direct=False
+            if symbol in {"^NSEI","^BSESN","^NSEBANK"} and topic and re.search(r"\b(?:stock|shares?)\b",headline[:topic.start()],re.I):
+                direct=False
+            if symbol=="^NSEBANK" and re.search(r"^[^:]{0,30}\bbank shares?\b",headline,re.I) and not re.search(r"\b(?:bank nifty|nifty bank|banking stocks|banks)\b",headline,re.I):
+                direct=False
+        # Legacy synthetic rows without names still accept tagged mentions, not causal attribution.
+        member_report=bool(kind=="sector" and any(_headline_names_stock(x,a) for x in relevant_members))
+        if not direct and not member_report and not (kind=="stock" and tagged and not q.get("company_name")): continue
+        if not _movement_window(q,a,as_of,kind!="global"): continue
+        scoped=kind=="stock" or bool(pattern and re.search(pattern,headline,re.I) and re.search(pattern,headline,re.I).start()<30)
+        explicit=bool(direct and scoped and re.search(_MOVE_WORD,headline,re.I) and re.search(_DIRECTION,headline,re.I) and re.search(_EXPLICIT,headline,re.I))
+        if explicit and num(move):
+            # A headline about the opposite direction is context, not an explanation of this snapshot.
+            down=bool(re.search(r"\b(fall\w*|fell|drop\w*|tumble\w*|slide\w*|slip\w*|declin\w*|sink\w*|plung\w*|tank\w*|dip\w*)\b",headline,re.I))
+            up=bool(re.search(r"\b(jump\w*|surge\w*|rall\w*|rise\w*|rose|gain\w*|climb\w*|advance\w*|spik\w*)\b",headline,re.I))
+            explicit=bool(move>0 and up and not down or move<0 and down and not up)
+        candidates.append((explicit,direct,stamp(a["published_iso"]),a))
+    candidates.sort(key=lambda x:(x[0],x[1],x[2]),reverse=True)
+    evidence=[]; seen=set()
+    for explicit,direct,_,a in candidates:
+        k=story_key(a)
+        if k in seen: continue
+        seen.add(k)
+        evidence.append({"title":a["title"],"source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso"),
+                         "context":"Publisher-attributed catalyst" if explicit else "Related session report" if direct else "Mapped company report",
+                         "reported_context":fact_sentence(a.get("summary")) or a["title"]})
+        if len(evidence)>=3: break
+    attributed=bool(evidence and evidence[0]["context"]=="Publisher-attributed catalyst")
+    headline=evidence[0]["title"].split(" | ")[0].strip().rstrip(".!?") if evidence else ""
+    if attributed:
+        lead=f"{evidence[0]['source']} reports: {headline}."
+    elif evidence:
+        lead=f"Session news ({evidence[0]['source']}): {headline}."
+    else:
+        lead=""
+    summary=" ".join([v for v in [lead,*contexts[:2]] if v])
+    if not summary:
+        # Every available quote still gets a specific reading without fictional causal news.
+        summary=f"{label} {'was flat' if move==0 else 'rose '+pct(move) if num(move) and move>0 else 'fell '+f"{abs(move):.2f}%" if num(move) else 'has no usable daily return'}; no aligned benchmark, peer or relevant session headline is available."
+    
     return {"quote_date":day,"observations":facts,"relative_pp":relative,"evidence":evidence,
-            "status":"Same-session company mentions; causation unverified" if evidence else "No specific cause verified",
-            "interpretation":" ".join(contexts) or "Review the stock’s latest price, sector and disclosed developments together.",
-            "watch":"Check exchange disclosures, earnings, sector moves and corporate actions before attributing the price change."}
+            "status":"Publisher-attributed catalyst" if attributed else "Related session news; causation unverified" if evidence else "Trading context · no matched session report" if contexts else "Limited session evidence",
+            "summary":summary,"interpretation":summary,
+            "watch":"Check subsequent disclosures, earnings and whether the relative move persists." if kind=="stock" else "Monitor the next session, relevant releases and whether the observed relationships persist."}
 
 def median_field(rows,key,positive=False):
     v=[q[key] for q in rows if num(q.get(key)) and (not positive or q[key]>0)]
@@ -300,19 +482,38 @@ def market_summary(d):
         result.append({"heading":"Key development","text":x["reader_summary"],"source":a.get("source"),"link":a.get("link")})
     return result
 
-def enrich_snapshot(d,previous=None):
+def enrich_snapshot(d,previous=None,movement_candidates=None):
     now=stamp(d["updated_at"]); articles=d.get("articles",[]); stocks=list(d.get("stock_quotes",{}).values())
     for a in articles: a["analysis"]=story_analysis(a)
     bench=next((x for x in d.get("indices",[]) if x.get("symbol")=="^NSEI"),None)
+    # Retain the wider RSS collection for per-instrument evidence without enlarging the main news feed.
+    pool=list(articles)
+    known={a.get("link") for a in pool}
+    for a in movement_candidates or []:
+        if a.get("link") not in known:
+            pool.append(a); known.add(a.get("link"))
+    india=d.get("indices",[]); global_quotes=d.get("indices_global",[]); sector_quotes=d.get("sectors",[])
+    market={q.get("symbol"):q for q in india+global_quotes+sector_quotes}
     peer_groups={}
     for q in stocks:
         if q.get("sector") not in (None,"","Unclassified") and num(q.get("change_pct")):
-            peer_groups.setdefault((q.get("sector"),q.get("quote_date")),[]).append(q["change_pct"])
+            peer_groups.setdefault((q.get("sector"),q.get("quote_date")),[]).append(q)
     for q in stocks:
-        peers=peer_groups.get((q.get("sector"),q.get("quote_date")),[])
-        q["movement_analysis"]=movement(q,bench,articles,peers if len(peers)>=3 else None)
-    for q in d.get("indices",[])+d.get("indices_global",[])+d.get("sectors",[]):
-        q["movement_analysis"]=movement(q,bench if q not in d.get("indices_global",[]) else None,articles)
+        peers=[x["change_pct"] for x in peer_groups.get((q.get("sector"),q.get("quote_date")),[]) if x.get("symbol")!=q.get("symbol")]
+        q["movement_analysis"]=movement(q,bench,pool,peers if len(peers)>=3 else None,market=market,as_of=now)
+    for q in sector_quotes:
+        mapped=[x for x in stocks if belongs(x,q["label"])]
+        q["movement_analysis"]=movement(q,bench,pool,kind="sector",members=mapped,market=market,as_of=now)
+    for q in india:
+        mapped=[x for x in stocks if belongs(x,"Banking")] if q.get("symbol")=="^NSEBANK" else stocks if q.get("symbol") in {"^NSEI","^BSESN"} else []
+        q["movement_analysis"]=movement(q,bench,pool,kind="index",members=mapped,market=market,as_of=now)
+    for q in global_quotes:
+        q["movement_analysis"]=movement(q,None,pool,kind="global",market=market,as_of=now)
+    # Some top-mover dictionaries are copies in archived snapshots.
+    for key in ("top_gainers","top_losers"):
+        for q in d.get(key,[]):
+            if q.get("symbol") in d.get("stock_quotes",{}):
+                q["movement_analysis"]=d["stock_quotes"][q["symbol"]]["movement_analysis"]
     sectors=[sector_outlook(s,stocks,bench,articles,now) for s in d.get("sectors",[])]
     existing={s["label"] for s in sectors}
     for label in SECTOR_PATTERNS:
@@ -342,7 +543,7 @@ def enrich_snapshot(d,previous=None):
                "downside":"If declines broaden, volatility increases or external conditions deteriorate, market pressure may persist. Reassess using new prices and disclosures."}
     d["intelligence"]={"version":7,"as_of":d["updated_at"],"summary":summary,"sector_outlook":sectors,"scenarios":scenarios,
                       "themes":[{"name":t,"stories":n} for t,n in themes.most_common()],
-                      "source_coverage":dict(coverage),"movement_coverage":len(stocks),"prior_outlook_review":outlook_review(d,previous),
+                      "source_coverage":dict(coverage),"movement_coverage":len(stocks),"movement_scope":{"stocks":len(stocks),"sectors":len(sector_quotes),"indices":len(india)+len(global_quotes)},"prior_outlook_review":outlook_review(d,previous),
                       "methodology":"Weighted descriptive evidence; missing factors omitted and weights renormalised only at >=60% coverage. Mapped industry peers are not official sector-index constituents. No historical valuation baseline or return forecast. Sentiment and associations are not verified causation.",
                       "top_stories":[{"title":a["title"],"source":a.get("source"),"link":a.get("link"),"analysis":a["analysis"]} for a in articles[:5]]}
     return d

@@ -179,7 +179,7 @@
     @media print{html.aa-embedded body>footer{display:none!important}}
   </style>
   <link rel="stylesheet" href="markets-mobile.css?v=6.1.0">
-  <link rel="stylesheet" href="markets-v8.css?v=8.0.0">
+  <link rel="stylesheet" href="markets-v8.css?v=8.0.1-drivers">
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -284,6 +284,8 @@
       </div>
       <div id="sector-grid" class="grid grid-cols-[repeat(auto-fit,minmax(125px,1fr))] gap-2.5"></div>
     </section>
+
+    <section class="v8-panel" id="v8-movements" aria-label="Movement explanations"></section>
 
     <section id="research-workspace" class="v2-workspace" aria-label="Research workspace">
       <div class="v2-workspace-header">
@@ -736,12 +738,12 @@
       send("ready");
     })();
   </script>
-  <script src="markets-v2.js?v=7.2.0" defer></script>
+  <script src="markets-v2.js?v=8.0.1-drivers" defer></script>
   <script src="markets-v3.js?v=7.2.0" defer></script>
   <script src="markets-v4.js" defer></script>
   <script src="markets-v5.js" defer></script>
   <script src="markets-v6.js?v=7.2.1" defer></script>
-  <script src="markets-v8.js?v=8.0.0" defer></script>
+  <script src="markets-v8.js?v=8.0.1-drivers" defer></script>
 </body>
 </html>
 
