@@ -6,6 +6,7 @@ on:
     paths:
       - fetch_news.py
       - intelligence.py
+      - company_news.py
       - news_editor.py
       - market_review.py
       - market_universe.py
@@ -106,6 +107,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_editorial_data.py
           python -m unittest discover -s tests -p test_intelligence.py
+          python -m unittest discover -s tests -p test_company_news.py
           node tests/test_market_reality.cjs
           python -m unittest discover -s tests -p test_news_editor.py
           python -m unittest discover -s tests -p test_market_review.py

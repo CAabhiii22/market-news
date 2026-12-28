@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from intelligence import curate, enrich_snapshot, recent, publisher
 from news_editor import ADDITIONAL_FEEDS, RELEVANT, select
 from market_review import reviews
+from company_news import collect_company_news
 from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
@@ -975,7 +976,23 @@ def main():
                 comparison=json.load(af)
     except (OSError,ValueError):
         pass
+    # News discovery is independent of the AI quota and never blocks a valid price snapshot.
+    try:
+        company_items, company_health = collect_company_news(stock_quotes, now_utc)
+        movement_candidates.extend(company_items)
+        payload["company_news_health"] = company_health
+        print("Company evidence:", json.dumps(company_health, ensure_ascii=False))
+    except Exception as exc:
+        payload["company_news_health"] = {"universe":len(stock_quotes),"error":type(exc).__name__}
+        print("Company news collection unavailable:", type(exc).__name__)
     enrich_snapshot(payload, comparison, movement_candidates=movement_candidates)
+    company_movements=[q.get("movement_analysis",{}) for q in stock_quotes.values()]
+    payload["company_news_health"].update({
+        "with_session_evidence":sum(any(e.get("same_session") for e in m.get("evidence",[])) for m in company_movements),
+        "with_earlier_evidence":sum(bool(m.get("evidence")) and not any(e.get("same_session") for e in m.get("evidence",[])) for m in company_movements),
+        "with_reported_catalyst":sum(m.get("status")=="Publisher-attributed catalyst" for m in company_movements),
+        "with_no_evidence":sum(not m.get("evidence") for m in company_movements),
+    })
     payload["intelligence"]["period_reviews"] = reviews(payload)
     if bsrc != "Gemini AI":
         payload["daily_brief"] = [x["text"] for x in payload["intelligence"]["summary"][:3]]

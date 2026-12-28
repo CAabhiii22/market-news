@@ -23,3 +23,8 @@ assert.match(nodes["v8-move-results"].innerHTML,/No matching instruments/);
 events.input({target:{id:"v8-move-query",value:"A"}});
 assert.match(nodes["v8-move-results"].innerHTML,/View evidence/);
 console.log("Movement explanations: category, search and summary render.");
+
+d.company_news_health={with_session_evidence:5,with_earlier_evidence:10,with_no_evidence:3,searched_symbols:18,universe:18};
+events["markets:snapshot"]({detail:{data:d}});
+assert.match(nodes["v8-movements"].innerHTML,/5 same-session · 10 earlier developments · 3 without a matched report/);
+assert.match(nodes["v8-movements"].innerHTML,/18 of 18 tracked stocks/);

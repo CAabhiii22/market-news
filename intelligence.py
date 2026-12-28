@@ -257,6 +257,36 @@ def _movement_window(q, a, as_of, domestic=True):
     except (TypeError,ValueError):
         return False
 
+def _company_background_window(q,a,as_of):
+    """A previous development may inform expectations, but never explain today's price by itself."""
+    if not a.get("company_news"): return False
+    t=stamp(a.get("published_iso"))
+    if not t or (as_of and t>as_of): return False
+    try:
+        from datetime import date, time
+        from zoneinfo import ZoneInfo
+        day=date.fromisoformat(q["quote_date"])
+        close=datetime.combine(day,time(15,30),ZoneInfo("Asia/Kolkata"))
+        return close-timedelta(days=7)<=t<=close
+    except (KeyError,ValueError,TypeError): return False
+
+def _company_impact(a):
+    """Short, conditional economic mechanisms; only use those supported by words in the headline."""
+    title=a.get("title","")
+    rules=[
+      (r"\b(stock split|bonus issue|ex.date|ex.dividend|record date)\b","Corporate-action dates can affect the quoted share price; verify the actual terms and price adjustment."),
+      (r"\b(order win|order[s]? worth|bag\w*.*order|contract[s]?|order book|project award)\b","New orders can improve revenue visibility; execution, margins and payment terms determine financial impact."),
+      (r"\b(guidance|earnings|quarterly results|financial results|net profit|revenue|operating profit|margin)\b","Results and guidance affect earnings expectations, cash generation and valuation."),
+      (r"\b(fundrais\w*|capital rais\w*|rights issue|qip|preferential issue)\b","Fundraising can support growth or reduce debt, but terms and dilution matter."),
+      (r"\b(acquisit\w*|merger|demerger|stake purchase|stake sale)\b","Transaction terms can change future earnings, ownership and financing needs."),
+      (r"\b(credit rating|rating downgrade|rating upgrade|default|debt|loan)\b","Credit quality and borrowing terms can influence interest costs and refinancing risk."),
+      (r"\b(dividend|buyback)\b","Capital returns affect cash available to the company and the distribution to shareholders."),
+      (r"\b(approval|usfda|licen[cs]e|regulat\w*|penalty|litigat\w*|investigat\w*)\b","Regulatory outcomes may change operating costs, market access or business risk."),
+      (r"\b(capacity|expansion|plant|production|sales|supply)\b","Operating updates can change expectations for demand, production and future revenue."),
+      (r"\b(resign\w*|appoint\w*|management change|promoter|block deal|bulk deal|shareholding)\b","Management or ownership changes can affect investor expectations; the transaction details matter."),
+    ]
+    return next((text for rx,text in rules if re.search(rx,title,re.I)),"")
+
 def _move_direction(move):
     return "rose" if move>0 else "fell" if move<0 else "was unchanged"
 
@@ -333,6 +363,7 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
         headline=str(a.get("title") or "")
         if not headline or not str(a.get("link") or "").startswith("https://"): continue
         tagged=any(t.get("symbol")==symbol for t in a.get("tickers",[]) if isinstance(t,dict))
+        if kind=="stock" and a.get("company_news") and not tagged: continue
         topic=re.search(pattern,headline,re.I) if pattern else None
         direct=_headline_names_stock(q,a) if kind=="stock" else bool(topic and topic.start()<40)
         if kind!="stock":
@@ -348,40 +379,52 @@ def movement(q, bench, articles, peers=None, *, kind="stock", members=None, mark
         # Legacy synthetic rows without names still accept tagged mentions, not causal attribution.
         member_report=bool(kind=="sector" and any(_headline_names_stock(x,a) for x in relevant_members))
         if not direct and not member_report and not (kind=="stock" and tagged and not q.get("company_name")): continue
-        if not _movement_window(q,a,as_of,kind!="global"): continue
+        same_session=_movement_window(q,a,as_of,kind!="global")
+        if not same_session and not (kind=="stock" and tagged and _company_background_window(q,a,as_of)): continue
         scoped=kind=="stock" or bool(pattern and re.search(pattern,headline,re.I) and re.search(pattern,headline,re.I).start()<30)
-        explicit=bool(direct and scoped and re.search(_MOVE_WORD,headline,re.I) and re.search(_DIRECTION,headline,re.I) and re.search(_EXPLICIT,headline,re.I))
+        explicit=bool(same_session and not a.get("primary_source") and direct and scoped and re.search(_MOVE_WORD,headline,re.I) and re.search(_DIRECTION,headline,re.I) and re.search(_EXPLICIT,headline,re.I))
         if explicit and num(move):
             # A headline about the opposite direction is context, not an explanation of this snapshot.
             down=bool(re.search(r"\b(fall\w*|fell|drop\w*|tumble\w*|slide\w*|slip\w*|declin\w*|sink\w*|plung\w*|tank\w*|dip\w*)\b",headline,re.I))
             up=bool(re.search(r"\b(jump\w*|surge\w*|rall\w*|rise\w*|rose|gain\w*|climb\w*|advance\w*|spik\w*)\b",headline,re.I))
             explicit=bool(move>0 and up and not down or move<0 and down and not up)
-        candidates.append((explicit,direct,stamp(a["published_iso"]),a))
-    candidates.sort(key=lambda x:(x[0],x[1],x[2]),reverse=True)
+        candidates.append((same_session,explicit,direct,bool(a.get("primary_source")),stamp(a["published_iso"]),a))
+    candidates.sort(key=lambda x:(x[0],x[1],x[2],x[3],x[4]),reverse=True)
     evidence=[]; seen=set()
-    for explicit,direct,_,a in candidates:
+    for same_session,explicit,direct,_,_,a in candidates:
         k=story_key(a)
         if k in seen: continue
         seen.add(k)
+        context=("Publisher-attributed catalyst" if explicit else
+                 "Same-session exchange disclosure" if same_session and a.get("primary_source") else
+                 "Related session report" if same_session and direct else
+                 "Mapped company report" if same_session else
+                 "Earlier exchange disclosure" if a.get("primary_source") else "Earlier company report")
         evidence.append({"title":a["title"],"source":a.get("source"),"link":a.get("link"),"published_iso":a.get("published_iso"),
-                         "context":"Publisher-attributed catalyst" if explicit else "Related session report" if direct else "Mapped company report",
+                         "context":context,"same_session":same_session,"primary_source":bool(a.get("primary_source")),
+                         "impact":_company_impact(a) if kind=="stock" else "",
                          "reported_context":fact_sentence(a.get("summary")) or a["title"]})
         if len(evidence)>=3: break
     attributed=bool(evidence and evidence[0]["context"]=="Publisher-attributed catalyst")
     headline=evidence[0]["title"].split(" | ")[0].strip().rstrip(".!?") if evidence else ""
+    same_session_evidence=bool(evidence and evidence[0]["same_session"])
+    primary=bool(evidence and evidence[0]["primary_source"])
     if attributed:
         lead=f"{evidence[0]['source']} reports: {headline}."
+    elif same_session_evidence:
+        lead=f"{'Exchange filing' if primary else 'Session news'} ({evidence[0]['source']}): {headline}."
     elif evidence:
-        lead=f"Session news ({evidence[0]['source']}): {headline}."
+        lead=f"Earlier {'exchange filing' if primary else 'company news'} ({evidence[0]['published_iso'][:10]}, {evidence[0]['source']}): {headline}."
     else:
         lead=""
-    summary=" ".join([v for v in [lead,*contexts[:2]] if v])
+    impact=evidence[0].get("impact","") if evidence else ""
+    summary=" ".join([v for v in [lead,impact,*contexts[:1 if impact else 2]] if v])
     if not summary:
         # Every available quote still gets a specific reading without fictional causal news.
         summary=f"{label} {'was flat' if move==0 else 'rose '+pct(move) if num(move) and move>0 else 'fell '+f"{abs(move):.2f}%" if num(move) else 'has no usable daily return'}; no aligned benchmark, peer or relevant session headline is available."
     
     return {"quote_date":day,"observations":facts,"relative_pp":relative,"evidence":evidence,
-            "status":"Publisher-attributed catalyst" if attributed else "Related session news; causation unverified" if evidence else "Trading context · no matched session report" if contexts else "Limited session evidence",
+            "status":"Publisher-attributed catalyst" if attributed else "Exchange disclosure; causation unverified" if same_session_evidence and primary else "Related session news; causation unverified" if same_session_evidence else "Earlier company development · not today’s verified cause" if evidence else "Trading context · no matched session report" if contexts else "Limited session evidence",
             "summary":summary,"interpretation":summary,
             "watch":"Check subsequent disclosures, earnings and whether the relative move persists." if kind=="stock" else "Monitor the next session, relevant releases and whether the observed relationships persist."}
 
@@ -488,10 +531,13 @@ def enrich_snapshot(d,previous=None,movement_candidates=None):
     bench=next((x for x in d.get("indices",[]) if x.get("symbol")=="^NSEI"),None)
     # Retain the wider RSS collection for per-instrument evidence without enlarging the main news feed.
     pool=list(articles)
-    known={a.get("link") for a in pool}
+    def pool_key(a):
+        return (a.get("link"),story_key(a),tuple(sorted(t.get("symbol","") for t in a.get("tickers",[]) if isinstance(t,dict))),bool(a.get("company_news")))
+    known={pool_key(a) for a in pool}
     for a in movement_candidates or []:
-        if a.get("link") not in known:
-            pool.append(a); known.add(a.get("link"))
+        k=pool_key(a)
+        if k not in known:
+            pool.append(a); known.add(k)
     india=d.get("indices",[]); global_quotes=d.get("indices_global",[]); sector_quotes=d.get("sectors",[])
     market={q.get("symbol"):q for q in india+global_quotes+sector_quotes}
     peer_groups={}
