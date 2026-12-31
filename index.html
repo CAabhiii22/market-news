@@ -179,7 +179,7 @@
     @media print{html.aa-embedded body>footer{display:none!important}}
   </style>
   <link rel="stylesheet" href="markets-mobile.css?v=6.1.0">
-  <link rel="stylesheet" href="markets-v8.css?v=8.0.1-drivers">
+  <link rel="stylesheet" href="markets-v8.css?v=8.1-daily">
 </head>
 <body class="bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#000000] dark:text-[#F5F5F7] min-h-screen transition-colors">
   <div id="print-sheet" class="hidden font-sans text-[#111] space-y-5 p-4"></div>
@@ -208,6 +208,7 @@
       <button type="button" data-page="intelligence">Intelligence</button>
       <button type="button" data-page="explore">Explore</button>
       <button type="button" data-page="advisory">AA Lens</button>
+      <button type="button" data-page="investing">Investing</button>
       <button type="button" data-page="ipo">IPO Watch</button>
       <button type="button" data-page="calendar">Calendar</button>
       <button type="button" data-page="archive">Archive</button>
@@ -229,6 +230,7 @@
     <section class="v8-panel" id="v8-economy" aria-label="Economic transmission"></section>
     <section id="v6-economy" aria-label="India economic monitor"></section>
     <section class="v8-panel" id="v8-library" aria-label="Outlook accountability and report"></section>
+    <section class="v8-panel" id="v8-investing" aria-label="Investing research"></section>
     <section id="v6-library" aria-label="Research library"></section>
     <section id="v6-learn" aria-label="Market glossary and myths"></section>
     <section id="v6-policy" aria-label="Policy impact"></section>
@@ -389,7 +391,7 @@
     <span class="font-medium text-neutral-700 dark:text-neutral-300">AA Advisory</span>
       <div id="aa-site-footer">
       <span>© <span id="aa-footer-year">2026</span> AA Advisory. All rights reserved.</span>
-      <div aria-label="Website links">
+      <div aria-label="Website links"><a href="https://www.instagram.com/aaandadvisory_/" target="_blank" rel="noopener noreferrer" aria-label="AA Advisory on Instagram, opens in a new tab">Instagram</a>
         <a href="https://www.aaandadvisory.works/" data-aa-path="/">Home</a>
         <a href="https://www.aaandadvisory.works/newsletter/" data-aa-path="/newsletter/">Newsletter</a>
         <a href="https://www.aaandadvisory.works/markets/" data-aa-path="/markets/" aria-current="page">Markets</a>
@@ -488,6 +490,7 @@
     }
 
     // ISO dates take precedence; short seed dates always use the source year, not the viewer's current year.
+    function ipoText(value){return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
     function ipoDate(value,year) {
       const v=String(value||"").trim(),iso=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
       let result=iso;
@@ -518,6 +521,7 @@
         else if(asOf===close){status="Open";note="Scheduled to close today; verify bidding cutoff";}
         else{status="Open";note="Within scheduled bidding period";}
       }
+      if(!open&&!close&&tracker.source_type==="calendar"){status="Awaiting dates";note="Bidding dates have not been announced";}
       return {...item,status,note};
     }
 
@@ -547,7 +551,7 @@
             <div class="flex justify-between"><span>Lot Size</span><span class="font-medium">${ipo.lot_size ? ipo.lot_size + " shares" : "TBA"}</span></div>
             <div class="flex justify-between"><span>Min. Investment</span><span class="font-medium">${ipo.min_inv || "—"}</span></div>
           </div>
-          <p class="text-[11px] text-neutral-400">${ipo.note}. Seeded IPO terms, subscription and rumoured premiums are not live; verify official issuer notices.</p>`
+          <p class="text-[11px] text-neutral-400">${ipo.note}. Check the offer document for the bidding cutoff and final terms. A dash indicates missing data.</p>`
       });
     }
 
@@ -557,7 +561,7 @@
       const statusDate=ipoStatusDate(snapshot);
       const all = (tracker.items || []).map(i=>scheduledIpo(i,tracker,statusDate));
       const filtered = all.filter((i) => (ipoStatusFilter === "All" || i.status === ipoStatusFilter) && (ipoBoardFilter === "All" || i.board === ipoBoardFilter));
-      const summaryHTML = s.total_ipos ? `
+      const summaryHTML = tracker.source_type==="calendar" ? '<div class="v8-grid mb-5">'+["Open","Upcoming","Awaiting dates","Closed"].map(label=>'<article class="v8-card"><p>'+label+'</p><h3>'+all.filter(x=>x.status===label).length+'</h3></article>').join("")+'</div>' : s.total_ipos ? `
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
           <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">2026 IPOs</p><p class="font-display text-xl font-semibold mt-1">${s.total_ipos}</p><p class="text-[11px] text-neutral-500">${s.mainboard} Main · ${s.sme} SME</p></div>
           <div class="rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-4"><p class="text-[10px] uppercase tracking-wider text-neutral-400">Funds Raised</p><p class="font-display text-xl font-semibold mt-1">${s.funds_raised}</p></div>
@@ -570,7 +574,7 @@
         const badge = i.status === "Open" ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : i.status === "Upcoming" ? "bg-blue-500/15 text-blue-600 dark:text-blue-400" : "bg-black/[0.06] dark:bg-white/[0.08] text-neutral-500";
         const gmpCol = (i.gmp || "").startsWith("+") ? "text-emerald-500 font-semibold" : "text-neutral-400";
         return `<tr role="row" onclick="openIpoDrawer(${origIdx})" class="ipo-card-row cursor-pointer border-t border-black/[0.05] dark:border-white/[0.06] hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition text-[13px]">
-          <td class="py-3.5 pr-3" role="cell"><button class="ipo-company font-semibold text-left" type="button" onclick="event.stopPropagation();openIpoDrawer(${origIdx})">${i.name}</button><div class="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5"><span>${i.board}</span><span class="px-1.5 py-0.2 rounded ${badge} text-[10px] font-medium">${i.status}</span></div></td>
+          <td class="py-3.5 pr-3" role="cell"><button class="ipo-company font-semibold text-left" type="button" onclick="event.stopPropagation();openIpoDrawer(${origIdx})">${ipoText(i.name)}</button><div class="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5"><span>${i.board}</span><span class="px-1.5 py-0.2 rounded ${badge} text-[10px] font-medium">${i.status}</span></div></td>
           <td role="cell" data-label="Issue dates" class="py-3.5 px-2 whitespace-nowrap text-[12px]">${i.open} – ${i.close}</td>
           <td role="cell" data-label="Price band" class="py-3.5 px-2 whitespace-nowrap">${i.price_band}</td>
           <td role="cell" data-label="Subscription" class="py-3.5 px-2 text-right font-medium">${i.subscription || "—"}</td>
@@ -578,7 +582,7 @@
           <td role="cell" data-label="Listing" class="py-3.5 pl-2 text-right text-[12px] text-neutral-500 whitespace-nowrap">${i.listing || "TBA"}</td>
         </tr>`;
       }).join("");
-      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="ipo-table-shell rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="ipo-table-scroll overflow-x-auto px-5 py-2"><table class="ipo-table w-full text-left border-collapse" aria-label="IPO issues and key dates" role="table"><thead role="rowgroup"><tr role="row" class="text-[10px] uppercase tracking-wider text-neutral-400"><th scope="col" class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">Rumoured</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody role="rowgroup">${rows || `<tr role="row"><td role="cell" colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. Subscription and rumoured premiums are seeded values, not live data.</p>`;
+      container.innerHTML = `${summaryHTML}<div class="flex flex-wrap items-center justify-between gap-3 mb-4"><div class="flex flex-wrap gap-1.5">${["All","Open","Upcoming","Closed","Awaiting dates"].map((v) => pill("status", v, ipoStatusFilter)).join("")}</div><div class="flex gap-1.5">${["All","Mainboard","SME"].map((v) => pill("board", v, ipoBoardFilter)).join("")}</div></div><div class="ipo-table-shell rounded-3xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] overflow-hidden"><div class="ipo-table-scroll overflow-x-auto px-5 py-2"><table class="ipo-table w-full text-left border-collapse" aria-label="IPO issues and key dates" role="table"><thead role="rowgroup"><tr role="row" class="text-[10px] uppercase tracking-wider text-neutral-400"><th scope="col" class="py-3 pr-3">Company</th><th class="py-3 px-2">Dates</th><th class="py-3 px-2">Price Band</th><th class="py-3 px-2 text-right">Sub.</th><th class="py-3 px-2 text-right">Rumoured</th><th class="py-3 pl-2 text-right">Listing</th></tr></thead><tbody role="rowgroup">${rows || `<tr role="row"><td role="cell" colspan="6" class="py-10 text-center text-neutral-500">No IPOs match this filter.</td></tr>`}</tbody></table></div></div><p class="text-[11px] text-neutral-400 mt-3">Schedule status as of ${statusDate} (IST). On the closing date, verify the official bidding cutoff. A dash indicates unavailable terms. Subscription and rumoured figures are not live.</p>`;
     }
 
     function openEntityDrawer(type, symbol) {
@@ -738,12 +742,12 @@
       send("ready");
     })();
   </script>
-  <script src="markets-v2.js?v=8.0.2-company-news" defer></script>
-  <script src="markets-v3.js?v=7.2.0" defer></script>
-  <script src="markets-v4.js" defer></script>
+  <script src="markets-v2.js?v=8.1-daily" defer></script>
+  <script src="markets-v3.js?v=8.1-daily" defer></script>
+  <script src="markets-v4.js?v=8.1-daily" defer></script>
   <script src="markets-v5.js" defer></script>
-  <script src="markets-v6.js?v=7.2.1" defer></script>
-  <script src="markets-v8.js?v=8.0.2-company-news" defer></script>
+  <script src="markets-v6.js?v=8.1-daily" defer></script>
+  <script src="markets-v8.js?v=8.1-daily" defer></script>
 </body>
 </html>
 

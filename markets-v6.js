@@ -304,7 +304,7 @@
   function render(){
     if(!data)return;renderEditions();impactMap();sectorMonitor();renderPolicy();renderLearn();renderLibrary();if(page==="economy")renderEconomy();
   }
-  const mobileNames={today:"Today",markets:"Markets",intelligence:"Intelligence",economy:"Economy",library:"Research Library",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research workspace",dashboard:"Full dashboard"};
+  const mobileNames={today:"Today",markets:"Markets",intelligence:"Intelligence",economy:"Economy",library:"Research Library",explore:"Explore",advisory:"AA Lens",investing:"Investing",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research workspace",dashboard:"Full dashboard"};
   const primaryMobile=["today","markets","intelligence","economy","library"];
   function route(p){
     page=p;

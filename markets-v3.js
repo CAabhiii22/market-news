@@ -16,9 +16,9 @@
   const action=(label,page)=>'<button class="v3-link" type="button" data-page-link="'+page+'">'+esc(label)+' →</button>';
   const entity=(q,label)=>q?'<button type="button" class="v3-market-metric" data-entity="'+esc(q.symbol)+'"><span>'+esc(label||q.label)+'</span><strong class="'+tone(q.change_pct)+'">'+pct(q.change_pct)+'</strong><span>'+fmt(q.price)+'</span></button>':"";
   const row=(label,value,cl="")=>'<div class="v3-context-row"><span>'+esc(label)+'</span><strong class="'+cl+'">'+esc(value)+'</strong></div>';
-  const pages=["today","markets","intelligence","explore","advisory","ipo","calendar","archive","research","dashboard","economy","library"];
+  const pages=["today","markets","intelligence","explore","advisory","investing","ipo","calendar","archive","research","dashboard","economy","library"];
   let current="today", recentSnapshot=null, historyCache=new Map(), weeklyGeneration=0;
-  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard",economy:"Economy",library:"Library"};
+  const pageTitle={today:"Today",markets:"Markets",intelligence:"Intelligence",explore:"Explore",advisory:"AA Lens",investing:"Investing",ipo:"IPO Watch",calendar:"Calendar",archive:"Archive",research:"Research",dashboard:"Full dashboard",economy:"Economy",library:"Library"};
   const terms={
     "Nifty 50":"An index tracking 50 large Indian companies listed on the NSE. Its percentage change is often used as a broad measure of Indian equity market performance.",
     "Sensex":"An index of 30 major companies listed on the BSE, used as another benchmark for Indian equities.",
@@ -108,7 +108,7 @@
   function renderContexts(d){
     $("v3-markets-context").innerHTML='<p class="v3-muted">Indices describe broad market performance. Sector returns describe industry groups; individual stocks can move differently. All values are snapshot data, not streaming exchange quotes.</p>'+termButtons(["Nifty 50","Sensex","VIX","USD/INR","Crude oil"]);
     $("v3-intelligence-context").innerHTML=heading("Market intelligence.","Understand the context, not just the headline. Filter the original coverage by topic, source or impact.","News and analysis")+'<p class="v3-note">'+arr(d.articles).length+' stories in the selected snapshot. Sentiment and impact are interpretive scores, not recommendations.</p>';
-    $("v3-ipo-context").innerHTML=heading("IPO Watch.","Upcoming and previously reported public offerings, with issue details and dates.","Primary markets")+'<p class="v3-calendar-note">The current IPO table is a seeded reference, not an automatic exchange subscription feed. Verify dates, prices and offers before relying on them.</p>'+termButtons(["IPO","Market capitalization"]);
+    $("v3-ipo-context").innerHTML=heading("IPO Watch.","Upcoming and previously reported public offerings, with issue details and dates.","Primary markets")+'<p class="v3-calendar-note">Check dates against the <a class="v3-link" href="https://zerodha.com/ipo/" target="_blank" rel="noopener noreferrer">IPO calendar ↗</a> and the issuer’s final offer document. Undated issues are shown separately.</p>'+termButtons(["IPO","Market capitalization"]);
     $("v3-calendar-context").innerHTML=heading("What’s ahead.","Dates and developments reported in the selected briefing; confirm with official announcements.","Calendar")+'<p class="v3-calendar-note">Extracted events are informational and may be tentative or already past in an archive.</p>'+termButtons(["Repo rate","Earnings","Inflation","Basis points"]);
   }
   function renderArchiveList(){

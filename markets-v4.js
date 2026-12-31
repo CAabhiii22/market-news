@@ -70,7 +70,7 @@
     {id:"governance",label:"Corporate governance",description:"Reported board, auditor, compliance and related-party developments; a report is not a finding of wrongdoing.",patterns:[/\b(auditor|audit committee|governance|related.party|independent director|board resignation|fraud allegation|whistleblower|insider trading|compliance)\b/i]},
     {id:"earnings",label:"Earnings explained",description:"Reported results and earnings metrics, with source attribution.",patterns:[/\b(earnings|quarterly results|revenue|net profit|ebitda|profit after tax|cash flow)\b/i],term:"Earnings"},
     {id:"economy",label:"Economy monitor",description:"GDP, inflation, exchange rates, yields and macroeconomic developments.",patterns:[/\b(gdp|inflation|cpi|wpi|repo rate|interest rates?|fiscal deficit|trade deficit|industrial production|economy|economic growth|rupee|bond yields?)\b/i],term:"GDP"},
-    {id:"ipo",label:"IPO explained",description:"Reported offerings and listings. Issue figures in the existing tracker remain seeded, not live.",patterns:[/\b(ipo|initial public offering|public issue|listing|price band|subscription)\b/i],term:"IPO"},
+    {id:"ipo",label:"IPO explained",description:"Reported offerings and listings. Check the calendar timestamp and final offer document.",patterns:[/\b(ipo|initial public offering|public issue|listing|price band|subscription)\b/i],term:"IPO"},
     {id:"policy",label:"Policy impact",description:"Reported policy decisions and possible business implications; not a legal opinion.",patterns:[/\b(budget|policy|tariff|subsidy|tax|gst|customs|finance ministry|monetary policy|government scheme)\b/i]}
   ];
   function lensMatches(a,lens){

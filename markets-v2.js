@@ -391,7 +391,7 @@
       }else if(activeCategory==="FollowThrough"){
         alt.innerHTML='<div class="v2-toolbar">'+button("Explore archive outcomes","follow-history")+'</div>'+ (arr(snapshot.follow_through).map(f=>'<button data-entity="'+esc(f.symbol)+'" class="w-full text-left rounded-2xl bg-white dark:bg-[#111113] border border-black/[0.06] dark:border-white/[0.08] p-5"><div class="v2-row"><strong>'+esc(f.label+" · "+f.date)+'</strong><strong class="'+tone(f.move_pct)+'">'+pct(f.move_pct)+'</strong></div><p class="v2-note">'+esc(f.title)+'</p></button>').join("")||empty("Follow-through builds as archived snapshots accumulate."));alt.querySelector('[data-act="follow-history"]').onclick=()=>go("history");
       }else{
-        oldRender();const note=document.createElement("p");note.className="v2-note";note.textContent="Seeded IPO reference snapshot as of "+(snapshot.ipo_tracker?.as_of||"22 Dec 2026")+". Subscription, dates and rumoured premiums are not live or independently verified.";alt.prepend(note);
+        oldRender();const note=document.createElement("p");note.className="v2-note";const t=snapshot.ipo_tracker||{};note.textContent=t.source_type==="calendar"?((t.stale?"Refresh failed. ":"")+(t.as_of?"Zerodha calendar last collected "+t.as_of+".":"No calendar available.")+" Verify bidding terms with the issuer."):"Archived reference as of "+(t.as_of||snapshot.date)+".";alt.prepend(note);
       }
       return;
     }
@@ -399,7 +399,7 @@
   };
   function v7Movement(q){
     const m=q.movement_analysis;if(!m)return title("Why did it move?")+'<p class="v2-note">Causal analysis is not available for this archived snapshot.</p>';
-    return title("Why did it move?")+'<div class="v3-story-explanation"><p><strong>'+esc(m.status)+'</strong></p>'+'<p><strong>'+esc(m.summary||m.interpretation||"") + '</strong></p>'+arr(m.observations).map(t=>'<p>'+esc(t)+'</p>').join("")+arr(m.evidence).map(a=>'<p>'+esc(a.source)+' · '+esc(a.context||"Session report")+' · '+esc(a.published_iso?.slice(0,10)||"Date unavailable")+' · '+(safeUrl(a.link)?'<a class="v2-link" href="'+esc(safeUrl(a.link))+'" target="_blank" rel="noopener noreferrer">'+esc(a.title)+'</a>':esc(a.title))+'<br>'+esc(a.reported_context||a.context||"Company mention; not verified as a cause.")+'</p>').join("")+'<p><strong>What to verify:</strong> '+esc(m.watch)+'</p></div>';
+    return title("Why did it move?")+'<div class="v3-story-explanation"><p><strong>'+esc([m.display_status||m.status,m.method].filter(Boolean).join(' · '))+'</strong></p>'+'<p><strong>'+esc(m.summary||m.interpretation||"") + '</strong></p>'+arr(m.observations).map(t=>'<p>'+esc(t)+'</p>').join("")+arr(m.evidence).map(a=>'<p>'+esc(a.source)+' · '+esc(a.context||"Session report")+' · '+esc(a.published_iso?.slice(0,10)||"Date unavailable")+' · '+(safeUrl(a.link)?'<a class="v2-link" href="'+esc(safeUrl(a.link))+'" target="_blank" rel="noopener noreferrer">'+esc(a.title)+'</a>':esc(a.title))+'<br>'+esc(a.reported_context||a.context||"Company mention; not verified as a cause.")+'</p>').join("")+'<p><strong>What to verify:</strong> '+esc(m.watch)+'</p></div>';
   }
   function v7Story(a){
     const x=a.analysis;if(!x)return "";

@@ -28,3 +28,9 @@ d.company_news_health={with_session_evidence:5,with_earlier_evidence:10,with_no_
 events["markets:snapshot"]({detail:{data:d}});
 assert.match(nodes["v8-movements"].innerHTML,/5 same-session · 10 earlier developments · 3 without a matched report/);
 assert.match(nodes["v8-movements"].innerHTML,/18 of 18 tracked stocks/);
+
+assert.match(nodes["v8-investing"].innerHTML,/Before you invest/);
+assert.match(nodes["v8-investing"].innerHTML,/What to check next/);
+assert.match(nodes["v8-investing"].innerHTML,/SEBI-registered/);
+events.change({target:{id:"v8-invest-pick",value:d.stock_quotes.a.symbol}});
+assert.match(nodes["v8-investing"].innerHTML,/Relative strength despite broader selling/);
