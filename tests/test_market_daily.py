@@ -2,7 +2,7 @@ import unittest,os
 from datetime import date
 from unittest.mock import patch
 import market_daily as md
-HTML="""<table><tr><td></td><td><a>ABC <span>Mainboard</span> Alpha Ltd</a></td><td>28th – 30th Dec 2026</td><td>04 Jan 2027</td><td>₹52 – ₹57</td></tr>
+HTML="""<table><tr><td></td><td><a>ABC <span>Mainboard</span> Alpha Ltd</a></td><td><span class="hidden">2027-01-04</span>28th – 30th Dec 2026</td><td>04 Jan 2027</td><td>₹52 – ₹57</td></tr>
 <tr><td>XYZ SME Example</td><td>30th Dec – 2nd Jan 2027</td><td>04 Jan 2027</td><td>₹82</td></tr>
 <tr><td>TEST Mainboard TestCo</td><td>To be announced</td><td>–</td></tr></table>"""
 class DailyTests(unittest.TestCase):

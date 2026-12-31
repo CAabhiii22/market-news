@@ -37,6 +37,8 @@ def issue_dates(raw):
     except ValueError: return None
 
 def parse_calendar(html,day):
+    # Ignore hidden sort keys such as the ISO listing date before the bidding range.
+    html=re.sub(r"""<span\b[^>]*class=["']hidden["'][^>]*>[^<]*</span>""","",html,flags=re.I)
     parser=Tables(); parser.feed(html)
     rows={}
     for cells in parser.rows:
