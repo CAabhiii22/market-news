@@ -7,6 +7,7 @@ on:
       - fetch_news.py
       - intelligence.py
       - company_news.py
+      - market_daily.py
       - news_editor.py
       - market_review.py
       - market_universe.py
@@ -108,6 +109,7 @@ jobs:
           python -m unittest discover -s tests -p test_editorial_data.py
           python -m unittest discover -s tests -p test_intelligence.py
           python -m unittest discover -s tests -p test_company_news.py
+          python -m unittest discover -s tests -p test_market_daily.py
           node tests/test_market_reality.cjs
           python -m unittest discover -s tests -p test_news_editor.py
           python -m unittest discover -s tests -p test_market_review.py
